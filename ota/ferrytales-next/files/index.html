@@ -2113,6 +2113,9 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .pv2 .pfwk u:nth-child(2){animation-delay:1.6s}
 .pv2 .pfwk::before{content:'';position:absolute;left:50%;top:0;width:92%;height:22px;margin:-11px 0 0 -46%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,70,90,.38),rgba(0,70,90,0))}
 @keyframes pfRip{0%{transform:scale(.7);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.pferry.piso img{transform:none!important}
+.pv2 .pferry.piso .pfrf{transform:scaleY(-.45)!important;top:92%;opacity:.16}
+.pv2 .pferry.piso .pfi{-webkit-mask:linear-gradient(#000 86%,rgba(0,0,0,.6) 100%);mask:linear-gradient(#000 86%,rgba(0,0,0,.6) 100%)}
 /* Liman v2 */
 .pv2{position:relative;height:100%;overflow:hidden}
 .pv2 .pstage2{position:absolute;inset:0;overflow:hidden;background:#2f8fc8}
@@ -4469,7 +4472,7 @@ function hbSceneHTML(s,W,H,home){const fleet=portFleet(),nx=hbNext(s);
   {const dk=psTheme().decor,dd=psOwnsCos('decor_'+dk)?dk:['yeniyil','kis'].find(x=>psOwnsCos('decor_'+x));if(dd){const k=PORTS[CURPORT].kis;sc+='<img class="hbl hbu hbs" src="assets/hb_'+dd+'.webp" alt="" style="left:'+(k[0]/HB_W*100)+'%;top:'+(k[1]/HB_H*100)+'%;width:'+(k[2]/HB_W*100)+'%"><i class="hsnowp" style="left:'+k[3]+'%;top:'+k[4]+'%"></i>';}}
   if(CURPORT==='ist')sc+='<i class="hsteam" style="left:17.6%;top:40.6%"></i><i class="hsteam s2" style="left:18.6%;top:40.9%"></i>';
   if(CURPORT==='ist'&&s.sus)sc+=HB_LIGHTS();
-  HB_BERTHS.forEach((b,k)=>{const id=fleet[k];if(id){const c=[0,1,3][k];{const src=fimgSrc(c,id);sc+='<i class="pfwk" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.27)+'px;animation-delay:-'+(k*1.1)+'s"><u></u><u></u></i><button class="pferry" data-k="'+k+'" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.24)+'px;animation-delay:-'+(k*.9)+'s"><img class="pfrf" src="'+src+'" alt=""><img class="pfi" src="'+src+'" alt=""><i class="pfwl"></i></button>';}}});
+  HB_BERTHS.forEach((b,k)=>{const id=fleet[k];if(id){const c=[0,1,3][k];{const src='assets/pf_iso.webp',fl=PF_TINT[id]||'';sc+='<i class="pfwk" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.30)+'px;animation-delay:-'+(k*1.1)+'s"><u></u><u></u></i><button class="pferry piso" data-k="'+k+'" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.28)+'px;animation-delay:-'+(k*.9)+'s"><img class="pfrf" src="'+src+'" alt="" style="filter:'+fl+' blur(1.5px)"><img class="pfi" src="'+src+'" alt=""'+(fl?' style="filter:'+fl+'"':'')+'></button>';}}});
   for(let k=0;k<3;k++)sc+='<i class="gull pgull" style="top:'+(8+k*9)+'%;animation-duration:'+(15+k*4)+'s;animation-delay:-'+(k*6)+'s"><b><svg viewBox="0 0 40 16"><path d="M2 10 Q11 1 20 9 Q29 1 38 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg></b></i>';
   HB.forEach(d=>{if(s[d.id]&&!d.deco)sc+=hbBag(d,s);});
   if(nx&&(!home||hbOpen()))sc+=hbSign(nx);
@@ -4503,7 +4506,9 @@ function renderPort(){
   clearInterval(window._hbT);window._hbT=setInterval(()=>{if(menuTab!=='port'||!$('psc')){clearInterval(window._hbT);return;}hbRefresh();},4000);
   if(!s[HB[0].id]&&(CURPORT!=='ist'||!store.get('hbTut',false)))setTimeout(()=>{if(menuTab==='port')hbTip(CURPORT==='ist'?tt('Liman meydanı boş! İlk dükkânını kur, sen yokken bile altın kazansın.','The square is empty! Build your first shop — it earns coins even while you are away.'):tt(portName(CURPORT)+' meydanı boş! Buranın dükkânları İstanbul\'dakilerden daha çok kazanır.','The '+portName(CURPORT)+' square is empty! Shops here earn more than in Istanbul.'));},700);
 }
-const HB_BERTHS=[{x:.255,y:.74},{x:.58,y:.895},{x:.9,y:.93}];
+// limanda vapur kaplaması: yeni çapraz açılı vapurun gövde rengi vapur koleksiyonuna göre
+const PF_TINT={night:'hue-rotate(215deg) brightness(.8) saturate(1.2)',retro:'hue-rotate(170deg) saturate(.9)',wood:'sepia(.55) hue-rotate(-12deg) saturate(1.1)',mint:'hue-rotate(125deg) saturate(.75) brightness(1.08)',gold:'hue-rotate(42deg) saturate(1.4) brightness(1.08)',kis:'hue-rotate(195deg) saturate(.55) brightness(1.12)'};
+const HB_BERTHS=[{x:.25,y:.805},{x:.58,y:.895},{x:.9,y:.93}];
 function HB_LIGHTS(){const P=[[.06,.335],[.11,.322],[.16,.31],[.21,.296],[.26,.283],[.315,.268],[.47,.29],[.52,.302],[.57,.312],[.62,.32],[.67,.31],[.72,.298],[.77,.284]];return '<div class="hlights">'+P.map((p,k)=>'<i style="left:'+(p[0]*100)+'%;top:'+(p[1]*100)+'%;animation-delay:-'+((k*.37)%2.4).toFixed(2)+'s"></i>').join('')+'</div>';}
 function hbTip(msg){const sc=document.querySelector('.pv');if(!sc)return;sc.querySelectorAll('.htip').forEach(e=>e.remove());sc.insertAdjacentHTML('beforeend','<div class="htip"><p>'+msg+'</p></div>');const t=sc.querySelector('.htip');t.onclick=()=>t.remove();setTimeout(()=>{if(t.isConnected){t.classList.add('out');setTimeout(()=>t.remove(),300);}},5200);}
 function hbBind(){
