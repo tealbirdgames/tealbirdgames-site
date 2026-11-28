@@ -2297,6 +2297,26 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .chnone,.chmore{opacity:.75;font-size:14px;margin:6px 0 12px}
 .chin{display:block;width:100%;box-sizing:border-box;margin:8px 0 12px;padding:12px 14px;border-radius:14px;border:2px solid #c99a6b;background:#fffdf7;font:inherit;font-size:18px;font-weight:700;text-align:center;color:#4a2a14}
 .chspin{width:38px;height:38px;margin:10px auto 4px;border-radius:50%;border:4px solid rgba(141,90,53,.25);border-top-color:#8d5a35;animation:chsp .8s linear infinite}@keyframes chsp{to{transform:rotate(360deg)}}
+/* v1.60.1 liman: üstteki mavi şerit kalktı — liman resmi ekranın en üstüne kadar uzanır, üst çubuk resmin üstünde yüzer */
+#menu.portV{--mth:calc(var(--sat,env(safe-area-inset-top)) + 58px)}
+#menu.portV .mbody{margin-top:0}
+#menu.portV .mtop{position:absolute!important;left:0;right:0;top:0}
+#menu.portV .mtop .ib{background:rgba(0,40,80,.45);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#menu.portV .pv2 .phd2{padding-top:calc(var(--mth) + 6px);height:calc(var(--mth) + 150px);background:linear-gradient(rgba(10,45,85,.62),rgba(10,45,85,.28) 45%,rgba(10,45,85,0))}
+#menu.portV .pv2 .phd2 .cbk{top:calc(var(--mth) + 12px)}
+#menu.portV .pinfo{top:calc(var(--mth) + 126px)}
+/* dükkân bilgi hapı: yazılar sığsın */
+.pinfo{gap:0;padding:5px 14px}
+.pinfo .rprog{border:0;gap:8px;padding:0 12px 0 0;margin:0;border-right:1.5px solid rgba(160,124,74,.45);border-radius:0}
+.pinfo .rprog span{display:inline;font-size:13px}
+.pinfo .rprog em{font-size:13px}
+.pinfo .rprog i{width:60px}
+.pinfo .hinc{padding-left:12px}
+/* v1.60.1: üstteki "Dükkânlar · gelir" hapı kaldırıldı (yazılar sığmıyor, dükkân baloncuklarıyla çakışıyordu); günlük gelir alttaki Dükkânlar düğmesine taşındı */
+#menu.portV .pinfo{display:none}
+.pdtog .pdinc{display:flex;align-items:center;gap:3px;font-style:normal;font-size:15px;padding-left:10px;border-left:1.5px solid rgba(255,255,255,.3)}
+.pdtog .pdinc img{width:20px;height:20px}
+.pdtog .pdinc small{font-size:12px;opacity:.85}
 </style>
 </head>
 <body>
@@ -3790,7 +3810,7 @@ function renderMenu(){
   document.querySelectorAll('.mtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tabHi));
   {const e=$('tplv');if(e)e.textContent=soonOn()?tt('Yakında','Soon'):lvName(curLevel());}
   document.querySelectorAll('#menu .tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+menuTab));
-  $('menu').classList.toggle('homeV',menuTab==='home');$('menu').classList.toggle('shopV',menuTab==='shop');$('menu').classList.toggle('cityV',menuTab==='city');$('menu').classList.toggle('portV',menuTab==='port'||menuTab==='pass');$('menu').classList.toggle('worldV',menuTab==='world');$('menu').classList.toggle('roadV',menuTab==='road'||menuTab==='world');if(menuTab==='home'){buildMenuFx();requestAnimationFrame(layoutMenuFx);}
+  $('menu').classList.toggle('homeV',menuTab==='home');$('menu').classList.toggle('portV',menuTab==='port');$('menu').classList.toggle('shopV',menuTab==='shop');$('menu').classList.toggle('cityV',menuTab==='city');$('menu').classList.toggle('portV',menuTab==='port'||menuTab==='pass');$('menu').classList.toggle('worldV',menuTab==='world');$('menu').classList.toggle('roadV',menuTab==='road'||menuTab==='world');if(menuTab==='home'){buildMenuFx();requestAnimationFrame(layoutMenuFx);}
   $('mstarv2').textContent=stars;$('mcoinv').textContent=coins;
   document.querySelector('.mbg path').setAttribute('d',SKYLINES[cityOfLevel(curLevel())]);
   ({home:renderHome,road:()=>renderRoad(false),world:renderWorld,city:renderCity,shop:renderShop,port:renderPort,pass:renderPass})[menuTab]();
@@ -4486,6 +4506,7 @@ function hbCard(d,s){const o=s[d.id],nx=hbNext(s);let st;
   else st='<span class="hcs lk"><img src="assets/ui_lock.webp" alt=""></span>';
   return '<button class="hcard'+(o?' has':'')+(!o&&!(nx&&nx.id===d.id)?' lock':'')+'" data-id="'+d.id+'"><img src="'+hbThumb(d,o?o.lv:1)+'" alt=""><b>'+tt(d.n[0],d.n[1])+'</b>'+st+'</button>';}
 function hbFab(s){const tot=HB.reduce((a,d)=>a+hbStored(d,s),0),bags=HB.filter(d=>hbStored(d,s)>0).length;return bags>=2?'<button class="pfab" id="hAll"><img src="assets/ui_coin.webp" alt=""><span><small>'+tt('Hepsini topla','Collect all')+'</small><b>'+tot+'</b></span></button>':'';}
+function pdInc(s){return '<img src="assets/ui_coin.webp" alt="">'+hbDay(s)+'<small>'+tt('/gün','/day')+'</small>';}
 function hbHead(s,noAll){const n=HB.filter(d=>s[d.id]).length,tot=HB.reduce((a,d)=>a+hbStored(d,s),0),bags=noAll?0:HB.filter(d=>hbStored(d,s)>0).length;
   return '<div class="rprog"><span>'+tt('Dükkânlar','Shops')+'</span><i><u style="width:'+(n/HB.length*100)+'%"></u></i><em>'+n+'/'+HB.length+'</em></div><div class="hinc"><img src="assets/ui_coin.webp" alt=""><b>'+hbDay(s)+'</b><span>'+tt('/gün','/day')+'</span>'+(bags>=2?'<button class="hall" id="hAll">'+tt('Topla','Collect')+' '+tot+'</button>':'')+'</div>';}
 function hbSceneHTML(s,W,H,home){const fleet=portFleet(),nx=hbNext(s);
@@ -4516,7 +4537,7 @@ function renderPort(){
     '<div class="phd2"><button class="cbk" id="pBack" aria-label="back"></button><div class="psign"><div class="crib">'+ribbonSVG('blue')+'<b>'+CITIES[PORTS[CURPORT].ci].n+'</b></div>'+dots+'</div></div>'+
     '<div class="pinfo" id="hHead">'+hbHead(s,true)+'</div>'+nav+
     '<div id="hFab">'+hbFab(s)+'</div>'+
-    '<div class="pdrawer'+(drOpen?' open':'')+'" id="pDr"><button class="pdtog" id="pDt"><span>'+tt('Dükkânlar','Shops')+'</span><b>'+nS+'/'+HB.length+'</b><i></i></button><div class="pshelf" id="hShelf">'+HB.map(d=>hbCard(d,s)).join('')+'</div></div></div>';
+    '<div class="pdrawer'+(drOpen?' open':'')+'" id="pDr"><button class="pdtog" id="pDt"><span>'+tt('Dükkânlar','Shops')+'</span><b>'+nS+'/'+HB.length+'</b><em class="pdinc" id="pDinc">'+pdInc(s)+'</em><i></i></button><div class="pshelf" id="hShelf">'+HB.map(d=>hbCard(d,s)).join('')+'</div></div></div>';
   {const st=$('pstg'),W0=st.clientWidth||W,H0=st.clientHeight||H;let Hs=H0,Ws=Math.round(Hs*HB_W/HB_H);if(Ws<W0){Ws=W0;Hs=Math.round(Ws*HB_H/HB_W);}
     window._pS={w:Ws,h:Hs};window._pClamp=[.1,.9,0];
     $('psc').innerHTML=hbSceneHTML(s,Ws,Hs,false).replace('<div class="pscene" style="','<div class="pscene pfull" style="width:'+Ws+'px;left:'+Math.round((W0-Ws)/2)+'px;top:'+Math.min(0,Math.round(H0-Hs))+'px;');}
@@ -4576,7 +4597,7 @@ function hbBind(){
   const sc=document.querySelector('.pscene');if(sc)sc.onclick=e=>{if(e.target.closest('button'))return;const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,s=hbS();let best=null,bd=.0036;HB.forEach(d=>{if(!s[d.id]||d.deco)return;const dd=(d.ax-x)**2+((d.ay+.03-y)*r.height/r.width)**2;if(dd<bd){bd=dd;best=d;}});if(best)hbSheet(best.id);};
 }
 function hbRefresh(){if(menuTab==='home'){clearTimeout(window._hbrT);window._hbrT=setTimeout(homeBarRefresh,0);}const s=hbS();HB.forEach(d=>{const el=document.querySelector('.hbag[data-id="'+d.id+'"]');if(!el)return;const n=hbStored(d,s),f=hbFill(d,s);const was=el.classList.contains('off');el.classList.toggle('off',n<1);el.classList.toggle('full',f>=1);el.querySelector('b').textContent=n;if(was&&n>=1)try{el.animate([{scale:'0'},{scale:'1.2'},{scale:'1'}],{duration:420,easing:'cubic-bezier(.3,1.6,.5,1)'});}catch(e){}});
-  const pt=menuTab==='port';const h=$('hHead');if(h){h.innerHTML=hbHead(s,pt);}const fb=$('hFab');if(pt&&fb)fb.innerHTML=hbFab(s);
+  const pt=menuTab==='port';const h=$('hHead');if(h){h.innerHTML=hbHead(s,pt);}{const di=$('pDinc');if(di)di.innerHTML=pdInc(s);}const fb=$('hFab');if(pt&&fb)fb.innerHTML=hbFab(s);
   const all=$('hAll');if(all)all.onclick=()=>{ac();HB.forEach((d,k)=>setTimeout(()=>hbCollect(d.id,true),k*140));};}
 function hbShelf(){const s=hbS(),sh=$('hShelf');if(!sh)return;const x=sh.scrollLeft;sh.innerHTML=HB.map(d=>hbCard(d,s)).join('');sh.scrollLeft=x;sh.querySelectorAll('.hcard').forEach(b=>b.onclick=()=>hbCardTap(b.dataset.id));}
 function hbScrollTo(d,cb){const psc=$('psc'),S=window._pS;if(!psc){cb&&cb();return;}const ty=Math.max(0,d.ay*S.h-psc.clientHeight*.45),need=Math.abs(psc.scrollTop-ty)>8;psc.scrollTo({top:ty,behavior:'smooth'});setTimeout(()=>cb&&cb(),need?380:0);}
