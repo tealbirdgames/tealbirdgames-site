@@ -2116,6 +2116,21 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .pferry.piso img{transform:none!important}
 .pv2 .pferry.piso .pfrf{transform:scaleY(-.45)!important;top:92%;opacity:.16}
 .pv2 .pferry.piso .pfi{-webkit-mask:linear-gradient(#000 86%,rgba(0,0,0,.6) 100%);mask:linear-gradient(#000 86%,rgba(0,0,0,.6) 100%)}
+/* yaşayan vapur: sahnenin ışığına uyum, gövdeyi yalayan su, duman, köpük izi */
+.pv2 .pferry.piso{animation:pfIso 3.6s ease-in-out infinite}
+@keyframes pfIso{0%,100%{rotate:0deg;translate:0 0}30%{rotate:-1.6deg;translate:0 -2px}70%{rotate:1.2deg;translate:0 1px}}
+.pv2 .pferry.piso .pfi{filter:sepia(.14) saturate(1.08) brightness(.97) contrast(1.03)}
+.pv2 .pfsmk{position:absolute;z-index:4;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,rgba(235,235,235,.8) 60%,rgba(220,220,220,0) 72%);pointer-events:none}
+.pv2 .pffoam{position:absolute;z-index:1;width:40px;height:16px;margin:-8px 0 0 -20px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:inset 0 0 6px rgba(255,255,255,.5);pointer-events:none}
+.pv2 .pferry.moving{animation:pfIso 1.4s ease-in-out infinite}
+.pv2 .pferry.piso .pfi{clip-path:polygon(0 0,100% 0,100% 53.0%,90% 62.5%,80% 69.0%,70% 74.5%,60% 80.0%,50% 86.0%,40% 90.5%,30% 92.5%,20% 91.5%,10% 87.0%,5% 81.0%,0% 66.0%);-webkit-mask:none;mask:none}
+.pv2 .pferry.piso .pfsub{position:absolute;left:0;top:0;width:100%;z-index:1;clip-path:polygon(0% 66.0%,5% 81.0%,10% 87.0%,20% 91.5%,30% 92.5%,40% 90.5%,50% 86.0%,60% 80.0%,70% 74.5%,80% 69.0%,90% 62.5%,100% 53.0%,100% 100%,0 100%);opacity:.32;filter:sepia(.5) hue-rotate(130deg) saturate(1.4) blur(.6px);transform:translateY(2px)}
+.pv2 .pferry.piso .pffl{position:absolute;inset:0;width:100%;height:100%;z-index:3;overflow:visible;pointer-events:none}
+.pv2 .pferry.piso .pffl polyline{fill:none;stroke:rgba(255,255,255,.85);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-dasharray:6 5;animation:pfFoam 1.2s linear infinite}
+.pv2 .pferry.piso .pffl .f2{stroke:rgba(150,230,225,.45);stroke-width:3;stroke-dasharray:none;transform:translateY(1.6px);animation:none}
+@keyframes pfFoam{to{stroke-dashoffset:-22}}
+.pv2 .pferry.piso .pfrf{display:none}
+.pv2 .pfwk{transform:translate(-56%,-14px)}
 /* Liman v2 */
 .pv2{position:relative;height:100%;overflow:hidden}
 .pv2 .pstage2{position:absolute;inset:0;overflow:hidden;background:#2f8fc8}
@@ -4472,7 +4487,7 @@ function hbSceneHTML(s,W,H,home){const fleet=portFleet(),nx=hbNext(s);
   {const dk=psTheme().decor,dd=psOwnsCos('decor_'+dk)?dk:['yeniyil','kis'].find(x=>psOwnsCos('decor_'+x));if(dd){const k=PORTS[CURPORT].kis;sc+='<img class="hbl hbu hbs" src="assets/hb_'+dd+'.webp" alt="" style="left:'+(k[0]/HB_W*100)+'%;top:'+(k[1]/HB_H*100)+'%;width:'+(k[2]/HB_W*100)+'%"><i class="hsnowp" style="left:'+k[3]+'%;top:'+k[4]+'%"></i>';}}
   if(CURPORT==='ist')sc+='<i class="hsteam" style="left:17.6%;top:40.6%"></i><i class="hsteam s2" style="left:18.6%;top:40.9%"></i>';
   if(CURPORT==='ist'&&s.sus)sc+=HB_LIGHTS();
-  HB_BERTHS.forEach((b,k)=>{const id=fleet[k];if(id){const c=[0,1,3][k];{const src='assets/pf_iso.webp',fl=PF_TINT[id]||'';sc+='<i class="pfwk" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.30)+'px;animation-delay:-'+(k*1.1)+'s"><u></u><u></u></i><button class="pferry piso" data-k="'+k+'" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.28)+'px;animation-delay:-'+(k*.9)+'s"><img class="pfrf" src="'+src+'" alt="" style="filter:'+fl+' blur(1.5px)"><img class="pfi" src="'+src+'" alt=""'+(fl?' style="filter:'+fl+'"':'')+'></button>';}}});
+  HB_BERTHS.forEach((b,k)=>{const id=fleet[k];if(id){const c=[0,1,3][k];{const src='assets/pf_iso.webp',fl=PF_TINT[id]||'';sc+='<i class="pfwk" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.30)+'px;animation-delay:-'+(k*1.1)+'s"><u></u><u></u></i><button class="pferry piso" data-k="'+k+'" style="left:'+(b.x*W)+'px;top:'+(b.y*H)+'px;width:'+(W*.28)+'px;animation-delay:-'+(k*.9)+'s"><img class="pfrf" src="'+src+'" alt="" style="filter:'+fl+' blur(1.5px)"><img class="pfi" src="'+src+'" alt=""'+(fl?' style="filter:'+fl+'"':'')+'><img class="pfsub" src="'+src+'" alt=""><svg class="pffl" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,66.0 5,81.0 10,87.0 20,91.5 30,92.5 40,90.5 50,86.0 60,80.0 70,74.5 80,69.0 90,62.5 100,53.0"/><polyline class="f2" points="0,66.0 5,81.0 10,87.0 20,91.5 30,92.5 40,90.5 50,86.0 60,80.0 70,74.5 80,69.0 90,62.5 100,53.0"/></svg></button>';}}});
   for(let k=0;k<3;k++)sc+='<i class="gull pgull" style="top:'+(8+k*9)+'%;animation-duration:'+(15+k*4)+'s;animation-delay:-'+(k*6)+'s"><b><svg viewBox="0 0 40 16"><path d="M2 10 Q11 1 20 9 Q29 1 38 10" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg></b></i>';
   HB.forEach(d=>{if(s[d.id]&&!d.deco)sc+=hbBag(d,s);});
   if(nx&&(!home||hbOpen()))sc+=hbSign(nx);
@@ -4500,6 +4515,7 @@ function renderPort(){
   const goP=k=>{const id=po[pi+k];if(!id)return;sfx.tap();window._portSel=id;const sc=document.querySelector('.pscene');if(sc&&sc.animate){sc.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX('+(k>0?-40:40)+'px)',opacity:0}],{duration:180,easing:'ease-in'}).onfinish=()=>{renderPort();const n=document.querySelector('.pscene');if(n&&n.animate)n.animate([{transform:'translateX('+(k>0?40:-40)+'px)',opacity:0},{transform:'translateX(0)',opacity:1}],{duration:220,easing:'ease-out'});};}else renderPort();};
   if($('pPrev'))$('pPrev').onclick=()=>goP(-1);if($('pNext'))$('pNext').onclick=()=>goP(1);
   {let x0=null;const st=$('pstg');st.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});st.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>70)goP(dx<0?1:-1);},{passive:true});}
+  try{pfLife();}catch(e){}
   $('pDt').onclick=()=>{sfx.tap();window._pDrOpen=!window._pDrOpen;$('pDr').classList.toggle('open',window._pDrOpen);};
   hbBind();
   document.querySelectorAll('.pferry').forEach(b=>b.onclick=()=>{ac();hornNote(0,.5,.22,1);try{b.animate([{translate:'0 0'},{translate:'0 -10px'},{translate:'0 0'}],{duration:420,easing:'ease-out',composite:'add'});}catch(e){}});
@@ -4508,6 +4524,29 @@ function renderPort(){
 }
 // limanda vapur kaplaması: yeni çapraz açılı vapurun gövde rengi vapur koleksiyonuna göre
 const PF_TINT={night:'hue-rotate(215deg) brightness(.8) saturate(1.2)',retro:'hue-rotate(170deg) saturate(.9)',wood:'sepia(.55) hue-rotate(-12deg) saturate(1.1)',mint:'hue-rotate(125deg) saturate(.75) brightness(1.08)',gold:'hue-rotate(42deg) saturate(1.4) brightness(1.08)',kis:'hue-rotate(195deg) saturate(.55) brightness(1.12)'};
+// Limandaki ilk vapur yaşar: arada bir düdük çalıp denize açılır, sonra geri gelip yanaşır
+function pfLife(){const sc=document.querySelector('.pv2 .pscene');if(!sc)return;const b=sc.querySelector('.pferry.piso[data-k="0"]');if(!b)return;
+  const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm||!b.animate)return;
+  const wk=b.previousElementSibling&&b.previousElementSibling.classList.contains('pfwk')?b.previousElementSibling:null;
+  const W=sc.clientWidth,dx=-W*.75,dy=W*.36;const tok=(window._pfTok=(window._pfTok||0)+1);const alive=()=>b.isConnected&&window._pfTok===tok;
+  const pos=()=>{const r=b.getBoundingClientRect(),q=sc.getBoundingClientRect();return{x:r.left-q.left,y:r.top-q.top,w:r.width,h:r.height};};
+  const smoke=(n,fast)=>{for(let i=0;i<n;i++)setTimeout(()=>{if(!alive())return;const p=pos(),e=document.createElement('i');e.className='pfsmk';e.style.left=(p.x+p.w*.56)+'px';e.style.top=(p.y+p.h*.04)+'px';sc.appendChild(e);
+    e.animate([{transform:'scale(.5)',opacity:.9},{transform:'translate('+(14+Math.random()*10)+'px,-'+(34+Math.random()*16)+'px) scale(2.2)',opacity:0}],{duration:fast?1300:2200,easing:'ease-out'}).onfinish=()=>e.remove();},i*(fast?160:420));};
+  const foam=()=>{if(!alive())return;const p=pos(),e=document.createElement('i');e.className='pffoam';e.style.left=(p.x+p.w*.6)+'px';e.style.top=(p.y+p.h*.9)+'px';sc.appendChild(e);
+    e.animate([{transform:'scale(.6)',opacity:.85},{transform:'scale(1.9)',opacity:0}],{duration:1600,easing:'ease-out'}).onfinish=()=>e.remove();};
+  const move=(from,to,dur,ease)=>{const k=[{marginLeft:from[0]+'px',marginTop:from[1]+'px'},{marginLeft:to[0]+'px',marginTop:to[1]+'px'}],o={duration:dur,easing:ease,fill:'forwards'};
+    if(wk)wk.animate(k,o);b.classList.add('moving');const iv=setInterval(()=>{if(!alive()){clearInterval(iv);return;}foam();},260);
+    const a=b.animate(k,o);return new Promise(r=>{a.onfinish=()=>{clearInterval(iv);b.classList.remove('moving');r();};});};
+  // dumanı hep tütsün
+  (function idle(){if(!alive())return;smoke(1);setTimeout(idle,1500+Math.random()*900);})();
+  const cycle=async()=>{if(!alive())return;
+    if(menuTab==='port'){try{hornNote(0,.6,.16,1);}catch(e){}}smoke(5,true);await new Promise(r=>setTimeout(r,700));if(!alive())return;
+    if(wk)wk.style.opacity='0';await move([0,0],[dx,dy],3800,'cubic-bezier(.45,0,.8,.6)');if(!alive())return;
+    await new Promise(r=>setTimeout(r,2500));if(!alive())return;
+    await move([dx,dy],[0,0],4200,'cubic-bezier(.2,.5,.3,1)');if(!alive())return;if(wk)wk.style.opacity='';
+    try{b.animate([{rotate:'0deg'},{rotate:'2.5deg'},{rotate:'-1.5deg'},{rotate:'0deg'}],{duration:900,easing:'ease-out',composite:'add'});}catch(e){}
+    setTimeout(cycle,14000+Math.random()*6000);};
+  setTimeout(cycle,7000);}
 const HB_BERTHS=[{x:.25,y:.805},{x:.58,y:.895},{x:.9,y:.93}];
 function HB_LIGHTS(){const P=[[.06,.335],[.11,.322],[.16,.31],[.21,.296],[.26,.283],[.315,.268],[.47,.29],[.52,.302],[.57,.312],[.62,.32],[.67,.31],[.72,.298],[.77,.284]];return '<div class="hlights">'+P.map((p,k)=>'<i style="left:'+(p[0]*100)+'%;top:'+(p[1]*100)+'%;animation-delay:-'+((k*.37)%2.4).toFixed(2)+'s"></i>').join('')+'</div>';}
 function hbTip(msg){const sc=document.querySelector('.pv');if(!sc)return;sc.querySelectorAll('.htip').forEach(e=>e.remove());sc.insertAdjacentHTML('beforeend','<div class="htip"><p>'+msg+'</p></div>');const t=sc.querySelector('.htip');t.onclick=()=>t.remove();setTimeout(()=>{if(t.isConnected){t.classList.add('out');setTimeout(()=>t.remove(),300);}},5200);}
