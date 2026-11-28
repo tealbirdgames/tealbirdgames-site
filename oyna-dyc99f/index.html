@@ -3228,8 +3228,44 @@ async function autoRun(){
     if(!u)break;await onTap(u[0]);
   }
 }
+/* v1.60.3 LALELİ YOLCU KURTARMA: laleli yolcuyu yanlış anda bindiren / kaçıran oyuncu, kalan vapurların istemediği bir renkle
+   "boşta" kalabiliyordu → bölüm bitmiyordu. Her durulmada (checkEnd) sayım yapılır: kalan koltuk (renk başına) ↔ elde kalan yolcu.
+   1) Laleli yolcunun iki rengi de artık hiçbir vapura gerekmiyorsa: eksik kalan vapur rengine sabitlenir.
+   2) Sabit renkli fazlalık (hiçbir vapurun istemediği renkte yolcu) varsa: eksik renge çevrilir (önce tahtadakiler, sonra bekleme alanı).
+   Yalnız laleli bölümlerde çalışır; doğru oynayan oyuncuda hiçbir şey değişmez. */
+function tulRecolorCell(i,nc){G.cells[i]=nc;const f=figs[i];if(!f)return;f.dataset.col=nc;f.style.setProperty('--c',COLORS[nc].c);f.style.setProperty('--d',COLORS[nc].d);
+  if(f.dataset.src)f.dataset.src=f.dataset.src.replace(/q_[a-z]+_/,'q_'+PCN[nc]+'_');if(!f.classList.contains('hid')){const pi=f.querySelector('.pi');if(pi)sprImg(pi,f.dataset.src);}
+  const cb=f.querySelector('.fcbs');if(cb)cb.outerHTML=cbMark(nc,'fcbs');f.classList.remove('tflip');void f.offsetWidth;f.classList.add('tflip');}
+function tulRescue(){try{if(!G||G.over||!G.tul||G.fi>=G.ferries.length)return;
+  const need={},have={},add=(o,c,n)=>{o[c]=(o[c]||0)+n;};
+  add(need,G.ferries[G.fi],CAP-G.load);for(let j=G.fi+1;j<G.ferries.length;j++)add(need,G.ferries[j],CAP);
+  const tulOn=[],fixedBoard=[],benchK=[];
+  for(let i=0;i<G.cells.length;i++){const c=G.cells[i];if(c<0)continue;if(G.tul[i])tulOn.push(i);else{fixedBoard.push(i);add(have,c,1);}}
+  (G.bench||[]).forEach((c,k)=>{if(c!=null){benchK.push(k);add(have,c,1);}});
+  (G.gond||[]).forEach(gd=>gd.q.slice(gd.i).forEach(c=>add(have,c,1)));
+  const def=()=>{const d={};for(const c in need){const v=need[c]-(have[c]||0);if(v>0)d[c]=v;}return d;};
+  let changed=false,bc=null;
+  // 2) sabit renkli fazlalık → eksik renk
+  for(const c in have){let extra=have[c]-(need[c]||0);if(extra<=0)continue;
+    const pool=fixedBoard.filter(i=>G.cells[i]==c).concat(benchK.filter(k=>G.bench[k]==c&&!(G.bf[k]>=0)).map(k=>'b'+k));
+    while(extra>0&&pool.length){const d=def(),tulCan=new Set();tulOn.forEach(i=>G.tul[i].forEach(x=>{if(d[x])tulCan.add(x);}));
+      const dk=Object.keys(d).sort((a,b)=>d[b]-d[a]).find(x=>!tulCan.has(+x))||Object.keys(d)[0];if(dk===undefined)break;const nc=+dk;
+      const it=pool.shift();if(typeof it==='string'){const k=+it.slice(1);G.bench[k]=nc;const old=benchFigs[k];const f=makeFig(nc,false);benchFigs[k]=f;if(old){f.style.cssText=old.style.cssText;old.replaceWith(f);}else place(f,seatPt(k),benchScale());f.classList.add('tflip');if(nc===G.ferries[G.fi])bc=nc;}
+      else tulRecolorCell(it,nc);
+      have[c]--;add(have,nc,1);extra--;changed=true;}}
+  // 1) iki rengi de gereksiz laleli yolcu → eksik renge sabitle
+  for(const i of tulOn){const d=def(),pr=G.tul[i];if(pr.some(x=>d[x]))continue;const ks=Object.keys(d);if(!ks.length)continue;
+    const nc=+ks.sort((a,b)=>d[b]-d[a])[0];G.tul[i]=[nc,nc];tulRecolorCell(i,nc);tulMark(figs[i],i);add(have,nc,1);changed=true;}
+  // sayılırken laleli yolcuların bu anki rengi de eksik sayılmasın diye: kalan lalelerin uygun renklerine göre ikinci tur gerekmiyor
+  if(changed){try{sfx.magic();}catch(e){}toast(tt('🌷 Lale sihri! Boşta kalan yolcu eksik vapurun rengine döndü','🌷 Tulip magic! A stranded passenger changed to the missing ferry colour'));track('tul_rescue',{L:G.L});try{updateReach();}catch(e){}
+    if(bc!=null)tulBenchBoard(bc);}
+}catch(e){try{errLog(e);}catch(_){}}}
+async function tulBenchBoard(c){if(!G||G.depRun||G.ferries[G.fi]!==c)return;const jobs=[];
+  for(let k=0;k<G.bench.length&&G.load<CAP;k++){if(G.bench[k]===c&&!(G.bf[k]>=0)){G.bh=G.bh.filter(h=>!h.slots.includes(k));const f=benchFigs[k];benchFigs[k]=null;G.bench[k]=null;G.bf[k]=-1;const seat=G.load++;
+    jobs.push(fly(f,center(seatEl(seat)),seatScale(),jobs.length*90).then(()=>{f.remove();fillSeat(seat);}));}}
+  if(!jobs.length)return;G.busy=true;await Promise.all(jobs);if(G.load===CAP)await departLoop();G.busy=false;updateReach();checkEnd();}
 function checkEnd(){
-  if(G.over)return;waterRescue();
+  if(G.over)return;waterRescue();tulRescue();
   if(G.fi>=G.ferries.length){G.over=true;setTimeout(win,250);return;}
   if(!gUnits().some(u=>legalMove(u))){G.over=true;setTimeout(lose,350);}
 }
@@ -5712,7 +5748,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.60.2';
+const WEB_VER='1.60.3';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
