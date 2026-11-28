@@ -630,13 +630,14 @@ function kartAltKur() {
   for (const sec of document.querySelectorAll('[data-yk]')) {
     if (sec.querySelector(':scope > .kalt')) continue;
     const d = document.createElement('div'); d.className = 'kalt';
-    d.innerHTML = '<span class="kzaman"></span><button type="button" class="kyen" aria-label="Bu kartı yenile"><span class="don" aria-hidden="true">↻</span> Yenile</button>';
-    sec.appendChild(d);
+    const ad = sec.dataset.yad;      // sayı kutusu grupları: üstte "ad + Yenile" satırı
+    d.innerHTML = (ad ? '<span class="kad">' + esc(ad) + '</span>' : '') + '<span class="kzaman"></span><button type="button" class="kyen" aria-label="' + esc(ad ? ad + ': yenile' : 'Bu kartı yenile') + '"><span class="don" aria-hidden="true">↻</span> Yenile</button>';
+    if (ad) { d.classList.add('ust'); sec.prepend(d); } else sec.appendChild(d);
   }
 }
 function kartAltCiz() {
   for (const sec of document.querySelectorAll('[data-yk]')) {
-    const al = sec.querySelector(':scope > .kalt'); if (!al) continue;
+    const al = sec.querySelector(':scope > .kalt'); if (!al) continue;      // (üstte ya da altta)
     const ks = sec.dataset.yk.split(',').map((a) => K[a]).filter((s) => s && s.imza !== null);
     const surer = ks.some((s) => s.surer), hata = ks.some((s) => s.kartHata), zaman = Math.max(0, ...ks.map((s) => s.zaman || 0)), hesap = Math.min(...ks.map((s) => (s.veri && s.veri.hesap) || Infinity));
     al.querySelector('.kyen').classList.toggle('donuyor', surer);
@@ -758,6 +759,7 @@ $('kart').addEventListener('close', kartKapandi);
 document.addEventListener('visibilitychange', geriDonus);
 // yalnız "şu an oyunda" dakikada bir yenilenir (tek küçük sorgu); öbür sayılar kendiliğinden yenilenmez
 setInterval(() => { if (document.visibilityState === 'visible' && anahtar !== null && oyun === 'ks' && K.gun.imza !== null && !K.canli.surer && (sekme === 'genel' || sekme === 'oyuncular')) yukle('canli'); }, 60000);      // KART YENİLE 1: 60 sn, yalnız onu gösteren sekmede
+setInterval(() => { if (document.visibilityState === 'visible' && anahtar !== null && oyun === 'ks' && K.gun.imza !== null && !K.tk.surer && sekme === 'genel') yukle('tk'); }, 600000);      // TIKLAMA 1: 10 dk'da bir, yalnız Genel açıkken
 window.addEventListener('pageshow', geriDonus);
 // başka sekmede "unut" denirse bu sekme de kapanır
 window.addEventListener('storage', (e) => { if (e.key === DEPO && e.newValue === null && anahtar !== null && hatirla) cik('Anahtar bu cihazdan silindi.', false); });

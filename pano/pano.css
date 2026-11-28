@@ -322,3 +322,10 @@ td .sur{margin:0}
 .kul-cubuk.orta i{background:var(--amb)}.kul-cubuk.kotu i{background:var(--red)}
 .kisa-tablo{max-height:300px;overflow-y:auto}
 #tiklamaKart h4{margin:14px 0 6px;font-size:14px}
+.kpi-grup{margin-bottom:12px}
+.kalt.ust{border-top:0;margin:0 0 6px;padding:0 2px}
+.kalt .kad{margin-right:auto;font-size:13px;font-weight:700;color:var(--soft)}
+.kalt.ust{flex-wrap:wrap;background:none;row-gap:2px}
+.kalt.ust .kzaman{order:3;flex-basis:100%;font-size:11.5px}
+.kalt.ust .kad{white-space:nowrap}
+.kyen .don{margin-right:2px}

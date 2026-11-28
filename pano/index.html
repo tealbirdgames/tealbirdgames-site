@@ -16,8 +16,8 @@
 <link rel="manifest" href="/pano/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/pano/simge-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/pano/simge-180.png">
-<link rel="stylesheet" href="/pano/pano.css?v=20261126ul1">
-<script src="/pano/pano.js?v=20261126ul1" defer></script>
+<link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
+<script src="/pano/pano.js?v=20261128k2" defer></script>
 </head>
 <body>
 <header class="ust">
@@ -80,8 +80,8 @@
 
   <!-- ═════════ GENEL BAKIŞ ═════════ -->
   <div class="sayfa" data-sayfa="genel">
-    <div class="kpis" id="kpis"></div>
-    <div class="kpis ikinci" id="kpis2"></div>
+    <div class="kpi-grup" data-yk="gun" data-yad="Günün sayıları"><div class="kpis" id="kpis"></div></div>
+    <div class="kpi-grup" data-yk="canli,gl,ad" data-yad="Canlı, yeni kayıt ve isim"><div class="kpis ikinci" id="kpis2"></div></div>
     <button type="button" class="rk-ozet" id="rkOzetKutu" data-git="reklam" aria-label="Bugün oyundaki reklamlar — Reklam ve gelir sekmesini aç"></button>
     <div class="izgara iki-bir">
       <section class="card" data-yk="gun">
@@ -136,11 +136,11 @@
 
   <!-- ═════════ OYUNCULAR ═════════ -->
   <div class="sayfa" data-sayfa="oyuncular" hidden>
-    <div class="kpis dort" id="oyKpis"></div>
     <section class="card" data-yk="sk">
       <div class="kart-ust"><div><h3>Son kaydolanlar</h3><p class="note">En yeni 20 kayıt (oyunu açıp ad alan). Satıra dokun, oyuncu kartı açılsın. “Veri paylaşmıyor”: bölüm geçmiş ama oynanış verisine izin vermemiş.</p></div><span class="note" id="skToplam"></span></div>
       <div class="kaydir kisa"><ul class="liste" id="skListe"></ul></div>
     </section>
+    <div class="kpi-grup" data-yk="gun" data-yad="Oyuncu sayıları"><div class="kpis dort" id="oyKpis"></div></div>
     <section class="card" data-yk="canli">
       <div class="canli-bas"><h3 id="canliBaslik">Şu an oyunda</h3><span class="note" id="canliSaat"></span></div>
       <div class="canli-ozet" id="canliOzet"></div>
@@ -272,7 +272,8 @@
 
   <footer class="alt">
     <p class="note">Günlük sayılara ve oyuncu kartlarına yalnız veri paylaşmaya izin veren oyuncular girer; indirme sayısı daha yüksek olabilir. <span id="ilkNot">“İlk geldiği gün”, sunucuda saklanan kayıtlardaki ilk gündür.</span></p>
-    <p class="note">Sayılar kendiliğinden yenilenmez: panoyu açınca, panoya geri dönünce (en az 2 dakika sonra) ve “Yenile”ye basınca yenilenir.</p>
+    <p class="note">Sayılar kendiliğinden yenilenmez (yalnız “Şu an oyunda” dakikada bir, siteden giden tıklamalar 10 dakikada bir; pano görünmüyorken ikisi de durur). Sunucu istatistikleri saklar ve en çok 10 dakikada bir yeniden hesaplar: panoyu açınca ve panoya geri dönünce saklanan sonuç gelir (veritabanını yormaz).</p>
+    <p class="note">Karttaki “Yenile” yalnız o kartın verisini taze ister; aynı veriyi kullanan kartlar birlikte güncellenir; düğme 5 saniye bekler. En üstteki “Yenile” bütün kartları yeniler (aynı kart 1 dakika içinde yeniden hesaplanmaz). Son kaydolanlar ve “Şu an oyunda” her zaman canlıdır.</p>
     <button type="button" class="dugme kucuk" id="unut">Anahtarı unut</button>
   </footer>
 </main>
