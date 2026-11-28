@@ -2352,6 +2352,10 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .pv2 .pnav{background:linear-gradient(#ffe98f,#f7c234 55%,#eea91a);border:2px solid #d18e0c;box-shadow:0 4px 0 #a86c05,0 8px 14px rgba(60,35,0,.3),inset 0 2px 0 rgba(255,255,255,.75)}
 .pv2 .pnav.l{border-left:0}.pv2 .pnav.r{border-right:0}
 .pv2 .pnav:active{transform:translateY(2px);box-shadow:0 2px 0 #a86c05,0 4px 8px rgba(60,35,0,.25),inset 0 2px 0 rgba(255,255,255,.75)}
+/* v1.60.3 lale sihri efekti */
+.tfxr{position:absolute;z-index:950;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;pointer-events:none;border:3px solid rgba(255,120,190,.9);box-shadow:0 0 14px 4px rgba(255,170,220,.7),inset 0 0 10px rgba(255,255,255,.8);animation:tfxR .9s ease-out forwards}
+@keyframes tfxR{0%{transform:scale(.3);opacity:1}100%{transform:scale(4.2);opacity:0}}
+.tfxp{position:absolute;z-index:951;font-style:normal;font-size:16px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 </style>
 </head>
 <body>
@@ -3228,8 +3232,50 @@ async function autoRun(){
     if(!u)break;await onTap(u[0]);
   }
 }
+/* v1.60.3 LALELİ YOLCU KURTARMA: laleli yolcuyu yanlış anda bindiren / kaçıran oyuncu, kalan vapurların istemediği bir renkle
+   "boşta" kalabiliyordu → bölüm bitmiyordu. Her durulmada (checkEnd) sayım yapılır: kalan koltuk (renk başına) ↔ elde kalan yolcu.
+   1) Laleli yolcunun iki rengi de artık hiçbir vapura gerekmiyorsa: eksik kalan vapur rengine sabitlenir.
+   2) Sabit renkli fazlalık (hiçbir vapurun istemediği renkte yolcu) varsa: eksik renge çevrilir (önce tahtadakiler, sonra bekleme alanı).
+   Yalnız laleli bölümlerde çalışır; doğru oynayan oyuncuda hiçbir şey değişmez. */
+function tulFx(f){try{if(!f)return;const r=relRect(f),cx=r.x+r.w/2,cy=r.y+r.h/2;
+  const ring=document.createElement('i');ring.className='tfxr';ring.style.left=cx+'px';ring.style.top=cy+'px';app.appendChild(ring);setTimeout(()=>ring.remove(),1000);
+  for(let k=0;k<10;k++){const e=document.createElement('i');e.className='tfxp';e.textContent=k%2?'✨':'🌷';e.style.left=cx+'px';e.style.top=cy+'px';app.appendChild(e);
+    const a=k/10*Math.PI*2+Math.random()*.3,d=34+Math.random()*18,x1=Math.cos(a)*d,y1=Math.sin(a)*d;
+    e.animate([{transform:'translate(-50%,-50%) scale(.3) rotate(0deg)',opacity:0},{transform:'translate(calc(-50% + '+x1+'px),calc(-50% + '+y1+'px)) scale(1) rotate(90deg)',opacity:1,offset:.45},{transform:'translate(calc(-50% + '+x1*1.35+'px),calc(-50% + '+(y1*1.35-16)+'px)) scale(.5) rotate(180deg)',opacity:0}],{duration:1000,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'});setTimeout(()=>e.remove(),1050);}
+  f.animate([{scale:'1'},{scale:'1.45',offset:.35},{scale:'.9',offset:.7},{scale:'1'}],{duration:700,easing:'ease-out',composite:'add'});}catch(e){}}
+function tulRecolorCell(i,nc){G.cells[i]=nc;const f=figs[i];if(!f)return;tulFx(f);f.dataset.col=nc;f.style.setProperty('--c',COLORS[nc].c);f.style.setProperty('--d',COLORS[nc].d);
+  if(f.dataset.src)f.dataset.src=f.dataset.src.replace(/q_[a-z]+_/,'q_'+PCN[nc]+'_');if(!f.classList.contains('hid')){const pi=f.querySelector('.pi');if(pi)sprImg(pi,f.dataset.src);}
+  const cb=f.querySelector('.fcbs');if(cb)cb.outerHTML=cbMark(nc,'fcbs');f.classList.remove('tflip');void f.offsetWidth;f.classList.add('tflip');}
+function tulRescue(){try{if(!G||G.over||!G.tul||G.fi>=G.ferries.length)return;
+  const need={},have={},add=(o,c,n)=>{o[c]=(o[c]||0)+n;};
+  add(need,G.ferries[G.fi],CAP-G.load);for(let j=G.fi+1;j<G.ferries.length;j++)add(need,G.ferries[j],CAP);
+  const tulOn=[],fixedBoard=[],benchK=[];
+  for(let i=0;i<G.cells.length;i++){const c=G.cells[i];if(c<0)continue;if(G.tul[i])tulOn.push(i);else{fixedBoard.push(i);add(have,c,1);}}
+  (G.bench||[]).forEach((c,k)=>{if(c!=null){benchK.push(k);add(have,c,1);}});
+  (G.gond||[]).forEach(gd=>gd.q.slice(gd.i).forEach(c=>add(have,c,1)));
+  const def=()=>{const d={};for(const c in need){const v=need[c]-(have[c]||0);if(v>0)d[c]=v;}return d;};
+  let changed=false,bc=null;
+  // 2) sabit renkli fazlalık → eksik renk
+  for(const c in have){let extra=have[c]-(need[c]||0);if(extra<=0)continue;
+    const pool=fixedBoard.filter(i=>G.cells[i]==c).concat(benchK.filter(k=>G.bench[k]==c&&!(G.bf[k]>=0)).map(k=>'b'+k));
+    while(extra>0&&pool.length){const d=def(),tulCan=new Set();tulOn.forEach(i=>G.tul[i].forEach(x=>{if(d[x])tulCan.add(x);}));
+      const dk=Object.keys(d).sort((a,b)=>d[b]-d[a]).find(x=>!tulCan.has(+x))||Object.keys(d)[0];if(dk===undefined)break;const nc=+dk;
+      const it=pool.shift();if(typeof it==='string'){const k=+it.slice(1);G.bench[k]=nc;const old=benchFigs[k];const f=makeFig(nc,false);benchFigs[k]=f;if(old){f.style.cssText=old.style.cssText;old.replaceWith(f);}else place(f,seatPt(k),benchScale());f.classList.add('tflip');tulFx(f);if(nc===G.ferries[G.fi])bc=nc;}
+      else tulRecolorCell(it,nc);
+      have[c]--;add(have,nc,1);extra--;changed=true;}}
+  // 1) iki rengi de gereksiz laleli yolcu → eksik renge sabitle
+  for(const i of tulOn){const d=def(),pr=G.tul[i];if(pr.some(x=>d[x]))continue;const ks=Object.keys(d);if(!ks.length)continue;
+    const nc=+ks.sort((a,b)=>d[b]-d[a])[0];G.tul[i]=[nc,nc];tulRecolorCell(i,nc);tulMark(figs[i],i);add(have,nc,1);changed=true;}
+  // sayılırken laleli yolcuların bu anki rengi de eksik sayılmasın diye: kalan lalelerin uygun renklerine göre ikinci tur gerekmiyor
+  if(changed){try{sfx.magic();}catch(e){}toast(tt('🌷 Lale sihri! Boşta kalan yolcu eksik vapurun rengine döndü','🌷 Tulip magic! A stranded passenger changed to the missing ferry colour'));track('tul_rescue',{L:G.L});try{updateReach();}catch(e){}
+    if(bc!=null)tulBenchBoard(bc);}
+}catch(e){try{errLog(e);}catch(_){}}}
+async function tulBenchBoard(c){if(!G||G.depRun||G.ferries[G.fi]!==c)return;const jobs=[];
+  for(let k=0;k<G.bench.length&&G.load<CAP;k++){if(G.bench[k]===c&&!(G.bf[k]>=0)){G.bh=G.bh.filter(h=>!h.slots.includes(k));const f=benchFigs[k];benchFigs[k]=null;G.bench[k]=null;G.bf[k]=-1;const seat=G.load++;
+    jobs.push(fly(f,center(seatEl(seat)),seatScale(),jobs.length*90).then(()=>{f.remove();fillSeat(seat);}));}}
+  if(!jobs.length)return;G.busy=true;await Promise.all(jobs);if(G.load===CAP)await departLoop();G.busy=false;updateReach();checkEnd();}
 function checkEnd(){
-  if(G.over)return;waterRescue();
+  if(G.over)return;waterRescue();tulRescue();
   if(G.fi>=G.ferries.length){G.over=true;setTimeout(win,250);return;}
   if(!gUnits().some(u=>legalMove(u))){G.over=true;setTimeout(lose,350);}
 }
@@ -5712,7 +5758,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.60.2';
+const WEB_VER='1.60.3';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
