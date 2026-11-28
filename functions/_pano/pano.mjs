@@ -1,6 +1,6 @@
 // VAPURA YETİŞ — PANO. Onur Mutlu (Knock Shot) panosundan uyarlandı; YALNIZ OKUYAN uçlar. Ayrı dosya; lib/cekirdek.mjs ve öbür modüller DEĞİŞMEZ.
 //
-// SALT OKUNUR: bu dosyadaki bütün sorgular SELECT'tir. Tablo kurmaz, bakım yapmaz, sayaç yazmaz (test: test/pano_birim.mjs her sorguyu kaydeder).
+// OYUN VERİSİNE YAZMAZ: oyun tablolarına yalnız SELECT. 28.11'den beri tek yazma kartların hesaplanmış sonucudur (pano_sonuc, sakla.mjs).
 // YETKİ: yeni ortam değişkeni PANO_ANAHTAR (gizli, ≥ 24 karakter). Tanımsızsa uçlar KAPALIDIR (503). YONETICI_ANAHTAR de kabul edilir.
 //        PANO_ANAHTAR hiçbir yazan uçta geçmez (o uçlar yalnız YONETICI_ANAHTAR'a bakar). İkisi aynı yapılırsa pano uçları kapanır.
 // GİZLİLİK: yanıtlarda iç oyuncu kimliği, anahtar karması, IP, kurtarma kodu, yedek içeriği YOKTUR. Oyuncu kartı için şifreli, opak "k" verilir.
@@ -18,6 +18,8 @@ import { gelenlerIsle, GELENLER, GELENLER_YOLLARI } from "./gelenler.mjs";      
 import { adlarIsle, adGecmisOyuncu, AD_PANO_YOLU } from "./adgecmis.mjs";      // PANO 2: isim değişiklikleri (yalnız okur)
 import { reklamOku, REKLAM_PANO_YOLU } from "./appleads.mjs";
 import { ulkeler, ulkeTek, ulkelerUcu, ULKE_BASLANGIC } from "./ulke.mjs";      // PANO ÜLKE 1: oyuncu ülkesi (yalnız okur)
+import { sakli, saklaAd, kullanimUcu } from "./sakla.mjs";      // PANO D1 (28.11): sonuçlar D1'de saklanır + kullanım kartı
+import { tiklamaUcu } from "./tiklama.mjs";      // TIKLAMA 1: siteden App Store'a
 import { reklamOyunUcu, reklamOyuncuOzet, REKLAM_OYUN, REKLAM_OYUN_YOLU } from "./reklamoyun.mjs";      // REKLAM KAYDI 1: oyundaki reklamlar (yalnız okur)      // PANO GELENLER 1: Apple Ads günlük özeti (yalnız okur; çekimi yönetici ucu / günlük bakım yapar)
 
 export const PANO = {
@@ -35,7 +37,7 @@ export const PANO = {
   bellekSn: 240,          // gün özeti: aynı çalışma örneğinde 4 dakika bellekten (PANO GERÇEK 2: D1 okuma yükü)
   bellekBolumSn: 1500     // bölüm tabloları (en ağır okuma): 25 dakika
 };
-export const PANO_YOLLARI = ["/api/pano-gun", "/api/pano-oyuncular", "/api/pano-oyuncu", "/api/pano-bolumler", "/api/pano-siralama", "/api/pano-gelenler", "/api/pano-gelenler-liste", "/api/pano-reklam", "/api/pano-adlar", "/api/pano-canli", REKLAM_OYUN_YOLU, "/api/pano-ulkeler"];
+export const PANO_YOLLARI = ["/api/pano-gun", "/api/pano-oyuncular", "/api/pano-oyuncu", "/api/pano-bolumler", "/api/pano-siralama", "/api/pano-gelenler", "/api/pano-gelenler-liste", "/api/pano-reklam", "/api/pano-adlar", "/api/pano-canli", REKLAM_OYUN_YOLU, "/api/pano-ulkeler", "/api/pano-sonkayit", "/api/pano-kullanim", "/api/pano-tiklama"];
 
 const GUN_RE = /^\d{4}-\d{2}-\d{2}$/;
 const cevap = (durum, govde) => ({ durum, govde });
@@ -96,7 +98,7 @@ export const OYUNCU_SQL = "SELECT " + SUTUN + " FROM oynama_paket p CROSS JOIN j
 export const ILK_SQL = "SELECT x.value AS id,"
   + " (SELECT MIN(json_extract(j.value, '$[1]')) FROM oynama_paket p CROSS JOIN json_each(p.veri) j WHERE p.id = x.value AND p.paket <= COALESCE((SELECT q.paket FROM oynama_paket q WHERE q.id = x.value ORDER BY q.paket LIMIT 1 OFFSET 2), 2147483647)) AS a,"
   + " (SELECT MIN(o.gun) FROM oynama o WHERE o.id = x.value) AS b FROM json_each(?) x";
-export const AD_SQL = "SELECT x.value AS id, s.ad AS ad, s.bolum AS bolum, s.yildiz AS yildiz, k.kod AS kod FROM json_each(?) x JOIN skor s ON s.id = x.value LEFT JOIN sira_kod k ON k.id = x.value";
+export const AD_SQL = "SELECT x.value AS id, s.ad AS ad, s.bolum AS bolum, s.yildiz AS yildiz, k.kod AS kod, l.plat AS plat FROM json_each(?) x JOIN skor s ON s.id = x.value LEFT JOIN sira_kod k ON k.id = x.value LEFT JOIN lb l ON l.pid = x.value";
 
 async function ilkGunler(db, idler, A) {                            // → Map id → "YYYY-AA-GG"
   const m = new Map();
@@ -107,7 +109,7 @@ async function ilkGunler(db, idler, A) {                            // → Map i
 }
 async function adlar(db, idler, A) {                                // → Map id → { ad, bolum, yildiz, kod }
   const m = new Map();
-  for (const d of dilimle(idler, A.dilim)) for (const r of await okuAd(db, AD_SQL, JSON.stringify(d))) m.set(r.id, { ad: r.ad, bolum: r.bolum, yildiz: r.yildiz, kod: r.kod == null ? null : String(r.kod).padStart(4, "0") });
+  for (const d of dilimle(idler, A.dilim)) for (const r of await okuAd(db, AD_SQL, JSON.stringify(d))) m.set(r.id, { ad: r.ad, bolum: r.bolum, yildiz: r.yildiz, kod: r.kod == null ? null : String(r.kod).padStart(4, "0"), plat: r.plat || null });
   return m;
 }
 
@@ -130,11 +132,13 @@ function gunListesi(gunSatir, ilk, gun, bolumSayisi) {
   for (const [id, k] of grupla(gunSatir)) l.push({ id, ...kisiOzet(k, bolumSayisi), yeni: ilk.get(id) === gun });
   return l.sort((a, b) => b.n - a.n || (b.yer || 0) - (a.yer || 0) || (a.id < b.id ? -1 : 1));
 }
-async function listeSatirlari(l, ad, gizli, ul) {                       // iç kayıt → dışarı çıkan satır (kimlik YOK)
+// SÜRÜM 1 (28.11): platform lb.plat'tan (kayıtta oyun yazar), sürüm oyuncunun son bölüm kaydındaki etiket; güncel = canlı OTA sürümü (ota/ferrytales/manifest.json)
+export const guncelMi = (surum, guncel) => (surum && guncel ? surum === guncel : null);
+async function listeSatirlari(l, ad, gizli, ul, guncel) {                       // iç kayıt → dışarı çıkan satır (kimlik YOK)
   return Promise.all(l.map(async (p) => {
     const a = ad.get(p.id);
     return { k: await opakYap(p.id, gizli), ad: a ? a.ad : null, kod: a ? a.kod : null, yeni: p.yeni, oynanan: p.n, kaldigiYer: p.yer,
-      ulastigiBolum: a ? a.bolum : p.yer, yildiz: a ? a.yildiz : p.yeni ? p.yildiz : null, surum: p.surum, ulke: (ul && ul.get(p.id)) || null };
+      ulastigiBolum: a ? a.bolum : p.yer, yildiz: a ? a.yildiz : p.yeni ? p.yildiz : null, surum: p.surum, platform: a ? a.plat : null, guncel: guncelMi(p.surum, guncel), ulke: (ul && ul.get(p.id)) || null };
   }));
 }
 // arama: ad parçası (büyük/küçük ve aksan farkı gözetmez) ya da kod
@@ -159,7 +163,7 @@ async function gunUcu(db, z, ayar, A) {
   const { gun, bugun, utc } = z, grafikBas = gunKaydir(bugun, -(A.grafikGun - 1)), onceki = gunKaydir(gun, -1);
   const lo = onceki < grafikBas ? onceki : grafikBas;
   // 1) pencere: oyuncu × gün × mod toplamları (pencere sunucunun yarınına kadar uzanır: "o güne kadar toplam oyuncu" için sonradan gelenler gerekir)
-  const w = await oku(db, "SELECT id, gun, mod, COUNT(*) AS n, SUM(sonuc = 'kazandi') AS k FROM (" + ARALIK_SQL + ") GROUP BY id, gun, mod", ...aralikBag(lo, ust(utc)));
+  const w = await oku(db, "SELECT id, gun, mod, COUNT(*) AS n, SUM(sonuc = 'kazandi') AS k, MAX(sira) AS sr, MAX(surum) AS su FROM (" + ARALIK_SQL + ") GROUP BY id, gun, mod", ...aralikBag(lo, ust(utc)));
   const idler = [...new Set(w.map((r) => r.id))];
   const ilk = await ilkGunler(db, idler, A);                                        // 2) ilk günler
   const enAz = new Map(); for (const r of w) if (!enAz.has(r.id) || r.gun < enAz.get(r.id)) enAz.set(r.id, r.gun);
@@ -180,7 +184,13 @@ async function gunUcu(db, z, ayar, A) {
   // PANO 2: aktif oyuncu (bugün dahil son 3 / 7 günde en az bir bölüm kaydı olan; pencere satırlarından, ek sorgu yok) + kayıtlı oyuncu (ad#kod alan herkes; küçük özet tablosu)
   const aktifSay = (n) => { const alt = gunKaydir(bugun, -(n - 1)), k = new Set(); for (const r of w) if (r.gun >= alt && r.gun <= bugun) k.add(r.id); return k.size; };
   const kayitli = ((await okuAd(db, "SELECT COALESCE(SUM(sayi), 0) AS n FROM skor_bolum"))[0] || { n: 0 }).n;
-  const genel = { aktif3: aktifSay(3), aktif7: aktifSay(7), kayitli, veriPaylasan: hepsi };
+  // SÜRÜM 1: son 7 günde aktif oyuncuların en son oynadığı gündeki sürüm (aynı tarama; platform lb'den, kimlik başına 1 satır)
+  const yediAlt = gunKaydir(bugun, -6), sonSurum = new Map();
+  for (const r of w) if (r.gun >= yediAlt && r.gun <= bugun) { const o = sonSurum.get(r.id); if (!o || r.gun > o.gun || (r.gun === o.gun && r.sr > o.sr)) sonSurum.set(r.id, { gun: r.gun, sr: r.sr, su: r.su }); }
+  const plat = await adlar(db, [...sonSurum.keys()], A), dm = new Map();
+  for (const [id, o] of sonSurum) { const pf = (plat.get(id) || {}).plat || null, key = (pf || "?") + "|" + (o.su || "?"); let d = dm.get(key); if (!d) dm.set(key, d = { platform: pf, surum: o.su || null, kisi: 0, guncel: guncelMi(o.su, ayar.guncel) }); d.kisi++; }
+  const surumler = { guncel: ayar.guncel || null, aktif: sonSurum.size, guncelKisi: [...dm.values()].filter((d) => d.guncel).reduce((a, d) => a + d.kisi, 0), dagilim: [...dm.values()].sort((a, b) => b.kisi - a.kisi) };
+  const genel = { aktif3: aktifSay(3), aktif7: aktifSay(7), kayitli, veriPaylasan: hepsi, surumler };
   const satir = await oku(db, ARALIK_SQL, ...aralikBag(gun, gun));                       // 4) seçili günün kayıtları
   const liste = gunListesi(satir, ilk, gun, ayar.bolumSayisi), yeniL = liste.filter((p) => p.yeni);
   const sayfaY = yeniL.slice(0, A.boyut), sayfaO = liste.slice(0, A.boyut);
@@ -188,8 +198,8 @@ async function gunUcu(db, z, ayar, A) {
   const ul = await ulkeler(db, [...new Set([...sayfaY, ...sayfaO].map((p) => p.id))]);    // 6) ülkeler (PANO ÜLKE 1)
   return cevap(200, { ok: true, gun, bugun, enEskiGun: gunKaydir(bugun, -(A.gunGeri - 1)), ilkGunAnlami: "saklanan-kayitlar", saklamaGun: ayar.saklamaGun, bolumSayisi: ayar.bolumSayisi,
     ozet: ozet(gun), onceki: ozet(onceki), genel, grafik, modlar,
-    yeni: { toplam: yeniL.length, sayfa: 1, boyut: A.boyut, liste: await listeSatirlari(sayfaY, ad, ayar.panoAnahtar, ul) },
-    oynayan: { toplam: liste.length, sayfa: 1, boyut: A.boyut, liste: await listeSatirlari(sayfaO, ad, ayar.panoAnahtar, ul) } });
+    yeni: { toplam: yeniL.length, sayfa: 1, boyut: A.boyut, liste: await listeSatirlari(sayfaY, ad, ayar.panoAnahtar, ul, ayar.guncel) },
+    oynayan: { toplam: liste.length, sayfa: 1, boyut: A.boyut, liste: await listeSatirlari(sayfaO, ad, ayar.panoAnahtar, ul, ayar.guncel) } });
 }
 
 function sayfaAl(s, A) { const n = s.sayfa === undefined || s.sayfa === "" ? 1 : Number(s.sayfa); return Number.isInteger(n) && n >= 1 && n <= A.sayfaEnCok ? n : null; }
@@ -216,7 +226,7 @@ async function oyuncularUcu(db, s, z, ayar, A, simdi = Date.now()) {
   let l = await gunListesiAl(db, z, ayar, A, simdi); if (tur === "yeni") l = l.filter((p) => p.yeni);
   let ad = null; if (ara) { ad = await adlar(db, l.map((p) => p.id), A); l = aramaSuz(l, ad, ara); }
   const d = l.slice((sayfa - 1) * A.boyut, sayfa * A.boyut); if (!ad) ad = await adlar(db, d.map((p) => p.id), A);
-  return cevap(200, { ok: true, gun: z.gun, tur, toplam: l.length, sayfa, boyut: A.boyut, liste: await listeSatirlari(d, ad, ayar.panoAnahtar, await ulkeler(db, d.map((p) => p.id))) });
+  return cevap(200, { ok: true, gun: z.gun, tur, toplam: l.length, sayfa, boyut: A.boyut, liste: await listeSatirlari(d, ad, ayar.panoAnahtar, await ulkeler(db, d.map((p) => p.id)), ayar.guncel) });
 }
 
 async function oyuncuUcu(db, s, z, ayar, A) {
@@ -228,7 +238,7 @@ async function oyuncuUcu(db, s, z, ayar, A) {
   if (o.yer !== null) { const kez = r.filter((x) => x.mod === "normal" && x.bolum === o.yer && x.sonuc !== "kazandi").length; if (kez >= A.takilmaEnAz) takildi = { bolum: o.yer, kez }; }
   const son14 = Array.from({ length: 14 }, (_, i) => { const g = gunKaydir(z.bugun, i - 13); return { gun: g, oynadi: gunler.includes(g) }; });
   return cevap(200, { ok: true, ilkGunAnlami: "saklanan-kayitlar", saklamaGun: ayar.saklamaGun, oyuncu: {
-    ad: a ? a.ad : null, kod: a ? a.kod : null, surum: o.surum, ilkGun: gunler[0], sonGun: gunler[gunler.length - 1], gunSayisi: gunler.length,
+    ad: a ? a.ad : null, kod: a ? a.kod : null, surum: o.surum, platform: a ? a.plat : null, guncel: guncelMi(o.surum, ayar.guncel), guncelSurum: ayar.guncel || null, derleme: await derlemeAl(db, id), ilkGun: gunler[0], sonGun: gunler[gunler.length - 1], gunSayisi: gunler.length,
     toplamDeneme: r.length, ulastigiBolum: ulasilan, yildiz: a ? a.yildiz : o.yildiz, takildi, son14, adGecmisi: await adGecmisOyuncu(db, id),
     ulke: await ulkeTek(db, id),      // PANO ÜLKE 1: son görülen ülke (yoksa null)
     reklam: await reklamOyuncuOzet(db, id, z.bugun) } });      // REKLAM KAYDI 1: bugün / son 7 gün / toplam (geçiş gösterilen, ödüllü tamamlanan)
@@ -304,14 +314,28 @@ async function canliUcu(db, ayar, simdi, C = CANLI) {
   return cevap(200, { ok: true, yakinDk: C.yakinDk, saatDk: C.saatDk, dilimDk: C.dilimDk, simdiOyunda: say.yakin || 0, sonSaat: say.saat || 0, dilimler, liste });
 }
 
-// aynı çalışma örneğinde kısa süreli bellek (yalnız bellekte: kişisel veri hiçbir paylaşılan önbelleğe yazılmaz). Yetki DAHA ÖNCE denetlenir.
-const bellekler = new WeakMap();
-async function bellekli(db, anahtar, sn, simdi, uret) {
-  if (!(sn > 0)) return uret();
-  let m = bellekler.get(db); if (!m) bellekler.set(db, m = new Map());
-  const v = m.get(anahtar); if (v && simdi - v.t < sn * 1000 && simdi >= v.t) return { ...v.o, bellek: true };
-  const o = await uret(); if (o.durum === 200) { if (m.size >= 24) m.clear(); m.set(anahtar, { t: simdi, o }); }
-  return o;
+// SÜRÜM 1: oyuncunun uygulama derlemesi (yalnız reklam sayacı olan oyuncuda; kimlik başına 1 satır, dizinden)
+async function derlemeAl(db, id) {
+  const r = (await okuAd(db, "SELECT platform, derleme, surum, gun FROM reklam_sayac WHERE id = ? ORDER BY gun DESC LIMIT 1", id))[0];
+  return r ? { platform: r.platform, derleme: r.derleme, surum: r.surum, gun: r.gun } : null;
+}
+
+// SON KAYIT 1 (Onur'un "pano-sonkayit"inden): Oyuncular sekmesinin üstünde en yeni 20 kayıt. Canlıdır (saklanmaz): lb_created dizininden 20 satır.
+//   veri: "paylasiyor" (oynanış verisi var) | "paylasmiyor" (bölüm geçmiş, kayıt yok) | "oynamadi" (bölüm 1, kayıt yok)
+export const SON_KAYIT = { adet: 20 };
+async function sonKayitUcu(db, ayar, simdi, S = SON_KAYIT) {
+  const l = await okuAd(db, "SELECT pid AS id, nick AS ad, lvl AS bolum, stars AS yildiz, plat, created FROM lb ORDER BY created DESC LIMIT ?", S.adet);
+  const toplam = ((await okuAd(db, "SELECT COUNT(*) AS n FROM lb"))[0] || { n: 0 }).n;
+  const idler = l.map((r) => r.id), js = JSON.stringify(idler);
+  const kod = new Map((await okuAd(db, "SELECT k.id AS id, k.kod AS kod FROM json_each(?) x JOIN sira_kod k ON k.id = x.value", js)).map((r) => [r.id, r.kod]));
+  const veri = new Set((await okuAd(db, "SELECT o.id AS id FROM json_each(?) x JOIN oynama_oyuncu o ON o.id = x.value", js)).map((r) => r.id));
+  const sur = new Map(); for (const r of await okuAd(db, "SELECT id, surum, platform, derleme, MAX(gun) AS gun FROM reklam_sayac WHERE id IN (SELECT value FROM json_each(?)) GROUP BY id", js)) sur.set(r.id, r);
+  const ul = await ulkeler(db, idler);
+  const liste = await Promise.all(l.map(async (r) => { const s = sur.get(r.id);
+    return { k: await opakYap(r.id, ayar.panoAnahtar), ad: r.ad, kod: kod.has(r.id) ? String(kod.get(r.id)).padStart(4, "0") : null, ulke: ul.get(r.id) || null, bolum: r.bolum, yildiz: r.yildiz,
+      zaman: r.created, dakikaOnce: Math.max(0, Math.floor((simdi - r.created) / 60000)), platform: r.plat || (s && s.platform) || null, surum: s ? s.surum : null, derleme: s ? s.derleme : null,
+      guncel: guncelMi(s && s.surum, ayar.guncel), veri: veri.has(r.id) ? "paylasiyor" : r.bolum > 1 ? "paylasmiyor" : "oynamadi" }; }));
+  return cevap(200, { ok: true, toplam, guncel: ayar.guncel || null, liste });
 }
 
 /* istek: { yontem, yol, sorgu, baslik }.  db: D1 bağlaması (yoksa null).  ayar: { panoAnahtar, yoneticiAnahtar, bolumSayisi, saklamaGun }.  → { durum, govde, bellek? } */
@@ -322,23 +346,28 @@ export async function panoIsle(istek, db, ayar, simdi = Date.now(), A = PANO) {
   const yh = panoYetki(istek.baslik, ayar, A); if (yh) return yh;
   if (yol === REKLAM_PANO_YOLU) return reklamOku(db, s, ayar, simdi);      // D1 yoksa da yanıt verir ("bağlı değil" / "veri yok")
   if (!db) return hata(503, "depo", "D1 bağlaması gerekir.");
+  const tz = s.taze === "kart" ? "kart" : s.taze === "1" ? "1" : null;      // KART YENİLE 1: kart düğmesi "kart", üst Yenile "1"
+  const sa = async (ad, uret) => sakli(db, await saklaAd(ad, ayar.panoAnahtar), simdi, tz, uret);      // PANO D1: sonuç D1'de saklanır
   if (yol === "/api/pano-canli") return await canliUcu(db, ayar, simdi);
-  if (yol === "/api/pano-ulkeler") return await bellekli(db, "u|" + gunUtc(simdi), A.bellekSn, simdi, async () => cevap(200, await ulkelerUcu(db, gunUtc(simdi), gunKaydir)));      // PANO ÜLKE 1: Genel > Ülkeler (UTC günü; son 7 gün = son görülme günü)
+  if (yol === "/api/pano-sonkayit") return await sonKayitUcu(db, ayar, simdi);
+  if (yol === "/api/pano-kullanim") return await kullanimUcu(db, simdi);
+  if (yol === "/api/pano-tiklama") return await sa("tk|" + Math.floor(simdi / 60000), () => tiklamaUcu(db, simdi));      // dakikalık: aynı dakikada tekrar sorgu yok
+  if (yol === "/api/pano-ulkeler") return await sa("u|" + gunUtc(simdi), async () => cevap(200, await ulkelerUcu(db, gunUtc(simdi), gunKaydir)));      // PANO ÜLKE 1: Genel > Ülkeler (UTC günü; son 7 gün = son görülme günü)
   if (yol === AD_PANO_YOLU) return await adlarIsle(db, s, simdi, (id) => opakYap(id, ayar.panoAnahtar));
   if (GELENLER_YOLLARI.includes(yol)) {      // kendi gün denetimi (Türkiye günü): gunAl'dan ÖNCE
-    const G = A.gelenler || GELENLER, opak = (id) => opakYap(id, ayar.panoAnahtar), uzun = String(s.aralik) === "30";
+    const G = A.gelenler || GELENLER, opak = (id) => opakYap(id, ayar.panoAnahtar);
     if (yol === "/api/pano-gelenler-liste") return await gelenlerIsle(yol, db, s, simdi, opak, G);
-    return await bellekli(db, "gl|" + String(s.aralik || "") + "|" + String(s.gun || "") + "|" + ayar.panoAnahtar, uzun ? G.bellekUzunSn : G.bellekSn, simdi, () => gelenlerIsle(yol, db, s, simdi, opak, G));
+    return await sa("gl|" + String(s.aralik || "") + "|" + String(s.gun || "") + "|" + gunUtc(simdi), () => gelenlerIsle(yol, db, s, simdi, opak, G));
   }
   const a = { ...ayar, saklamaGun: ayar.saklamaGun || saklamaGunu(OYNAMA), bolumSayisi: ayar.bolumSayisi || 120 };
   const z = gunAl(s, simdi, A); if (z.hata) return z.hata;
   try {
-    if (yol === "/api/pano-gun") return await bellekli(db, "g|" + z.gun + "|" + z.bugun + "|" + a.panoAnahtar, A.bellekSn, simdi, () => gunUcu(db, z, a, A));
+    if (yol === "/api/pano-gun") return await sa("g|" + z.gun + "|" + z.bugun + "|" + (a.guncel || ""), () => gunUcu(db, z, a, A));
     if (yol === "/api/pano-oyuncular") return await oyuncularUcu(db, s, z, a, A, simdi);
-    if (yol === REKLAM_OYUN_YOLU) return await bellekli(db, "ro|" + z.gun + "|" + z.bugun + "|" + String(s.aralik || "") + "|" + a.panoAnahtar, (A.reklamOyun || REKLAM_OYUN).bellekSn, simdi,
+    if (yol === REKLAM_OYUN_YOLU) return await sa("ro|" + z.gun + "|" + z.bugun + "|" + String(s.aralik || ""),
       () => reklamOyunUcu(db, s, z, (id) => opakYap(id, a.panoAnahtar), (idler) => adlar(db, idler, A), A.reklamOyun || REKLAM_OYUN));
     if (yol === "/api/pano-oyuncu") return await oyuncuUcu(db, s, z, a, A);
-    if (yol === "/api/pano-bolumler") return await bellekli(db, "b|" + z.gun + "|" + z.bugun + "|" + String(s.aralik || ""), A.bellekBolumSn, simdi, () => bolumlerUcu(db, s, z, a, A));
+    if (yol === "/api/pano-bolumler") return await sa("b|" + z.gun + "|" + z.bugun + "|" + String(s.aralik || ""), () => bolumlerUcu(db, s, z, a, A));
     return await siralamaUcu(db, s, z, a, A);
   } catch (e) {
     // oynama tabloları hiç kurulmamışsa 0 göstermek yerine açıkça söylenir

@@ -12,6 +12,7 @@ import { panoIsle, PANO_YOLLARI } from '../_pano/pano.mjs';
 import { semaKur } from '../_pano/sema.mjs';
 import { oynamaYaz, oynamaSil } from '../_pano/oynama.mjs';
 import { adGecmisYaz } from '../_pano/adgecmis.mjs';
+import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
 const H = {
   'content-type': 'application/json; charset=utf-8',
@@ -157,16 +158,31 @@ async function lbRoute(db, request, parts) {
   return j(await lbBoard(db, b.pid));
 }
 
-export async function onRequest({ request, env, params }) {
+// SÜRÜM 1: canlı OTA sürümü (oyuncunun sürümü buna eşitse "güncel"). Statik dosya; D1 değil, 5 dakika bellekte.
+let guncelBellek = { t: 0, v: null };
+async function guncelSurum(env, url) {
+  const simdi = Date.now(); if (simdi - guncelBellek.t < 300000) return guncelBellek.v;
+  let v = null;
+  try { const r = await (env.ASSETS ? env.ASSETS.fetch(new URL('/ota/ferrytales/manifest.json', url)) : fetch(new URL('/ota/ferrytales/manifest.json', url))); if (r.ok) { const m = await r.json(); if (m && typeof m.version === 'string') v = m.version; } } catch (e) { v = guncelBellek.v; }
+  guncelBellek = { t: simdi, v }; return v;
+}
+
+export async function onRequest(ctx) {
+  const yanit = await isle(ctx);
+  try { ctx.waitUntil(kullanimYaz(ctx.env.DB, Date.now())); } catch (e) { /* yerel deneme */ }
+  return yanit;
+}
+
+async function isle({ request, env, params }) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
-  const db = env.DB;
+  const db = sayacli(env.DB);
   if (!db) return bad('db yok', 500);
   const parts = Array.isArray(params.path) ? params.path : [params.path].filter(Boolean);
   const yol = '/api/' + parts.join('/');
   if (PANO_YOLLARI.includes(yol)) {      // pano: yalnız okur, aynı kökenden çağrılır (CORS yok)
     const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
     const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });
-    const ayar = { panoAnahtar: env.PANO_ANAHTAR || '', yoneticiAnahtar: '', bolumSayisi: Number(env.BOLUM_SAYISI) || 120, saklamaGun: 180, reklam: { bagli: false, eksik: ['APPLE_ADS_*'] } };
+    const ayar = { panoAnahtar: env.PANO_ANAHTAR || '', yoneticiAnahtar: '', bolumSayisi: Number(env.BOLUM_SAYISI) || 120, saklamaGun: 180, reklam: { bagli: false, eksik: ['APPLE_ADS_*'] }, guncel: await guncelSurum(env, request.url) };
     try {
       await semaKur(db);
       const o = await panoIsle({ yontem: request.method, yol, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, ayar, Date.now());

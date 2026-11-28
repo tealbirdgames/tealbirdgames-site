@@ -84,31 +84,51 @@
     <div class="kpis ikinci" id="kpis2"></div>
     <button type="button" class="rk-ozet" id="rkOzetKutu" data-git="reklam" aria-label="Bugün oyundaki reklamlar — Reklam ve gelir sekmesini aç"></button>
     <div class="izgara iki-bir">
-      <section class="card">
+      <section class="card" data-yk="gun">
         <div class="kart-ust"><div><h3>Son 14 gün · oynayan kişi</h3><p class="note">Bir güne dokun, pano o güne dönsün.</p></div>
           <div class="lejant"><span><i class="l-eski"></i>Geri gelen</span><span><i class="l-yeni"></i>İlk kez oynayan</span></div></div>
         <p class="secili-ozet" id="seciliOzet" aria-live="polite"></p>
         <div class="bars" id="bars"></div>
         <div class="axis" id="axis"></div>
       </section>
-      <section class="card">
+      <section class="card" data-yk="ad">
         <div class="kart-ust"><div><h3>Son isim değişiklikleri</h3><p class="note">Eski ad → yeni ad</p></div><button type="button" class="baglanti" data-git="adlar">Tümü ›</button></div>
         <ul class="liste" id="adOzetListe"></ul>
       </section>
     </div>
     <div class="izgara">
-      <section class="card">
+      <section class="card" data-yk="gun">
         <h3 id="modBaslik">Modlar · bugün</h3>
         <p class="note">Bir kişi birkaç modda oynayabilir.</p>
         <table><thead><tr><th>Mod</th><th>Oynayan</th><th>Oynanan bölüm</th></tr></thead><tbody id="modlar"></tbody></table>
       </section>
-      <section class="card">
+      <section class="card" data-yk="b30">
         <h3>Sürümler · son 30 gün</h3>
         <p class="note">Sürüm değiştiren kişi iki satırda da görünür.</p>
         <table><thead><tr><th>Sürüm</th><th>Oyuncu</th><th>Oynanan bölüm</th></tr></thead><tbody id="surum"></tbody></table>
       </section>
     </div>
-    <section class="card" id="ulkeKart">
+    <div class="izgara">
+      <section class="card" data-yk="gun">
+        <div class="kart-ust"><div><h3>Sürümler ve güncel paket · son 7 gün</h3><p class="note" id="surDagNot"></p></div></div>
+        <p class="note">Her oyuncunun en son oynadığı sürüm. “Eski” görünen, uygulamayı kapatıp yeniden açınca güncellenir (mağaza güncellemesi gerekmez).</p>
+        <table><thead><tr><th class="sol">Platform · sürüm</th><th>Oyuncu</th><th>Durum</th></tr></thead><tbody id="surDag"></tbody></table>
+      </section>
+      <section class="card" data-yk="kul">
+        <h3>Bugünkü veritabanı kullanımı</h3>
+        <div id="kulGovde"></div>
+      </section>
+    </div>
+    <section class="card" id="tiklamaKart" data-yk="tk">
+      <div class="kart-ust"><div><h3>Siteden App Store’a giden</h3><p class="note">tealbirdgames.com’daki Vapura “App Store’dan indir” düğmesine basanlar ve oyun sayfasını açanlar. Günlük toplam; çerez, IP ya da kimlik tutulmaz. Meta reklamından gelenler “Meta reklamı” satırında.</p></div></div>
+      <div class="kpis dort ic" id="tkKpis"></div>
+      <div class="izgara">
+        <div><h4>Nereden geldi · 14 gün</h4><table><thead><tr><th class="sol">Kaynak</th><th>Sayfa</th><th>App Store</th><th>Oran</th></tr></thead><tbody id="tkKaynak"></tbody></table></div>
+        <div><h4>Gün gün</h4><div class="scroll kisa-tablo"><table><thead><tr><th class="sol">Gün</th><th>Sayfa</th><th>App Store</th></tr></thead><tbody id="tkGunler"></tbody></table></div></div>
+      </div>
+      <p class="note alt-not">Gerçek indirme sayısı App Store Connect’te: Kaynak türü → “Uygulama Referansı / Kampanya” (kampanya adı buradaki kaynakla aynı).</p>
+    </section>
+    <section class="card" id="ulkeKart" data-yk="ul">
       <div class="kart-ust"><div><h3>Ülkeler</h3><p class="note">Ülke 26.11'den beri tutuluyor: daha önce oynayıp o günden beri gelmeyenler burada yok, yeniden oynayınca görünür. Yalnız ülke (Cloudflare'in verdiği 2 harfli kod); IP ya da şehir saklanmaz.</p></div><span class="note" id="ulOzet"></span></div>
       <div class="ul-kap"><table class="ul"><thead><tr><th class="sol"><button type="button" data-sira="ulk:ad">Ülke</button></th><th><button type="button" data-sira="ulk:toplam">Oyuncu</button></th><th><button type="button" data-sira="ulk:aktif7">Son 7 gün aktif</button></th></tr></thead><tbody id="ulkeler"></tbody></table></div>
     </section>
@@ -117,14 +137,18 @@
   <!-- ═════════ OYUNCULAR ═════════ -->
   <div class="sayfa" data-sayfa="oyuncular" hidden>
     <div class="kpis dort" id="oyKpis"></div>
-    <section class="card">
+    <section class="card" data-yk="sk">
+      <div class="kart-ust"><div><h3>Son kaydolanlar</h3><p class="note">En yeni 20 kayıt (oyunu açıp ad alan). Satıra dokun, oyuncu kartı açılsın. “Veri paylaşmıyor”: bölüm geçmiş ama oynanış verisine izin vermemiş.</p></div><span class="note" id="skToplam"></span></div>
+      <div class="kaydir kisa"><ul class="liste" id="skListe"></ul></div>
+    </section>
+    <section class="card" data-yk="canli">
       <div class="canli-bas"><h3 id="canliBaslik">Şu an oyunda</h3><span class="note" id="canliSaat"></span></div>
       <div class="canli-ozet" id="canliOzet"></div>
       <div class="canli-serit" id="canliSerit"></div>
       <p class="note">“OYUNDA”: son 10 dakikada kaydolan ya da yeni bölüm geçen. Liste son 5 saati gösterir. Eski bölümü yeniden oynayan ya da aynı bölümde uzun takılan görünmez.</p>
       <div class="kaydir kisa"><ul class="liste" id="canliListe"></ul></div>
     </section>
-    <section class="card" id="gelenler">
+    <section class="card" id="gelenler" data-yk="gl,glL">
       <div class="kart-ust"><div><h3>Yeni kayıtlar <span class="dur" id="glDilim"></span></h3>
         <p class="note">Oyunu ilk kez açıp ad alan herkes (oynasın oynamasın). “Bölüm 1” yazanlar hiç bölüm geçmedi. Adını değiştirenlerde ilk ad → şimdiki ad görünür (26 Kasım’dan beri).</p></div>
         <div class="secim" role="group" aria-label="Kayıt aralığı">
@@ -143,14 +167,14 @@
       <p class="note alt-not" id="glNot">Saatler Türkiye saati. İndirme sayısı ve platform (iOS / Android) sunucuda yok: <a href="https://appstoreconnect.apple.com/trends/sales" target="_blank" rel="noopener noreferrer">App Store Connect</a> · <a href="https://play.google.com/console" target="_blank" rel="noopener noreferrer">Play Console</a>. Sürüm, son bölüm kaydındaki etikettir.</p>
     </section>
     <div class="izgara">
-      <section class="card">
+      <section class="card" data-yk="gun,yeni">
         <h3 id="yeniBaslik">Bugün ilk kez oynayanlar</h3>
         <p class="note">İlk kez <b>bölüm oynayan</b> ve oynanış verisi paylaşmaya izin verenler. Oyunu açıp hiç oynamayanlar burada yok; onlar üstteki “Yeni kayıtlar”da.</p>
         <div class="sirala" id="yeniSira"></div>
         <div class="kaydir"><ul class="liste" id="yeniListe"></ul></div>
         <div class="dugmeler" id="yeniDugmeler"></div>
       </section>
-      <section class="card">
+      <section class="card" data-yk="gun,oyn">
         <h3 id="oynBaslik">Bugün oynayanlar</h3>
         <p class="note">En çok oynayan en üstte.</p>
         <div class="ara"><input type="search" id="ara" placeholder="Ad ya da kod ara" aria-label="Seçili günde oynayanlarda ara" autocomplete="off" maxlength="40"></div>
@@ -165,11 +189,11 @@
   <div class="sayfa" data-sayfa="adlar" hidden>
     <div class="arac tek-satir"><div><h2 class="sayfa-baslik">İsim değişiklikleri</h2><p class="note" id="adNot"></p></div></div>
     <div class="kpis dort" id="adKpis"></div>
-    <section class="card">
+    <section class="card" data-yk="ad">
       <h3>Son 30 gün · gün gün</h3>
       <div class="minibars" id="adBars"></div>
     </section>
-    <section class="card">
+    <section class="card" data-yk="ad">
       <div class="kart-ust"><div><h3 id="adBaslik">Kim, hangi adı ne yaptı</h3><p class="note">En yeni en üstte. Satıra dokun, oyuncu kartı açılsın.</p></div></div>
       <ul class="liste" id="adListe"></ul>
       <div class="dugmeler" id="adDugmeler"></div>
@@ -179,12 +203,12 @@
   <!-- ═════════ BÖLÜMLER ═════════ -->
   <div class="sayfa" data-sayfa="bolumler" hidden>
     <div class="izgara iki-bir">
-      <section class="card">
+      <section class="card" data-yk="b30,bGun">
         <div class="kart-ust"><div><h3>Oyuncular nerede kalıyor</h3><p class="note" id="huniNot"></p></div>
           <label class="sec-kutu"><input type="checkbox" id="yalnizGun"> Yalnız seçili gün</label></div>
         <div class="scroll uzun"><table><thead><tr><th><button type="button" data-sira="huni:bolum">Bölüm</button></th><th><button type="button" data-sira="huni:oynayan">Oynayan</button></th><th><button type="button" data-sira="huni:kazanmaYuzde">Kazanma oranı</button></th><th><button type="button" data-sira="huni:birakan">Yarıda bırakan</button></th><th><button type="button" data-sira="huni:ortYildiz">Ort. yıldız</button></th></tr></thead><tbody id="huni"></tbody></table></div>
       </section>
-      <section class="card">
+      <section class="card" data-yk="b30">
         <h3>En zor bölümler</h3>
         <p class="note">Son 30 günde en az 10 kez oynananlardan en az kazanılan 8 bölüm.</p>
         <table class="hard"><thead><tr><th>Bölüm</th><th>Oynanma</th><th>Kazanma</th><th>Ort. süre (sn)</th></tr></thead><tbody id="zor"></tbody></table>
@@ -194,7 +218,7 @@
 
   <!-- ═════════ REKLAM VE GELİR ═════════ -->
   <div class="sayfa" data-sayfa="reklam" hidden>
-    <section class="card" id="oyunReklam">
+    <section class="card" id="oyunReklam" data-yk="ro">
       <div class="kart-ust"><div><h3>Oyundaki reklamlar <span class="dur" id="roDurum"></span></h3><p class="note">Yalnız oynanış kaydına izin veren oyuncular. Sayıları oyun bildirir; gerçek gösterim ve gelir AdMob’da.</p></div>
         <div class="secim" role="group" aria-label="Oyundaki reklamlar aralığı">
           <button type="button" data-ro="1" aria-pressed="true">Bugün</button>
@@ -212,7 +236,7 @@
         <div id="roTahmin" aria-live="polite"></div>
       </div>
     </section>
-    <section class="card" id="reklam">
+    <section class="card" id="reklam" data-yk="rk">
       <div class="kart-ust"><div><h3>Apple Ads <span class="dur" id="rkDurum"></span></h3></div>
         <div class="secim" role="group" aria-label="Apple Ads aralığı">
           <button type="button" data-rk="7" aria-pressed="true">7 gün</button>
@@ -235,7 +259,7 @@
 
   <!-- ═════════ SIRALAMA ═════════ -->
   <div class="sayfa" data-sayfa="siralama" hidden>
-    <section class="card">
+    <section class="card" data-yk="sira">
       <div class="kart-ust"><div><h3>Sıralama <span id="siraSayi" class="dur"></span></h3><p class="note">Oyunda ad yazan herkes görünür. En ileride olan en üstte.</p></div></div>
       <div class="ara yan">
         <input type="search" id="sAra" placeholder="Adın başı ya da kod ara" aria-label="Sıralamada ara" autocomplete="off" maxlength="40">

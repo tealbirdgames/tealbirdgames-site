@@ -60,7 +60,12 @@ const K = {
   canli: kaynak(() => ({ imza: 'canli', yollar: ['/api/pano-canli'] })),
   // PANO ÜLKE 1: Genel > Ülkeler (ülkeye göre oyuncu: toplam + son 7 gün aktif; ilk 10 + diğer)
   ul: kaynak(() => ({ imza: 'ul', yollar: ['/api/pano-ulkeler'] })),
-  ad: kaynak(() => ({ imza: 'ad', yollar: sayfalar(adGoster, (n) => sorgu('/api/pano-adlar', { sayfa: n })) }))
+  ad: kaynak(() => ({ imza: 'ad', yollar: sayfalar(adGoster, (n) => sorgu('/api/pano-adlar', { sayfa: n })) })),
+  // SON KAYIT 1: Oyuncular sekmesi üstünde en yeni 20 kayıt (canlı)
+  sk: kaynak(() => ({ imza: 'sk', yollar: ['/api/pano-sonkayit'] })),
+  // PANO D1: bugünkü veritabanı kullanımı · TIKLAMA 1: siteden App Store'a
+  kul: kaynak(() => ({ imza: 'kul', yollar: ['/api/pano-kullanim'] })),
+  tk: kaynak(() => ({ imza: 'tk', yollar: ['/api/pano-tiklama'] }))
 };
 // seçili gelenler günü: elle seçilen, yoksa aralığın en yeni günü ("Dün" düğmesinde dün)
 function glSeciliGun() {
@@ -89,8 +94,10 @@ function kapatanMesaj(e) {
   return null;
 }
 // yenileme = "Yenile" ya da öne gelince: sıralama yalnız İLK sayfayı çeker; ekranda açık olan sonraki sayfalar olduğu gibi durur
+// yenileme: true = üst "Yenile" (sunucu taze=1), 'kart' = kartın kendi düğmesi (taze=kart), yoksa olağan (sunucu saklanan sonucu verebilir)
+const tazeEkle = (yol, tz) => (tz ? yol + (yol.includes('?') ? '&' : '?') + 'taze=' + tz : yol);
 async function yukle(ad, yenileme) {
-  const s = K[ad], t = s.tanim();
+  const s = K[ad], t = s.tanim(), tz = yenileme === 'kart' ? 'kart' : yenileme ? '1' : null;
   if (!t) { if (s.kontrol) s.kontrol.abort(); Object.assign(s, { imza: null, veri: null, hata: null, kontrol: null, surer: false }); ciz(); return; }
   if (s.kontrol) s.kontrol.abort();
   const kontrol = new AbortController(), n = nesil;
@@ -100,7 +107,7 @@ async function yukle(ad, yenileme) {
   try {
     let veri = null;
     for (const yol of yalnizIlk ? t.yollar.slice(0, 1) : t.yollar) {
-      const j = await iste(yol, kontrol);
+      const j = await iste(tazeEkle(yol, tz), kontrol);
       if (kontrol !== s.kontrol || n !== nesil) return;
       veri = veri && j.liste ? Object.assign(j, { liste: veri.liste.concat(j.liste) }) : j;
       if (j.liste && (j.liste.length < j.boyut || j.dahaVar === false)) break;
@@ -109,14 +116,14 @@ async function yukle(ad, yenileme) {
       const ilkler = new Set(veri.liste.map((p) => p.k));
       veri = Object.assign(veri, { liste: veri.liste.concat(eski.liste.slice(veri.liste.length).filter((p) => !ilkler.has(p.k))), dahaVar: eski.dahaVar, sayfa: eski.sayfa });
     }
-    s.veri = veri; s.zaman = Date.now(); s.hata = null;
+    s.veri = veri; s.zaman = Date.now(); s.hata = null; s.kartHata = false;
     if (ad === 'gl') { const g = glSeciliGun(); if (K.glL.imza === null || !K.glL.imza.startsWith('glL|' + g + '|')) { glGoster = BOYUT; setTimeout(() => yukle('glL'), 0); } }
     if (ad === 'gun') { grafik = { bugun: veri.bugun, liste: veri.grafik, zaman: s.zaman }; bolumSayisi = veri.bolumSayisi; }
   } catch (e) {
     if (kontrol !== s.kontrol || n !== nesil) return;
     const hata = e instanceof Hata ? e : new Hata(0, 'ag'), kapat = kapatanMesaj(hata);
     if (kapat) { cik(kapat, true); return; }
-    s.hata = hata;
+    s.hata = hata; if (yenileme === 'kart') s.kartHata = true;
   } finally {
     if (kontrol === s.kontrol) s.surer = false;
   }
@@ -132,7 +139,7 @@ function temizle() {                                  // ekrandaki ve bellekteki
   grafik = null; bolumSayisi = null; clearTimeout(araBekle); clearTimeout(siraBekle);
   donusBekliyor = false; clearTimeout(dugmeBekle); $('yenile').disabled = false;
   if ($('kart').open) $('kart').close(); kartKapandi();
-  for (const id of ['rkOzetKutu', 'roGovde', 'roDurum', 'roTahmin', 'kpis', 'kpis2', 'oyKpis', 'ulkeler', 'ulOzet', 'canliListe', 'canliSerit', 'canliOzet', 'adOzetListe', 'adKpis', 'adBars', 'adListe', 'adDugmeler', 'adNot', 'adRozet', 'yeniListe', 'oynListe', 'bars', 'axis', 'seciliOzet', 'huni', 'zor', 'modlar', 'surum', 'siraListe', 'siraSayi', 'yeniDugmeler', 'oynDugmeler', 'siraDugmeler', 'durumYazi', 'uyariYazi', 'glKpis', 'glTablo', 'glListe', 'glDugmeler', 'glDilim', 'rkGovde', 'rkDurum']) { const e = $(id); e.textContent = ''; e._h = undefined; }
+  for (const id of ['rkOzetKutu', 'roGovde', 'roDurum', 'roTahmin', 'kpis', 'kpis2', 'oyKpis', 'ulkeler', 'ulOzet', 'canliListe', 'canliSerit', 'canliOzet', 'adOzetListe', 'adKpis', 'adBars', 'adListe', 'adDugmeler', 'adNot', 'adRozet', 'yeniListe', 'oynListe', 'bars', 'axis', 'seciliOzet', 'huni', 'zor', 'modlar', 'surum', 'siraListe', 'siraSayi', 'yeniDugmeler', 'oynDugmeler', 'siraDugmeler', 'durumYazi', 'uyariYazi', 'glKpis', 'glTablo', 'glListe', 'glDugmeler', 'glDilim', 'rkGovde', 'rkDurum', 'skListe', 'surDag', 'surDagNot', 'kulGovde', 'tkKpis', 'tkKaynak', 'tkGunler']) { const e = $(id); e.textContent = ''; e._h = undefined; }
   $('ara').value = ''; $('sAra').value = ''; $('yalnizGun').checked = false; $('yalnizYeni').checked = false; $('glOneri').checked = false;
   glAralik = '1'; glGun = null; glGoster = BOYUT; rkAralik = '7'; adGoster = BOYUT; roAralik = '1'; for (const a of Object.keys(sira)) sira[a] = null;
   $('yeniBaslik').textContent = 'İlk kez oynayanlar'; $('oynBaslik').textContent = 'Oynayanlar';
@@ -157,7 +164,7 @@ async function baglan(deger, sakla) {
     Object.assign(K.gun, { imza: t.imza, veri: j, zaman: Date.now(), hata: null });
     grafik = { bugun: j.bugun, liste: j.grafik, zaman: K.gun.zaman }; bolumSayisi = j.bolumSayisi;
     $('anahtar').value = ''; $('baglan').disabled = false; $('baglan').textContent = 'Bağlan';
-    window.scrollTo(0, 0); sonTur = Date.now(); ciz(); yukle('b30'); yukle('sira'); yukle('gl'); yukle('rk'); yukle('ro'); yukle('ad'); yukle('canli'); yukle('ul');
+    window.scrollTo(0, 0); sonTur = Date.now(); ciz(); yukle('b30'); yukle('sira'); yukle('gl'); yukle('rk'); yukle('ro'); yukle('ad'); yukle('canli'); yukle('ul'); yukle('sk'); yukle('kul'); yukle('tk');
   } catch (e) {
     if (n !== nesil) return;
     const hata = e instanceof Hata ? e : new Hata(0, 'ag');
@@ -244,9 +251,15 @@ function satir(p, sag, ayrinti, rozetler, on, ic) {
 }
 const sagBolum = (bolum, yildiz) => (bolum === null || bolum === undefined ? '' : '<span>' + bolumYaz(bolum) + '</span>') + (yildiz === null || yildiz === undefined ? '' : '<small>★ ' + fmt(yildiz) + '</small>');
 const YENI = '<span class="yeni">YENİ</span>';
+// SÜRÜM 1: "iOS · 1.59.0" + güncel (yeşil) / eski (soluk + rozet). Platform kayıttan; sürüm son bölüm kaydındaki etiket. (PLATFORM aşağıda, reklam bölümünde)
+function surumHap(p, rozetsiz) {
+  if (!p.surum && !p.platform) return '';
+  const ad = [p.platform ? PLATFORM[p.platform] || esc(p.platform) : null, p.surum ? esc(p.surum) : null].filter(Boolean).join(' · ');
+  return '<span class="sur ' + (p.guncel === true ? 'g' : p.guncel === false ? 'e' : '') + '" title="' + (p.guncel === true ? 'güncel sürüm' : p.guncel === false ? 'eski sürüm: uygulamayı yeniden açınca güncellenir' : 'sürüm bilinmiyor') + '">' + ad + (p.guncel === false && !rozetsiz ? ' <b>eski</b>' : '') + '</span>';
+}
 function oyuncuSatiri(p, rozet) {
-  const alt = [fmt(p.oynanan) + ' bölüm oynadı', p.kaldigiYer === null ? 'yalnız öteki modlar' : bitti(p.kaldigiYer) ? 'hepsini bitirdi' : 'kaldığı yer: Bölüm ' + p.kaldigiYer, 'sürüm ' + esc(p.surum)].join(' · ');
-  return satir(p, sagBolum(p.ulastigiBolum, p.yildiz), '<span>' + alt + '</span>', rozet ? YENI : '');
+  const alt = [fmt(p.oynanan) + ' bölüm oynadı', p.kaldigiYer === null ? 'yalnız öteki modlar' : bitti(p.kaldigiYer) ? 'hepsini bitirdi' : 'kaldığı yer: Bölüm ' + p.kaldigiYer].join(' · ');
+  return satir(p, sagBolum(p.ulastigiBolum, p.yildiz), '<span>' + alt + '</span>' + surumHap(p), rozet ? YENI : '');
 }
 const dugme = (is, t) => '<button type="button" class="dugme tumu" data-is="' + is + '">' + t + '</button>';
 const gunAd = (g, b) => (g === b ? 'Bugün' : g === kaydir(b, -1) ? 'Dün' : kisa(g));
@@ -319,7 +332,7 @@ function ozetCiz() {
     const d = cn.dilimler || [], mx = Math.max(1, ...d), G = 14, B = 3, Y = 56;
     koy('canliSerit', d.length ? '<svg viewBox="0 0 ' + (d.length * (G + B) - B) + ' ' + Y + '" preserveAspectRatio="none" role="img" aria-label="Son ' + pencere + 'teki hareket">' + d.map((n, x) => { const h = n ? Math.max(4, Math.round(n / mx * (Y - 4))) : 2; return '<rect class="' + (x === d.length - 1 ? 'son' : n ? 'dolu' : 'bos') + '" x="' + x * (G + B) + '" y="' + (Y - h) + '" width="' + G + '" height="' + h + '" rx="3"><title>' + ((d.length - 1 - x) * cn.dilimDk) + ' dk önce: ' + n + ' kişi</title></rect>'; }).join('') + '</svg><div class="serit-alt"><span>' + pencere + ' önce</span><span>en yoğun 15 dk: ' + fmt(mx) + ' kişi</span><span>şimdi</span></div>' : '');
     koy('canliOzet', '<div class="buyuk"><i class="nabiz"></i><b>' + fmt(cn.simdiOyunda) + '</b><span>şu an oyunda</span></div><div class="kucuk"><b>' + fmt(d.slice(-4).reduce((a, b) => a + b, 0)) + '</b><span>son 1 saatte</span></div><div class="kucuk"><b>' + fmt(cn.sonSaat) + '</b><span>son ' + pencere + 'te</span></div>');
-    yazi('canliSaat', 'canlı · 30 sn’de bir yenilenir');
+    yazi('canliSaat', 'canlı · bu sekme açıkken dakikada bir yenilenir');
   } else { koy('canliListe', bosLi(bekliyor(K.canli))); koy('canliSerit', ''); koy('canliOzet', ''); yazi('canliSaat', ''); }
   yazi('canliBaslik', 'Şu an oyunda');
   koy('kpis2', canliKutu + (gb ? kutu('Yeni kayıt · bugün', fmt(gb.yeniKayit), gd ? '<span>dün ' + fmt(gd.yeniKayit) + '</span>' : '') + kutu('İlk skorunu yazan · bugün', fmt(gb.ilkSkor), gb.yeniKayit ? '<span>yeni kayıtların %' + Math.round(100 * gb.ilkSkor / gb.yeniKayit) + '’i</span>' : '')
@@ -557,7 +570,7 @@ function ciz() {
   ozetCiz();
   listeCiz('yeni', 'yeni', 'yeni', yeniGoster, ILK_YENI, 'Bugün ilk kez oynayanlar', 'İlk kez oynayanlar', secili === bugun ? 'Bugün henüz ilk kez oynayan yok.' : 'Bu gün ilk kez oynayan yok.', false);
   listeCiz('oyn', 'oynayan', 'oyn', oynGoster, ILK_OYN, 'Bugün oynayanlar', 'Oynayanlar', secili === bugun ? 'Bugün henüz oynayan yok.' : 'Bu gün oynayan yok.', true);
-  grafikCiz(); ulkeCiz(); modCiz(); bolumCiz(); siraCiz(); gelenlerCiz(); reklamCiz(); roCiz(); adCiz();
+  grafikCiz(); ulkeCiz(); modCiz(); bolumCiz(); siraCiz(); gelenlerCiz(); reklamCiz(); roCiz(); adCiz(); sonKayitCiz(); surumDagCiz(); kullanimCiz(); tiklamaCiz(); kartAltCiz();
   if (K.gun.veri) yazi('ilkNot', '“İlk geldiği gün”, sunucuda saklanan kayıtlardaki ilk gündür (kayıtlar ' + K.gun.veri.saklamaGun + ' gün saklanır).');
   // durum satırı ve uyarı
   const hatali = Object.values(K).filter((s) => s.hata && s.tanim()), g = K.gun;
@@ -571,6 +584,77 @@ function ciz() {
   }
   $('donus').hidden = secili === bugun || sekme === 'adlar' || sekme === 'reklam'; yazi('donusYazi', kisa(secili) + ' gösteriliyor');
 }
+
+/* ───────── SON KAYIT 1: en yeni 20 kayıt ───────── */
+const VERI_ETIKET = { paylasmiyor: '<span class="cip soluk">veri paylaşmıyor</span>', oynamadi: '<span class="oneri">henüz oynamadı</span>' };
+function sonKayitCiz() {
+  const v = K.sk.veri;
+  if (!v) { koy('skListe', bosLi(bekliyor(K.sk))); return; }
+  const once = (dk) => (dk < 1 ? 'şimdi' : dk < 60 ? dk + ' dk önce' : dk < 1440 ? Math.floor(dk / 60) + ' sa önce' : Math.floor(dk / 1440) + ' gün önce');
+  koy('skListe', v.liste.map((p) => satir(p, sagBolum(p.bolum, p.yildiz), '<span>' + once(p.dakikaOnce) + ' · ' + saatYaz(p.zaman) + (p.dakikaOnce >= 1440 ? ' · ' + kisa(new Date(p.zaman + 3 * 3600000).toISOString().slice(0, 10)) : '') + '</span>' + surumHap(p), VERI_ETIKET[p.veri] || '')).join('') || bosLi('Henüz kayıt yok.'));
+  yazi('skToplam', 'toplam ' + fmt(v.toplam) + ' kayıtlı');
+}
+/* ───────── SÜRÜM 1: son 7 gün aktif oyuncuların sürümü ───────── */
+function surumDagCiz() {
+  const v = K.gun.veri, s = v && v.genel && v.genel.surumler;
+  if (!s) { koy('surDag', bosTr(3, bekliyor(K.gun))); yazi('surDagNot', ''); return; }
+  const mx = Math.max(1, ...s.dagilim.map((d) => d.kisi));
+  koy('surDag', s.dagilim.map((d) => '<tr><td class="sol">' + (surumHap(d, true) || '–') + '</td><td><span class="meter" style="--p:' + (d.kisi / mx).toFixed(3) + '"></span>' + fmt(d.kisi) + '</td><td>' + (d.guncel === true ? '<span class="oran iyi">güncel</span>' : d.guncel === false ? '<span class="oran kotu">eski</span>' : '–') + '</td></tr>').join('') || bosTr(3, 'Son 7 günde oynayan yok.'));
+  yazi('surDagNot', s.guncel ? 'Canlı sürüm ' + s.guncel + ' · son 7 günde oynayan ' + fmt(s.aktif) + ' kişinin ' + fmt(s.guncelKisi) + '’i güncel' + (s.aktif ? ' (%' + Math.round(100 * s.guncelKisi / s.aktif) + ')' : '') : 'Canlı sürüm okunamadı.');
+}
+/* ───────── PANO D1: bugünkü veritabanı kullanımı ───────── */
+function kullanimCiz() {
+  const v = K.kul.veri;
+  if (!v) { koy('kulGovde', '<p class="bos">' + bekliyor(K.kul) + '</p>'); return; }
+  const cubuk = (ad, n, sinir, dun) => { const p = Math.min(100, 100 * n / sinir), r = p >= 90 ? 'kotu' : p >= 70 ? 'orta' : 'iyi';
+    return '<div class="kul"><div class="kul-ust"><span>' + ad + '</span><b>' + fmt(n) + ' <small>/ ' + fmt(sinir) + '</small></b><span class="oran ' + r + '">%' + (p < 1 && n ? '<1' : Math.round(p)) + '</span></div><div class="kul-cubuk ' + r + '"><i style="width:' + Math.max(p, n ? 1 : 0).toFixed(1) + '%"></i></div><p class="note">dün ' + fmt(dun) + '</p></div>'; };
+  koy('kulGovde', cubuk('Okunan satır', v.bugun.okuma, v.okumaSinir, v.dun.okuma) + cubuk('Yazılan satır', v.bugun.yazma, v.yazmaSinir, v.dun.yazma)
+    + '<p class="note">Yaklaşık sayı: yalnız bu sitenin sorguları sayılır, birkaç dakika gecikebilir. Kesin sayı Cloudflare panelinde. Sayaç her gece ' + saatYaz(v.sifirlanma) + '’te sıfırlanır (ücretsiz plan sınırları).</p>');
+}
+/* ───────── TIKLAMA 1: siteden App Store'a ───────── */
+function tiklamaCiz() {
+  const v = K.tk.veri;
+  if (!v) { koy('tkKpis', ['App Store’a giden · bugün', 'Dün', 'Son 14 gün', 'Sayfa görüntüleme · 14 gün'].map((e) => kutuBos(e, K.tk)).join('')); koy('tkKaynak', ''); koy('tkGunler', ''); return; }
+  const oran = (a, b) => (b ? '%' + Math.round(100 * a / b) : '–');
+  koy('tkKpis', kutu('App Store’a giden · bugün', fmt(v.bugun.ios), '<span>sayfa görüntüleme ' + fmt(v.bugun.gor) + '</span>')
+    + kutu('Dün', fmt(v.dun.ios), '<span>görüntüleme ' + fmt(v.dun.gor) + '</span>') + kutu('Son 14 gün', fmt(v.toplam.ios), '<span>tıklama oranı ' + oran(v.toplam.ios, v.toplam.gor) + '</span>')
+    + kutu('Sayfa görüntüleme · 14 gün', fmt(v.toplam.gor)));
+  const KAYNAK = { website: 'Site (diğer)', anasite: 'Oyun sayfası', oyunlar: 'Oyunlar sayfası', meta: 'Meta reklamı (FB/IG)', 'meta-reels': 'Meta Reels', facebook: 'Facebook', instagram: 'Instagram', profil: 'Profil bağlantısı', tiktok: 'TikTok', youtube: 'YouTube', qr: 'QR kod', davet: 'Davet', oyna: 'Web oyunu' };
+  koy('tkKaynak', v.kaynaklar.map((k) => '<tr><td class="sol">' + esc(KAYNAK[k.kaynak] || k.kaynak) + '</td><td>' + fmt(k.gor) + '</td><td>' + fmt(k.ios) + '</td><td>' + oran(k.ios, k.gor) + '</td></tr>').join('') || bosTr(4, 'Son 14 günde kayıt yok.'));
+  koy('tkGunler', v.gunler.slice().reverse().filter((g) => g.ios || g.gor || g.gun === v.bugunGun).map((g) => '<tr><td class="sol">' + gunAd(g.gun, v.bugunGun) + '</td><td>' + fmt(g.gor) + '</td><td>' + fmt(g.ios) + '</td></tr>').join('') || bosTr(3, '–'));
+}
+/* ───────── KART YENİLE 1: her kartın altında "Yenile" + saat ───────── */
+// data-yk="gun,b30": kartın gösterdiği kaynaklar. Basınca yalnız onlar sunucudan taze (taze=kart) çekilir; 5 sn düğme kapalı.
+const KART_BEKLE_MS = 5000;
+function kartAltKur() {
+  for (const sec of document.querySelectorAll('[data-yk]')) {
+    if (sec.querySelector(':scope > .kalt')) continue;
+    const d = document.createElement('div'); d.className = 'kalt';
+    d.innerHTML = '<span class="kzaman"></span><button type="button" class="kyen" aria-label="Bu kartı yenile"><span class="don" aria-hidden="true">↻</span> Yenile</button>';
+    sec.appendChild(d);
+  }
+}
+function kartAltCiz() {
+  for (const sec of document.querySelectorAll('[data-yk]')) {
+    const al = sec.querySelector(':scope > .kalt'); if (!al) continue;
+    const ks = sec.dataset.yk.split(',').map((a) => K[a]).filter((s) => s && s.imza !== null);
+    const surer = ks.some((s) => s.surer), hata = ks.some((s) => s.kartHata), zaman = Math.max(0, ...ks.map((s) => s.zaman || 0)), hesap = Math.min(...ks.map((s) => (s.veri && s.veri.hesap) || Infinity));
+    al.querySelector('.kyen').classList.toggle('donuyor', surer);
+    al.querySelector('.kyen').disabled = surer || (sec._kilit && Date.now() < sec._kilit);
+    const t = hata ? 'Yenilenemedi. Görünen sayılar eski.' : surer ? 'yenileniyor…' : zaman ? (isFinite(hesap) && zaman - hesap > 60000 ? saatYaz(hesap) + '’te hesaplandı · ' : '') + 'son yenileme ' + saatYaz(zaman) : '';
+    const z = al.querySelector('.kzaman'); if (z.textContent !== t) { z.textContent = t; z.classList.toggle('hata', hata); }
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.kyen'); if (!b || anahtar === null) return;
+  const sec = b.closest('[data-yk]'); if (!sec || b.disabled) return;
+  sec._kilit = Date.now() + KART_BEKLE_MS; setTimeout(() => kartAltCiz(), KART_BEKLE_MS + 50);
+  // aynı kaynağı gösteren öbür kartlar da kilitlenir (ikinci istek atılmaz)
+  const ad = sec.dataset.yk.split(','); for (const o of document.querySelectorAll('[data-yk]')) if (o.dataset.yk.split(',').some((x) => ad.includes(x))) o._kilit = sec._kilit;
+  for (const a of ad) if (K[a] && K[a].tanim()) yukle(a, 'kart');
+  kartAltCiz();
+});
+kartAltKur();
 
 /* ───────── oyuncu kartı ───────── */
 let kartKontrol = null, kartK = null, kartAd = '';
@@ -588,12 +672,13 @@ async function kartAc(k, ad) {
     const takildi = p.takildi ? 'Bölüm ' + p.takildi.bolum + ' (' + fmt(p.takildi.kez) + ' kez geçemedi)' : 'Şu an takılmadı';
     const oynadi = p.son14.filter((x) => x.oynadi).length;
     const gecmis = (p.adGecmisi || []).length ? '<h3>Ad geçmişi</h3><ul class="gecmis">' + p.adGecmisi.map((x) => '<li><span class="degisim"><span class="eski">' + esc(x.eski) + '</span><span class="okk">→</span><span class="yeniad">' + esc(x.yeni) + '</span></span><time>' + esc(gunYaz(x.gun)) + ' ' + esc(x.saat) + '</time></li>').join('') + '</ul>' : '';
-    e.innerHTML = '<div class="ic">' + kartBas(p.ad, (p.kod ? '#' + esc(p.kod) + ' · ' : '') + (p.ilkGun === b ? '<span class="yeni">YENİ</span> ' : '') + 'sürüm ' + esc(p.surum))
+    e.innerHTML = '<div class="ic">' + kartBas(p.ad, (p.kod ? '#' + esc(p.kod) + ' · ' : '') + (p.ilkGun === b ? '<span class="yeni">YENİ</span> ' : '') + surumHap(p))
       + '<div class="kpis">' + kutu('İlk geldiği gün', gunYaz(p.ilkGun), '', '', true) + kutu('Son görüldüğü gün', gunYaz(p.sonGun), '', '', true)
       + kutu('Kaç gün oynadı', fmt(p.gunSayisi) + ' gün') + kutu('Ulaştığı bölüm', p.ulastigiBolum === null ? '–' : bitti(p.ulastigiBolum) ? 'Hepsi' : fmt(p.ulastigiBolum))
       + kutu('Toplam deneme', fmt(p.toplamDeneme)) + kutu('Yıldız', '★ ' + fmt(p.yildiz))
       + kutu('Ülke', p.ulke ? ulkeYaz(p.ulke) : 'Bilinmiyor', p.ulke ? '<span>son görüldüğü ülke</span>' : '<span>ülke ' + ULKE_BAS + '\'den beri tutuluyor; yeniden oynayınca gelir</span>', 'tam ulke-k', true)      // PANO ÜLKE 1
       + kutu('Takıldığı bölüm', takildi, '', 'tam', true)
+      + kutu('Sürüm', surumHap(p) || '–', (p.guncel === false ? '<span>canlı sürüm ' + esc(p.guncelSurum) + ' · uygulamayı kapatıp açınca güncellenir</span>' : p.guncel ? '<span>canlı sürümde</span>' : '') + (p.derleme ? '<span>' + (PLATFORM[p.derleme.platform] || esc(p.derleme.platform)) + ' derleme ' + esc(p.derleme.derleme) + ' (son reklam kaydından)</span>' : ''), 'tam', true)      // SÜRÜM 1
       + '</div>' + (p.reklam ? '<h3>Gördüğü reklamlar</h3><table class="rk kart-rk"><thead><tr><th class="sol"></th><th>Geçiş</th><th>Ödüllü</th></tr></thead><tbody>' + [['Bugün', p.reklam.bugun], ['Son 7 gün', p.reklam.son7], ['Toplam', p.reklam.toplam]].map((x) => '<tr><td class="sol">' + x[0] + '</td><td>' + fmt(x[1].gecis) + '</td><td>' + fmt(x[1].odullu) + '</td></tr>').join('') + '</tbody></table>' : '') + gecmis + '<h3>Son 14 günde oynadığı günler</h3><div class="gunler" role="img" aria-label="Son 14 günün ' + oynadi + ' gününde oynadı">' + p.son14.map((x) => '<i class="' + (x.oynadi ? 'var' : '') + '"></i>').join('') + '</div><div class="gun-uc"><span>' + kisa(p.son14[0].gun) + '</span><span>' + gunYaz(p.son14[13].gun) + '</span></div></div>';
     e.querySelector('.kapat').focus();
   } catch (x) {
@@ -672,7 +757,7 @@ $('kart').addEventListener('click', (e) => { if (e.target === $('kart') || e.tar
 $('kart').addEventListener('close', kartKapandi);
 document.addEventListener('visibilitychange', geriDonus);
 // yalnız "şu an oyunda" dakikada bir yenilenir (tek küçük sorgu); öbür sayılar kendiliğinden yenilenmez
-setInterval(() => { if (document.visibilityState === 'visible' && anahtar !== null && oyun === 'ks' && K.gun.imza !== null && !K.canli.surer) yukle('canli'); }, 30000);
+setInterval(() => { if (document.visibilityState === 'visible' && anahtar !== null && oyun === 'ks' && K.gun.imza !== null && !K.canli.surer && (sekme === 'genel' || sekme === 'oyuncular')) yukle('canli'); }, 60000);      // KART YENİLE 1: 60 sn, yalnız onu gösteren sekmede
 window.addEventListener('pageshow', geriDonus);
 // başka sekmede "unut" denirse bu sekme de kapanır
 window.addEventListener('storage', (e) => { if (e.key === DEPO && e.newValue === null && anahtar !== null && hatirla) cik('Anahtar bu cihazdan silindi.', false); });
@@ -683,6 +768,6 @@ const saklanan = depoOku();
 if (saklanan) {
   anahtar = saklanan; hatirla = true; sonTur = Date.now();
   $('pano').hidden = false;
-  yukle('gun'); yukle('b30'); yukle('sira'); yukle('gl'); yukle('rk'); yukle('ro'); yukle('ad'); yukle('canli'); yukle('ul');
+  yukle('gun'); yukle('b30'); yukle('sira'); yukle('gl'); yukle('rk'); yukle('ro'); yukle('ad'); yukle('canli'); yukle('ul'); yukle('sk'); yukle('kul'); yukle('tk');
 } else ciz();
 }

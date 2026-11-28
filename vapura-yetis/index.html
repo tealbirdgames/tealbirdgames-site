@@ -31,7 +31,7 @@
     <img class="appic" src="/img/icon.webp" alt="Vapura Yetiş">
     <h1><span lang="tr">Vapura Yetiş</span><span lang="en">Ferry Tales</span></h1>
     <p class="tag"><span lang="tr">Yolcuları renklerine göre vapura bindir, iskeleyi boşalt; İstanbul'dan Venedik'e, Amsterdam'a ve Paris'e uzan!</span><span lang="en">Match passengers to their ferries, clear the pier and sail from Istanbul to Venice, Amsterdam and Paris!</span></p>
-    <a class="cta" href="https://apps.apple.com/app/id6837946675" rel="noopener"><span lang="tr">App Store'dan ücretsiz indir</span><span lang="en">Free on the App Store</span></a>
+    <a class="cta" id="vy-ios" href="/git/ios?k=anasite" rel="noopener"><span lang="tr">App Store'dan ücretsiz indir</span><span lang="en">Free on the App Store</span></a>
     <span class="soon"><span lang="tr">iPhone için App Store'da. Google Play çok yakında. · <a href="#video" style="color:inherit">Oynanış videosunu izle</a></span><span lang="en">On the App Store for iPhone. Google Play coming soon. · <a href="#video" style="color:inherit">Watch gameplay</a></span></span>
   </div>
   <div class="phone"><img lang="tr" src="/img/tr_1_play_ist.webp" alt="Vapura Yetiş oyun ekranı"><img lang="en" src="/img/en_1_play_ist.webp" alt="Ferry Tales gameplay"></div>
@@ -82,5 +82,6 @@
 <script src="/site.js?v=d3e73a9d"></script>
 <script>(function(){var v=document.getElementById('vyv');if(!v||!('IntersectionObserver' in window))return;var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();});},{threshold:.5});io.observe(v);})();</script>
 
+<script>/* Tıklama sayacı (günlük toplam; çerez, IP, kimlik yok): ziyaretçinin kaynağını App Store düğmesine taşır ve sayfa görüntülemeyi sayar */(function(){try{var q=new URLSearchParams(location.search),k=q.get("utm_source"),r=document.referrer||"";if(!(k&&/^[a-z0-9-]{1,32}$/i.test(k))){k=q.get("fbclid")?"meta":/instagram\./i.test(r)?"instagram":/facebook\.|fb\.me/i.test(r)?"facebook":/tiktok\./i.test(r)?"tiktok":/youtube\.|youtu\.be/i.test(r)?"youtube":"anasite";}k=k.toLowerCase();var a=document.getElementById("vy-ios");if(a)a.href="/git/ios?k="+encodeURIComponent(k);fetch("/git/gor?k="+encodeURIComponent(k),{keepalive:true,cache:"no-store"}).catch(function(){});}catch(e){}})();</script>
 </body>
 </html>

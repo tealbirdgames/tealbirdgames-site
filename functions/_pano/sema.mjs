@@ -20,6 +20,11 @@ export const SEMA = [
   "CREATE INDEX IF NOT EXISTS reklam_sayac_id ON reklam_sayac (id, gun)",
   "CREATE TABLE IF NOT EXISTS reklam_oyuncu (id TEXT PRIMARY KEY, paket INTEGER NOT NULL, gun TEXT NOT NULL, say INTEGER NOT NULL) WITHOUT ROWID",
   "CREATE TABLE IF NOT EXISTS oyun_reklam_gun (gun TEXT PRIMARY KEY, say INTEGER NOT NULL) WITHOUT ROWID",
+  // PANO D1 (28.11): saklanan kart sonuçları + günlük veritabanı kullanımı + siteden mağazaya tıklamalar
+  "CREATE TABLE IF NOT EXISTS pano_sonuc (anahtar TEXT PRIMARY KEY, t INTEGER NOT NULL, govde TEXT NOT NULL) WITHOUT ROWID",
+  "CREATE TABLE IF NOT EXISTS d1_kullanim (gun TEXT PRIMARY KEY, okuma INTEGER NOT NULL, yazma INTEGER NOT NULL) WITHOUT ROWID",
+  "CREATE TABLE IF NOT EXISTS tiklama (gun TEXT NOT NULL, hedef TEXT NOT NULL, kaynak TEXT NOT NULL, say INTEGER NOT NULL, PRIMARY KEY (gun, hedef, kaynak)) WITHOUT ROWID",
+  "CREATE INDEX IF NOT EXISTS lb_created ON lb (created)",
   // uyum görünümleri: Kaptanlar Tablosu (lb) → Onur'un skor / sira_kod şeması
   "CREATE VIEW IF NOT EXISTS skor AS SELECT pid AS id, nick AS ad, NULL AS avatar, lvl AS bolum, stars AS yildiz, reached AS bz, 0 AS rs, -lvl AS nb, -stars AS ny FROM lb",
   "CREATE VIEW IF NOT EXISTS skor_bolum AS SELECT lvl AS bolum, COUNT(*) AS sayi FROM lb GROUP BY lvl",
