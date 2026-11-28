@@ -2317,6 +2317,14 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .pdtog .pdinc{display:flex;align-items:center;gap:3px;font-style:normal;font-size:15px;padding-left:10px;border-left:1.5px solid rgba(255,255,255,.3)}
 .pdtog .pdinc img{width:20px;height:20px}
 .pdtog .pdinc small{font-size:12px;opacity:.85}
+/* v1.60.1 "Hepsini topla": beyaz çerçeve kalktı; zıplama (transform) animasyonu telefonda düğmeyi bulanık/pikselli gösteriyordu → yerine yumuşak parıltı */
+#hFab .pfab{animation:fabGlow 2.2s ease-in-out infinite;padding:7px 16px 8px 8px;gap:8px;border-radius:24px;background:linear-gradient(#ffe98f,#f7c234 55%,#eea91a);border:2px solid #d18e0c;box-shadow:0 4px 0 #a86c05,0 8px 16px rgba(60,35,0,.35),inset 0 2px 0 rgba(255,255,255,.75);-webkit-font-smoothing:antialiased;transform:none}
+#hFab .pfab img{width:32px;height:32px;filter:none}
+#hFab .pfab small{font-size:12px;opacity:1;letter-spacing:.2px}
+#hFab .pfab b{font-size:21px}
+#hFab .pfab span{text-shadow:0 1.5px 0 #a86a00}
+#hFab .pfab:active{transform:translateY(3px);box-shadow:0 1px 0 #a86c05,0 4px 8px rgba(60,35,0,.3),inset 0 2px 0 rgba(255,255,255,.75)}
+@keyframes fabGlow{0%,100%{box-shadow:0 4px 0 #a86c05,0 8px 16px rgba(60,35,0,.35),inset 0 2px 0 rgba(255,255,255,.75)}50%{box-shadow:0 4px 0 #a86c05,0 8px 16px rgba(60,35,0,.35),0 0 18px 4px rgba(255,214,90,.75),inset 0 2px 0 rgba(255,255,255,.75)}}
 </style>
 </head>
 <body>
