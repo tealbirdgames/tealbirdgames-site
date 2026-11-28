@@ -2325,6 +2325,33 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 #hFab .pfab span{text-shadow:0 1.5px 0 #a86a00}
 #hFab .pfab:active{transform:translateY(3px);box-shadow:0 1px 0 #a86c05,0 4px 8px rgba(60,35,0,.3),inset 0 2px 0 rgba(255,255,255,.75)}
 @keyframes fabGlow{0%,100%{box-shadow:0 4px 0 #a86c05,0 8px 16px rgba(60,35,0,.35),inset 0 2px 0 rgba(255,255,255,.75)}50%{box-shadow:0 4px 0 #a86c05,0 8px 16px rgba(60,35,0,.35),0 0 18px 4px rgba(255,214,90,.75),inset 0 2px 0 rgba(255,255,255,.75)}}
+/* v1.60.1 Kaptanlar Tablosu üst kısmı: kürsü (podyum) */
+.lbem{display:none!important}
+.lbpod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:6px 0 4px;padding:0 4px}
+.lbpod .pd{flex:1;max-width:108px;display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer;min-width:0}
+.lbpod .pdav{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-family:'Lilita One','Fredoka',sans-serif;font-size:19px;color:#fff;text-shadow:0 1.5px 0 rgba(0,0,0,.3);background:linear-gradient(hsl(var(--h,200) 65% 62%),hsl(var(--h,200) 60% 46%));border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.18),0 4px 10px rgba(80,50,20,.25);z-index:1}
+.lbpod .pd1 .pdav{width:62px;height:62px;font-size:23px;border-color:#ffd447;box-shadow:0 0 0 3px #f5b51f,0 4px 12px rgba(200,140,0,.45)}
+.lbpod .pd2 .pdav{border-color:#e4e9ef;box-shadow:0 0 0 3px #b9c3cf,0 4px 10px rgba(80,90,110,.3)}
+.lbpod .pd3 .pdav{border-color:#f3c9a0;box-shadow:0 0 0 3px #cd8a52,0 4px 10px rgba(120,70,30,.3)}
+.lbpod .pdcr{position:absolute;top:-22px;font-size:24px;font-style:normal;z-index:2;animation:pdCr 2.4s ease-in-out infinite}
+@keyframes pdCr{50%{transform:rotate(-8deg) translateY(-2px)}}
+.lbpod .pdn{margin-top:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Lilita One','Fredoka',sans-serif;font-weight:400;font-size:14px;color:#5a3a19}
+.lbpod .pdn u{text-decoration:none;font-size:10px;background:#3cb44b;color:#fff;border-radius:6px;padding:0 4px;vertical-align:2px}
+.lbpod .pdl{font-style:normal;font-size:12px;font-weight:800;color:#8a5a2b;margin:1px 0 4px}
+.lbpod .pdb{width:100%;border-radius:12px 12px 4px 4px;display:flex;justify-content:center;align-items:flex-start;padding-top:6px;font-family:'Lilita One','Fredoka',sans-serif;font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 3px 0 rgba(0,0,0,.15)}
+.lbpod .pd1 .pdb{height:70px;background:linear-gradient(#ffe27a,#f2b01e);color:#fff}
+.lbpod .pd2 .pdb{height:50px;background:linear-gradient(#e8edf3,#aab6c4)}
+.lbpod .pd3 .pdb{height:38px;background:linear-gradient(#f2c49a,#c97f45)}
+.lbpod .pdme .pdn{color:#2f7d1f}
+.lbpod .pdbos{opacity:.45;cursor:default}
+.lbpod .pdbos .pdav{background:#d9c9a8;--h:40}
+.lbcip{display:table;margin:8px auto 8px;padding:4px 14px;border-radius:14px;background:rgba(160,110,50,.12);color:#6b4422;font-size:13.5px;font-weight:700}
+.lbcip b{color:#5a3a19}
+.lbcip{display:block!important;width:fit-content;margin:8px auto!important}
+/* v1.60.1 liman şehir okları: beyaz çerçeve kalktı, "Hepsini topla" ile aynı altın stil */
+.pv2 .pnav{background:linear-gradient(#ffe98f,#f7c234 55%,#eea91a);border:2px solid #d18e0c;box-shadow:0 4px 0 #a86c05,0 8px 14px rgba(60,35,0,.3),inset 0 2px 0 rgba(255,255,255,.75)}
+.pv2 .pnav.l{border-left:0}.pv2 .pnav.r{border-right:0}
+.pv2 .pnav:active{transform:translateY(2px);box-shadow:0 2px 0 #a86c05,0 4px 8px rgba(60,35,0,.25),inset 0 2px 0 rgba(255,255,255,.75)}
 </style>
 </head>
 <body>
@@ -5554,6 +5581,12 @@ function pvSor(then){const hat=(store.get('pvRed',0)|0)>0;track('pv_sor',{L:curL
 function pvSorGerekir(){return false;}      // v1.60: menüde sorulmaz (soru kazanç çıkışında)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pvOn())pvGonder(true);});
 function lbBlk(){return store.get('lbBlk',[]);}
+function lbIni(n){const w=String(n||'?').trim().split(/\s+/);return ((w.length>1?w[0][0]+w[1][0]:String(n||'?').slice(0,2))||'?').toLocaleUpperCase('tr');}
+function lbHue(n){let h=0;for(const c of String(n||''))h=(h*31+c.codePointAt(0))%360;return h;}
+function lbPodium(T,meP){const slot=(r,k)=>{if(!r)return '<div class="pd pd'+k+' pdbos"><div class="pdav">?</div><b class="pdn">—</b><i class="pdl">&nbsp;</i><div class="pdb"><span>'+k+'</span></div></div>';
+    const me=r.p===meP,bl=!me&&lbBlk().includes(r.p),nk=bl?tt('Gizli','Hidden'):r.nick;
+    return '<div class="pd pd'+k+(me?' pdme':'')+(me?'':' lbo')+'"'+(me?'':' data-p="'+chEsc(r.p)+'"')+'>'+(k===1?'<i class="pdcr">👑</i>':'')+'<div class="pdav" style="--h:'+lbHue(r.nick)+'">'+chEsc(bl?'?':lbIni(r.nick))+'</div><b class="pdn">'+chEsc(nk)+(me?' <u>'+tt('sen','you')+'</u>':'')+'</b><i class="pdl">'+tt('Bölüm ','Lv ')+r.lvl+'</i><div class="pdb"><span>'+k+'</span></div></div>';};
+  return '<div class="lbpod">'+slot(T[1],2)+slot(T[0],1)+slot(T[2],3)+'</div>';}
 function lbRow(r,rk,meP){const me=r.p===meP,bl=!me&&lbBlk().includes(r.p);return '<li class="'+(me?'me':'lbo')+'"'+(me?'':' data-p="'+chEsc(r.p)+'"')+'><b>'+(rk<=3?['🥇','🥈','🥉'][rk-1]:rk+'.')+'</b><span>'+(bl?'<i class="lbbl">'+tt('Gizlenen kaptan','Hidden captain')+'</i>':chEsc(r.nick))+'</span><em>'+tt('Bölüm ','Lv ')+r.lvl+'</em>'+(me?'':'<button class="lbflag" aria-label="'+tt('Seçenekler','Options')+'">⋯</button>')+'</li>';}
 function lbAct(p,nick){const bl=lbBlk().includes(p);
   showModal('<div class="em">⚓</div><h2>'+chEsc(bl?tt('Gizlenen kaptan','Hidden captain'):nick)+'</h2><p>'+tt('Uygunsuz bir takma ad mı gördün? Şikâyet et, inceleyelim. Birkaç şikâyet gelen ad otomatik olarak değiştirilir.','Seen an inappropriate nickname? Report it and we will review it. Names with several reports are changed automatically.')+'</p>'
@@ -5570,8 +5603,10 @@ async function lbModal(){if(!lbOn())return;track('lb_open',{L:curLevel()});
   let o=await lbSubmit(true);if(!o){try{o=await lbApi('lb?pid='+encodeURIComponent(chPid()));}catch(e){chErr(e);return;}}
   if(!$('modal').classList.contains('show'))return;
   const meP=chPid().slice(0,6),T=o.top||[],me=o.me;
-  let h='<div class="chhd"><span>🏆</span><h2>'+tt('Kaptanlar Tablosu','Captains Board')+'</h2></div><p class="chsub">'+tt('En yüksek bölüm · '+(o.n||0)+' kaptan','Highest level · '+(o.n||0)+' captains')+'</p>';
-  h+='<ol class="chlb lbl">'+(T.length?T.map((r,k)=>lbRow(r,k+1,meP)).join(''):'<li><span>'+tt('Henüz kimse yok. İlk sen ol!','Nobody yet. Be the first!')+'</span></li>');
+  // v1.60.1: üst kısım — altın kurdele + ilk 3 için kürsü (podyum); liste 4.'den başlar
+  let h='<div class="em lbem">🏆</div><h2>'+tt('Kaptanlar Tablosu','Captains Board')+'</h2>'+lbPodium(T,meP)+'<p class="lbcip">⚓ '+tt('En yüksek bölüm · <b>'+(o.n||0)+'</b> kaptan','Highest level · <b>'+(o.n||0)+'</b> captains')+'</p>';
+  const R=T.slice(3);
+  h+='<ol class="chlb lbl">'+(R.length?R.map((r,k)=>lbRow(r,k+4,meP)).join(''):(T.length?'':'<li><span>'+tt('Henüz kimse yok. İlk sen ol!','Nobody yet. Be the first!')+'</span></li>'));
   if(me&&me.rank>T.length&&(o.near||[]).length)h+='<li class="lbgap">⋯</li>'+o.near.map(r=>lbRow(r,r.rank,meP)).join('');
   h+='</ol>';
   if(me){const ab=me.rank>1?((o.near||[]).find(r=>r.rank===me.rank-1)||T[me.rank-2]):null,gap=ab?ab.lvl-me.lvl:0;
@@ -5581,7 +5616,7 @@ async function lbModal(){if(!lbOn())return;track('lb_open',{L:curLevel()});
   showModal(h);
   const mr=document.querySelector('.lbl li.me');if(mr)setTimeout(()=>{try{mr.scrollIntoView({block:'center'});}catch(e){}},60);
   const nkOf=p=>{const r=T.concat(o.near||[]).find(x=>x.p===p);return r?r.nick:'';};
-  document.querySelectorAll('.lbl li.lbo').forEach(li=>{li.onclick=()=>{sfx.tap();lbAct(li.dataset.p,nkOf(li.dataset.p));};});
+  document.querySelectorAll('.lbl li.lbo,.lbpod .pd.lbo').forEach(li=>{li.onclick=()=>{sfx.tap();lbAct(li.dataset.p,nkOf(li.dataset.p));};});
   $('lbX').onclick=()=>{sfx.tap();hideModal();};
   $('lbNm').onclick=()=>{sfx.tap();chNick(()=>{track('lb_nick');lbModal();});};
   $('lbHide').onclick=()=>{sfx.tap();showModal('<div class="em">🙈</div><h2>'+tt('Sıralamadan çıkılsın mı?','Leave the rankings?')+'</h2><p>'+tt('Takma adın ve bölümün tablodan silinir. İstediğin zaman geri katılabilirsin.','Your nickname and level will be removed. You can rejoin any time.')+'</p><button class="btn gold" id="lbDel">'+tt('Evet, çıkar','Yes, remove me')+'</button><button class="btn alt" id="lbBk">'+tt('Vazgeç','Cancel')+'</button>');
@@ -5677,7 +5712,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.60.1';
+const WEB_VER='1.60.2';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
