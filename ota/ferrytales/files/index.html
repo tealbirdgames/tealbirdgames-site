@@ -9,6 +9,12 @@
 .clubl{list-style:none;margin:6px 0 10px;padding:0;text-align:left}.clubl li{display:flex;gap:10px;align-items:center;padding:5px 2px;font-weight:700}.clubl li span{width:34px;text-align:center;font-size:20px}
 .clfine{font-size:10.5px;line-height:1.35;opacity:.75;margin:8px 0 0;text-align:left}
 #fakeBan{position:fixed;left:0;right:0;bottom:0;height:50px;background:repeating-linear-gradient(45deg,#d9d9d9 0 10px,#cfcfcf 10px 20px);color:#555;font:700 13px system-ui;display:none;align-items:center;justify-content:center;z-index:50}
+.pvguv{background:#e6f6ec;color:#16653a;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px;margin:6px 0 10px;text-align:left}
+.pvamac{text-align:left;margin:0 0 8px}
+.pvdet{text-align:left;margin:0 0 8px;font-size:13.5px}.pvdet summary{cursor:pointer;font-weight:700;color:#8a5a2b;padding:4px 0}.pvdet p{margin:6px 0}
+.pvnot{font-size:13px;opacity:.85;margin:6px 0 12px}.pvnot a{color:#8a5a2b}
+.pvbtns{display:grid;gap:8px}.pvbtns .btn{width:100%;min-height:52px;font-size:17px;margin:0}
+.pvbtns .pvno{background:#eceae4;color:#2b2b2b;border:0;box-shadow:none}
 </style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -5498,11 +5504,25 @@ async function pvGonder(beacon){if(!pvOn()||_pvBusy)return;
 function pvBolumSonu(){if(pvOn()&&Date.now()-_pvSon>120000)pvGonder();}
 function pvIzinYaz(ok){const eski=store.get('pvOk',null);store.set('pvOk',!!ok);track('pv_izin',{ok:ok?1:0});
   if(!ok){store.set('pvQ',[]);store.set('pvAd',{});store.set('pvPend',null);store.set('pvCur',null);if(eski===true){fetch(LB_BASE+'oynama-sil',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pid:chPid()})}).catch(()=>{});}}}
-function pvSor(then){track('pv_sor',{L:curLevel()});
-  showModal('<div class="em">📊</div><h2>'+tt('Oyunu birlikte geliştirelim mi?','Help us make the game better?')+'</h2><p>'+tt('Hangi bölümlerin zor geldiğini görebilmek için oyundaki ilerlemeni (bölüm, süre, yıldız) ve reklam sayılarını <b>isimsiz</b> olarak alabilir miyiz? Bu bilgiler <b>yalnızca analiz için</b>, oyunu daha iyi yapmak amacıyla kullanılır. Adın, e-postan, rehberin, fotoğrafların ya da başka hiçbir kişisel bilgin alınmaz; sadece hangi ülkeden oynadığın görünür. İstediğin zaman Ayarlar\'dan kapatabilirsin.','To see which levels feel too hard, may we <b>anonymously</b> collect your in-game progress (level, time, stars) and ad counts? This is used <b>only for analytics</b>, to make the game better. We never collect your name, email, contacts, photos or any other personal information; we only see which country you play from. You can turn this off any time in Settings.')+'</p><button class="btn gold" id="pvYes">'+tt('İzin ver','Allow')+'</button><button class="btn alt" id="pvNo">'+tt('Hayır, teşekkürler','No, thanks')+'</button>');
+/* v1.60 İZİN PENCERESİ (Onur'un "izin-pencere-1"inden uyarlandı): soru artık menüde değil, KAZANILAN bir bölümün sonuç ekranından çıkarken gelir.
+   O çıkışta reklam / mağaza yorumu / geri bildirim / yeni şehir varsa sonraki sakin kazanca kalır. Seçim yapılana kadar kayıt YOK.
+   "Şimdi değil": veri gitmez; 10 kazançta bir, en çok 3 kez yeniden hatırlatır. Ayarlar'dan kapatan (pvOk=false) bir daha görmez. */
+const PV_HATIR={aralik:10,enCok:3};
+function pvKazancSay(L){if(L<DAY0&&store.get('pvOk',null)===null)store.set('pvWin',(store.get('pvWin',0)|0)+1);}
+function pvSorUygun(L){if(store.get('pvOk',null)!==null||L>=DAY0||L<2)return false;
+  try{if(interDue(L)||REVIEW_LV.includes(L)||store.get('fbPend',false)||cityOfLevel(L+1)!==cityOfLevel(L))return false;}catch(e){return false;}
+  const n=store.get('pvRed',0)|0;if(!n)return true;
+  return n<=PV_HATIR.enCok&&((store.get('pvWin',0)|0)-(store.get('pvRedWin',0)|0))>=PV_HATIR.aralik;}
+function pvSor(then){const hat=(store.get('pvRed',0)|0)>0;track('pv_sor',{L:curLevel(),h:hat?1:0});
+  showModal('<div class="em">📊</div><h2>'+(hat?tt('Bize yardım eder misin?','Could you help us?'):tt('Bölümleri birlikte güzelleştirelim','Let\'s make the levels better together'))+'</h2>'
+    +'<p class="pvguv">✓ '+tt('Rehberin, reklam kimliğin ve cihaz konumun alınmaz.','Your contacts, advertising ID and device location are never collected.')+'</p>'
+    +'<p class="pvamac">'+tt('Bölüm sonuçların, reklam sayıları ve ülken bize gelir; zor bölümleri bulup oyunu daha keyifli yaparız.','Your level results, ad counts and country come to us, so we can find the hard levels and make the game more fun.')+'</p>'
+    +'<details class="pvdet"><summary>'+tt('Ayrıntılar','Details')+'</summary><p>'+tt('Giden bilgi: bölüm numarası, kazandın / kaybettin / bıraktın, süre, yıldız, oyun sürümü, gösterilen reklam sayısı ve yeri.','What is sent: level number, won / lost / quit, time, stars, game version, number of ads shown and where.')+'</p><p>'+tt('Ülken bağlantından anlaşılır; IP adresin saklanmaz.','Your country is derived from your connection; your IP address is not stored.')+'</p><p>'+tt('Kayıtlar rastgele oyun numaranla eşleşir; anonim değildir.','Records are linked to your random game number; they are not anonymous.')+'</p></details>'
+    +'<p class="pvnot">'+tt('İstediğin zaman Ayarlar\'dan kapatabilirsin.','You can turn this off any time in Settings.')+' <a href="https://tealbirdgames.com/gizlilik/" target="_blank">'+tt('Gizlilik','Privacy')+'</a></p>'
+    +'<div class="pvbtns"><button class="btn gold" id="pvYes">'+tt('Tamam, yardım edeyim','Sure, I\'ll help')+'</button><button class="btn pvno" id="pvNo">'+tt('Şimdi değil','Not now')+'</button></div>');
   $('pvYes').onclick=()=>{sfx.tap();pvIzinYaz(true);hideModal();toast(tt('Teşekkürler! 💙','Thank you! 💙'));if(then)then();};
-  $('pvNo').onclick=()=>{sfx.tap();pvIzinYaz(false);hideModal();if(then)then();};}
-function pvSorGerekir(){return store.get('pvOk',null)===null&&curLevel()>=4&&!store.get('pvAsked',false);}
+  $('pvNo').onclick=()=>{sfx.tap();store.set('pvRed',(store.get('pvRed',0)|0)+1);store.set('pvRedWin',store.get('pvWin',0)|0);track('pv_simdi_degil',{n:store.get('pvRed',0)});hideModal();if(then)then();};}
+function pvSorGerekir(){return false;}      // v1.60: menüde sorulmaz (soru kazanç çıkışında)
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&pvOn())pvGonder(true);});
 function lbBlk(){return store.get('lbBlk',[]);}
 function lbRow(r,rk,meP){const me=r.p===meP,bl=!me&&lbBlk().includes(r.p);return '<li class="'+(me?'me':'lbo')+'"'+(me?'':' data-p="'+chEsc(r.p)+'"')+'><b>'+(rk<=3?['🥇','🥈','🥉'][rk-1]:rk+'.')+'</b><span>'+(bl?'<i class="lbbl">'+tt('Gizlenen kaptan','Hidden captain')+'</i>':chEsc(r.nick))+'</span><em>'+tt('Bölüm ','Lv ')+r.lvl+'</em>'+(me?'':'<button class="lbflag" aria-label="'+tt('Seçenekler','Options')+'">⋯</button>')+'</li>';}
@@ -5551,6 +5571,7 @@ function dayModal(){const d=dayIdx(),L=dayL(),dn=dayDoneToday(),st=dayStreak(),n
   if($('dyGo'))$('dyGo').onclick=()=>{sfx.tap();hideModal();preLevel(L);};
   $('dyX').onclick=()=>{sfx.tap();hideModal();renderMenu();};}
 function afterWin(L,next){try{adWarm();}catch(e){}
+  try{pvKazancSay(L);if(pvSorUygun(L)){pvSor(next);return;}}catch(e){}      // v1.60 izin penceresi: sakin kazanç çıkışında
   if(!interDue(L)){next();return;}
   const show=()=>{adMark();track('ad_inter',{L});(NATIVE()&&plug('AdMob')?nativeInter:fakeInter)(next);};
   const day=new Date().toDateString(),o=store.get('naOffer',{n:0,d:''});
@@ -5627,7 +5648,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.59.0';
+const WEB_VER='1.60.0';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
