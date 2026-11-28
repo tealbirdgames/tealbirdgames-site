@@ -2098,6 +2098,30 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .hpbar .rprog span{display:none}.hpbar #hHead{flex-wrap:nowrap;gap:6px}.hpbar .rprog i{width:56px}
 .hpbar.nu::before{left:auto;right:12px;translate:0 0;top:-9px}
 @media (max-width:380px){.hpbar{padding:5px 8px 6px}.hpttl{font-size:15px}.hpbar .hinc{font-size:13px}.hpgoal{font-size:11.5px}}
+/* Liman: şehir seçimi kartpostal sekmeler, sahne uzaktan bakış, yüzen Topla düğmesi */
+.rib3d{filter:drop-shadow(0 6px 5px rgba(0,25,60,.35))}
+.crib b{text-shadow:0 1px 0 var(--rd,#8e1e18),0 2px 0 var(--rd,#8e1e18),0 3px 0 var(--rd,#8e1e18),0 4px 0 var(--rd,#8e1e18),0 6px 6px rgba(0,0,0,.35)!important}
+.rttl .crib b,#tab-port .crib b{--rd:#24427f}
+#bfx .bttl .crib b{--rd:#8a5600}
+.pcity{flex:none;display:flex;gap:10px;justify-content:center;padding:2px 12px 10px}
+.pcb{position:relative;flex:0 1 150px;display:flex;align-items:center;gap:8px;border:0;cursor:pointer;padding:4px 12px 4px 4px;border-radius:16px;background:linear-gradient(#fff8ea,#ecd6ad);box-shadow:0 4px 0 #a07c4a,0 6px 10px rgba(0,30,60,.25),inset 0 2px 0 rgba(255,255,255,.8);font-family:'Lilita One','Fredoka',sans-serif;font-size:16px;color:#7a5530;transition:transform .12s}
+.pcb i{flex:none;width:38px;height:38px;border-radius:12px;background-size:300% auto;background-position:50% 31%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),0 2px 0 rgba(0,0,0,.15);filter:saturate(.55) brightness(.95)}
+.pcb span{flex:1;text-align:left;white-space:nowrap}
+.pcb.on{background:linear-gradient(#ffe68a,#f5b51f);color:#fff;text-shadow:0 2px 0 #a86a00;box-shadow:0 4px 0 #b97a08,0 0 0 3px #fff,0 8px 14px rgba(150,90,0,.35),inset 0 2px 0 rgba(255,255,255,.7);transform:translateY(-2px)}
+.pcb.on i{filter:none;box-shadow:inset 0 0 0 2px #fff,0 2px 0 rgba(0,0,0,.2)}
+.pcb:active{transform:translateY(2px)}
+.pcb .dot{position:absolute;right:-4px;top:-4px;width:14px;height:14px;border-radius:50%;background:#e5484d;border:2px solid #fff;box-shadow:0 2px 3px rgba(0,0,0,.3)}
+.pstage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.pscroll.fit{overflow:hidden;display:flex;justify-content:center;background:#2f7fb5}
+.pscroll.fit .pblur{position:absolute;inset:0;background-repeat:no-repeat;background-position:center 2px}
+.pscroll.fit .pscene.pfit{flex:none;margin-top:2px;-webkit-mask:linear-gradient(90deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);mask:linear-gradient(90deg,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);overflow:visible}
+#hFab{position:absolute;right:12px;bottom:12px;z-index:5}
+.pfab{display:flex;align-items:center;gap:6px;border:0;cursor:pointer;padding:6px 14px 7px 7px;border-radius:22px;background:linear-gradient(#ffe68a,#f5b51f);box-shadow:0 5px 0 #b97a08,0 0 0 3px #fff,0 10px 18px rgba(80,50,0,.4),inset 0 2px 0 rgba(255,255,255,.7);animation:fabBob 1.8s ease-in-out infinite}
+.pfab img{width:30px;height:30px;filter:drop-shadow(0 2px 1px rgba(120,70,0,.4))}
+.pfab span{display:flex;flex-direction:column;align-items:flex-start;line-height:1;font-family:'Lilita One','Fredoka',sans-serif;color:#fff;text-shadow:0 2px 0 #a86a00}
+.pfab small{font-size:10.5px;opacity:.95}.pfab b{font-size:19px;font-weight:400}
+.pfab:active{transform:translateY(3px);box-shadow:0 2px 0 #b97a08,0 0 0 3px #fff}
+@keyframes fabBob{50%{transform:translateY(-4px)}}
 .pswt{display:flex;gap:6px;margin-top:4px;justify-content:center}
 .pswb{position:relative;border:0;cursor:pointer;font-family:'Lilita One','Fredoka',sans-serif;font-size:13px;color:#6b4422;background:linear-gradient(#fffaf0,#efd9b0);border-radius:12px;padding:3px 12px;box-shadow:0 2px 0 #a07c4a}
 .pswb.on{color:#fff;background:linear-gradient(#4fb0e8,#2a7fc0);box-shadow:0 2px 0 #1b5a8a}
@@ -3177,13 +3201,23 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 document.addEventListener('DOMContentLoaded',()=>iconize(document.body));setTimeout(()=>iconize(document.body),50);
 /* ---- tenteli pencere başlığı ---- */
 const RIBC={red:['#f0584c','#c8302a','#8e1e18','#a92420','#741512'],gold:['#ffd968','#eaa516','#9a5a00','#c98a0c','#8a5600'],blue:['#86aef0','#4a73c4','#24427f','#3a5ea8','#243f7a']};
-let RIBN=0;function ribbonSVG(t){const c=RIBC[t]||RIBC.red,id='rg'+t+(++RIBN);return '<svg class="ribv" viewBox="0 0 520 170" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset="1" stop-color="'+c[1]+'"/></linearGradient></defs>'+
-'<path d="M18 74 L122 62 L122 144 L18 156 L58 114Z" fill="'+c[3]+'" stroke="'+c[2]+'" stroke-width="5" stroke-linejoin="round"/>'+
-'<path d="M502 74 L398 62 L398 144 L502 156 L462 114Z" fill="'+c[3]+'" stroke="'+c[2]+'" stroke-width="5" stroke-linejoin="round"/>'+
+let RIBN=0;function ribbonSVG(t){const c=RIBC[t]||RIBC.red,id='rg'+t+(++RIBN);
+// 3B kurdele: kalınlık (alt bant), parlak üst yüz, gölgeli kuyruklar
+return '<svg class="ribv rib3d" viewBox="0 0 520 170" aria-hidden="true"><defs>'+
+'<linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset=".55" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[3]+'"/></linearGradient>'+
+'<linearGradient id="'+id+'t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[4]+'"/></linearGradient>'+
+'<linearGradient id="'+id+'h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>'+
+'<path d="M18 78 L122 66 L122 150 L18 162 L58 120Z" fill="'+c[4]+'" opacity=".55"/>'+
+'<path d="M502 78 L398 66 L398 150 L502 162 L462 120Z" fill="'+c[4]+'" opacity=".55"/>'+
+'<path d="M18 74 L122 62 L122 144 L18 156 L58 114Z" fill="url(#'+id+'t)" stroke="'+c[2]+'" stroke-width="5" stroke-linejoin="round"/>'+
+'<path d="M502 74 L398 62 L398 144 L502 156 L462 114Z" fill="url(#'+id+'t)" stroke="'+c[2]+'" stroke-width="5" stroke-linejoin="round"/>'+
+'<path d="M30 80 L118 70 L118 84 L36 94Z" fill="#fff" opacity=".18"/><path d="M490 80 L402 70 L402 84 L484 94Z" fill="#fff" opacity=".18"/>'+
 '<path d="M92 118 L122 144 L122 112Z" fill="'+c[4]+'"/><path d="M428 118 L398 144 L398 112Z" fill="'+c[4]+'"/>'+
+'<path d="M90 50 Q260 14 430 50 L430 132 Q260 96 90 132Z" fill="'+c[4]+'" stroke="'+c[2]+'" stroke-width="5" stroke-linejoin="round"/>'+
 '<path d="M90 38 Q260 2 430 38 L430 120 Q260 84 90 120Z" fill="url(#'+id+')" stroke="'+c[2]+'" stroke-width="5" stroke-linejoin="round"/>'+
-'<path d="M102 48 Q260 16 418 48" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="5" stroke-linecap="round"/>'+
-'<path d="M100 110 Q260 76 420 110" fill="none" stroke="#000" stroke-opacity=".12" stroke-width="4" stroke-linecap="round"/></svg>';}
+'<path d="M98 44 Q260 10 422 44 L422 74 Q260 42 98 74Z" fill="url(#'+id+'h)"/>'+
+'<path d="M102 48 Q260 16 418 48" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/>'+
+'<path d="M100 110 Q260 76 420 110" fill="none" stroke="#000" stroke-opacity=".14" stroke-width="4" stroke-linecap="round"/></svg>';}
 
 /* ---------- kazanma yıldızları v2 ---------- */
 function starShow(st){const S=document.querySelector('#card .stars3');if(!S)return 600;
@@ -4381,7 +4415,8 @@ function hbCard(d,s){const o=s[d.id],nx=hbNext(s);let st;
   else if(nx&&nx.id===d.id)st='<span class="hcs'+(coins>=d.p?'':' no')+'"><img src="assets/ui_coin.webp" alt="">'+d.p+'</span>';
   else st='<span class="hcs lk"><img src="assets/ui_lock.webp" alt=""></span>';
   return '<button class="hcard'+(o?' has':'')+(!o&&!(nx&&nx.id===d.id)?' lock':'')+'" data-id="'+d.id+'"><img src="'+hbThumb(d,o?o.lv:1)+'" alt=""><b>'+tt(d.n[0],d.n[1])+'</b>'+st+'</button>';}
-function hbHead(s){const n=HB.filter(d=>s[d.id]).length,tot=HB.reduce((a,d)=>a+hbStored(d,s),0),bags=HB.filter(d=>hbStored(d,s)>0).length;
+function hbFab(s){const tot=HB.reduce((a,d)=>a+hbStored(d,s),0),bags=HB.filter(d=>hbStored(d,s)>0).length;return bags>=2?'<button class="pfab" id="hAll"><img src="assets/ui_coin.webp" alt=""><span><small>'+tt('Hepsini topla','Collect all')+'</small><b>'+tot+'</b></span></button>':'';}
+function hbHead(s,noAll){const n=HB.filter(d=>s[d.id]).length,tot=HB.reduce((a,d)=>a+hbStored(d,s),0),bags=noAll?0:HB.filter(d=>hbStored(d,s)>0).length;
   return '<div class="rprog"><span>'+tt('Dükkânlar','Shops')+'</span><i><u style="width:'+(n/HB.length*100)+'%"></u></i><em>'+n+'/'+HB.length+'</em></div><div class="hinc"><img src="assets/ui_coin.webp" alt=""><b>'+hbDay(s)+'</b><span>'+tt('/gün','/day')+'</span>'+(bags>=2?'<button class="hall" id="hAll">'+tt('Topla','Collect')+' '+tot+'</button>':'')+'</div>';}
 function hbSceneHTML(s,W,H,home){const fleet=portFleet(),nx=hbNext(s);
   let sc='<div class="pscene" style="height:'+H+'px"><img class="pbg" src="assets/'+PORTS[CURPORT].bg+'.webp" alt=""><i class="pshim"></i>';
@@ -4401,14 +4436,17 @@ function renderPort(){
   const W=Math.min(480,$('menu').clientWidth||390),H=W*HB_H/HB_W;window._pS={w:W,h:H};
   setPort(window._portSel||homePort());
   const s=hbS(),nx=hbNext(s);window._pClamp=null;$('tab-home').innerHTML='';
-  const po=portsOpen(),psw=po.length>1?'<div class="pswt">'+po.map(id=>'<button class="pswb'+(id===CURPORT?' on':'')+'" data-p="'+id+'">'+CITIES[PORTS[id].ci].n+(id!==CURPORT&&portStored(id)>0?'<i class="dot"></i>':'')+'</button>').join('')+'</div>':'';
+  const po=portsOpen(),psw=po.length>1?'<div class="pcity">'+po.map(id=>'<button class="pcb'+(id===CURPORT?' on':'')+'" data-p="'+id+'"><i style="background-image:url(assets/'+PORTS[id].bg+'.webp)"></i><span>'+CITIES[PORTS[id].ci].n+'</span>'+(id!==CURPORT&&portStored(id)>0?'<u class="dot"></u>':'')+'</button>').join('')+'</div>':'';
   let sc=hbSceneHTML(s,W,H,false);
-  $('tab-port').innerHTML='<div class="pv"><div class="phd"><button class="cbk" id="pBack" aria-label="back"></button><div class="pttl"><div class="crib">'+ribbonSVG('blue')+'<b>'+tt('Limanım','My Port')+'</b></div><div id="hHead">'+hbHead(s)+'</div>'+psw+'</div></div><div class="pscroll" id="psc">'+sc+'</div><div class="pshelf" id="hShelf">'+HB.map(d=>hbCard(d,s)).join('')+'</div></div>';
+  $('tab-port').innerHTML='<div class="pv"><div class="phd"><button class="cbk" id="pBack" aria-label="back"></button><div class="pttl"><div class="crib">'+ribbonSVG('blue')+'<b>'+tt('Limanım','My Port')+'</b></div><div id="hHead">'+hbHead(s,true)+'</div></div></div>'+psw+'<div class="pstage"><div class="pscroll" id="psc">'+sc+'</div><div id="hFab">'+hbFab(s)+'</div></div><div class="pshelf" id="hShelf">'+HB.map(d=>hbCard(d,s)).join('')+'</div></div>';
+  // uzaktan bakış: limanın tamamı ekrana sığsın; yanlar aynı resmin bulanık hâliyle dolar
+  {const psc0=$('psc'),av=psc0?psc0.clientHeight:0;if(av>120&&H>av*1.02){const k=Math.max(.62,av/H),W2=Math.round(W*k),H2=Math.round(H*k);window._pS={w:W2,h:H2};window._pClamp=[.13,.87,0];
+    psc0.innerHTML='<div class="pblur" style="background-image:url(assets/'+PORTS[CURPORT].bg+'_wide.webp);background-size:'+(W2*2)+'px '+H2+'px"></div>'+hbSceneHTML(s,W2,H2,false).replace('<div class="pscene" style="','<div class="pscene pfit" style="width:'+W2+'px;');psc0.classList.add('fit');}}
   $('pBack').onclick=()=>{sfx.tap();window._portSel=null;menuTab='home';renderMenu();};
-  document.querySelectorAll('.pswb').forEach(b=>b.onclick=()=>{if(b.dataset.p===CURPORT)return;sfx.tap();window._portSel=b.dataset.p;renderPort();});
+  document.querySelectorAll('.pcb').forEach(b=>b.onclick=()=>{if(b.dataset.p===CURPORT)return;sfx.tap();window._portSel=b.dataset.p;renderPort();});
   hbBind();
   document.querySelectorAll('.pferry').forEach(b=>b.onclick=()=>{ac();hornNote(0,.5,.22,1);try{b.animate([{translate:'0 0'},{translate:'0 -10px'},{translate:'0 0'}],{duration:420,easing:'ease-out',composite:'add'});}catch(e){}});
-  const psc=$('psc');psc.scrollTop=Math.max(0,H*.27);
+  const psc=$('psc');if(!psc.classList.contains('fit'))psc.scrollTop=Math.max(0,H*.27);
   clearInterval(window._hbT);window._hbT=setInterval(()=>{if(menuTab!=='port'||!$('psc')){clearInterval(window._hbT);return;}hbRefresh();},4000);
   if(!s[HB[0].id]&&(CURPORT!=='ist'||!store.get('hbTut',false)))setTimeout(()=>{if(menuTab==='port')hbTip(CURPORT==='ist'?tt('Liman meydanı boş! İlk dükkânını kur, sen yokken bile altın kazansın.','The square is empty! Build your first shop — it earns coins even while you are away.'):tt(portName(CURPORT)+' meydanı boş! Buranın dükkânları İstanbul\'dakilerden daha çok kazanır.','The '+portName(CURPORT)+' square is empty! Shops here earn more than in Istanbul.'));},700);
 }
@@ -4424,7 +4462,8 @@ function hbBind(){
   const sc=document.querySelector('.pscene');if(sc)sc.onclick=e=>{if(e.target.closest('button'))return;const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,s=hbS();let best=null,bd=.0036;HB.forEach(d=>{if(!s[d.id]||d.deco)return;const dd=(d.ax-x)**2+((d.ay+.03-y)*r.height/r.width)**2;if(dd<bd){bd=dd;best=d;}});if(best)hbSheet(best.id);};
 }
 function hbRefresh(){if(menuTab==='home'){clearTimeout(window._hbrT);window._hbrT=setTimeout(homeBarRefresh,0);}const s=hbS();HB.forEach(d=>{const el=document.querySelector('.hbag[data-id="'+d.id+'"]');if(!el)return;const n=hbStored(d,s),f=hbFill(d,s);const was=el.classList.contains('off');el.classList.toggle('off',n<1);el.classList.toggle('full',f>=1);el.querySelector('b').textContent=n;if(was&&n>=1)try{el.animate([{scale:'0'},{scale:'1.2'},{scale:'1'}],{duration:420,easing:'cubic-bezier(.3,1.6,.5,1)'});}catch(e){}});
-  const h=$('hHead');if(h){h.innerHTML=hbHead(s);const all=$('hAll');if(all)all.onclick=()=>{ac();HB.forEach((d,k)=>setTimeout(()=>hbCollect(d.id,true),k*140));};}}
+  const pt=menuTab==='port';const h=$('hHead');if(h){h.innerHTML=hbHead(s,pt);}const fb=$('hFab');if(pt&&fb)fb.innerHTML=hbFab(s);
+  const all=$('hAll');if(all)all.onclick=()=>{ac();HB.forEach((d,k)=>setTimeout(()=>hbCollect(d.id,true),k*140));};}
 function hbShelf(){const s=hbS(),sh=$('hShelf');if(!sh)return;const x=sh.scrollLeft;sh.innerHTML=HB.map(d=>hbCard(d,s)).join('');sh.scrollLeft=x;sh.querySelectorAll('.hcard').forEach(b=>b.onclick=()=>hbCardTap(b.dataset.id));}
 function hbScrollTo(d,cb){const psc=$('psc'),S=window._pS;if(!psc){cb&&cb();return;}const ty=Math.max(0,d.ay*S.h-psc.clientHeight*.45),need=Math.abs(psc.scrollTop-ty)>8;psc.scrollTo({top:ty,behavior:'smooth'});setTimeout(()=>cb&&cb(),need?380:0);}
 function hbCardTap(id){const s=hbS(),d=HB.find(x=>x.id===id),nx=hbNext(s);ac();
