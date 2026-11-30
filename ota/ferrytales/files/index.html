@@ -2358,6 +2358,9 @@ html:not([lang=tr]) .hside>*.nu::before,html:not([lang=tr]) .hpbar.nu::before{co
 .pfab.pfab2{background:linear-gradient(#8fd0ff,#3b8fe0 60%,#2c74c4)!important;border-color:#1f5fae!important;animation:none!important;box-shadow:0 5px 0 #1d4f9e,0 6px 12px rgba(0,0,0,.25)!important}
 .pfab.pfab2 small,.pfab.pfab2 b{color:#fff;text-shadow:0 1px 0 rgba(0,40,90,.5)}
 .pfab .p2tv{font-size:22px;line-height:1;width:34px;text-align:center}
+/* v1.66.1: üst çubuk görünmez alanıyla geri tuşunun dokunuşlarını yutmasın */
+#menu.portV .mtop,#menu.cityV .mtop{pointer-events:none}
+#menu.portV .mtop>*,#menu.cityV .mtop>*{pointer-events:auto}
 /* v1.66 geniş liman */
 #psc.pwide{overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain}
 #psc.pwide::-webkit-scrollbar{display:none}
@@ -4165,6 +4168,9 @@ function nyCheck(){const d=new Date(),m=d.getMonth(),dd=d.getDate();if(!((m===11
 function homeBarRefresh(){const b=$('hpBar');if(!b||menuTab!=='home')return;b.innerHTML=homeBar(hbS());const all=$('hAll');if(all)all.onclick=e=>{e.stopPropagation();ac();HB.forEach((d,k)=>setTimeout(()=>hbCollect(d.id,true),k*140));};}
 /* v1.36: yan düğme sütunları kısa ekranlarda alttaki oyna alanına binmesin */
 function hsideFit(){const hh=document.querySelector('#tab-home .hhome'),hp=$('hpBar'),hb=hh&&hh.querySelector('.hbot');if(!hh||!hp||!hb)return;
+  /* v1.66.1: dar telefonlarda (390 px altı) alt sıra (sandık / Oyna / ayarlar) ve yan düğmeler ekrana sığsın, kenarlardan kesilmesin */
+  try{const W=hh.clientWidth||innerWidth,z=Math.min(1,Math.max(.76,W/412));const pl=hb.querySelector('.hplay');if(pl){pl.style.zoom='';const need=[...pl.children].reduce((a,e)=>a+e.getBoundingClientRect().width,0)+44;pl.style.zoom=Math.min(z,W/need,1).toFixed(3);}
+    hh.querySelectorAll('.hside').forEach(sd=>{sd.style.zoom=z<1?z.toFixed(3):'';});}catch(e){}
   const R=hh.getBoundingClientRect(),top0=hp.getBoundingClientRect().bottom-R.top+20,bound=hb.getBoundingClientRect().top-R.top-14;
   hh.querySelectorAll('.hside').forEach(sd=>{sd.style.top='';sd.style.transform='';sd.style.gap='';if(!sd.children.length)return;
     let r=sd.getBoundingClientRect(),t=r.top-R.top,h=r.height;if(t+h<=bound)return;
@@ -5937,7 +5943,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.66.0';
+const WEB_VER='1.66.1';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 /* v1.62 Güncelleme hazır olunca oyuncuya sor: oyun ortasında değil, ana ekrandayken ve başka pencere açık değilken. "Şimdi güncelle" anında yükler; "Sonra" derse eski davranış (uygulamadan çıkıp dönünce yüklenir). */
