@@ -5045,7 +5045,7 @@ function fbText(rate,msg){
 }
 function feedback(){
   let rate=0;
-  showModal(_t('<div class="em">💬</div><h2>Oyunu nasıl buldun?</h2><div class="rate" id="rate">')+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">☆</button>').join('')+'</div><button class="btn gold" id="fbRate">'+RATE_LBL()+'</button><button class="btn alt" id="fbX">'+tt('Kapat','Close')+'</button><p class="note">'+tt('Mağazaya bıraktığın puan ve yorum diğer kaptanlara da yol gösterir 💙','Your rating and review on the store help other captains too 💙')+'</p>');
+  showModal(_t('<div class="em">💬</div><h2>Oyunu nasıl buldun?</h2><div class="rate" id="rate">')+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">☆</button>').join('')+'</div><button class="btn gold" id="fbRate">'+RATE_LBL()+'</button><button class="btn alt" id="fbX">'+tt('Kapat','Close')+'</button><p class="note" style="margin-top:14px;line-height:1.45">'+tt('Mağazaya bıraktığın puan ve yorum diğer kaptanlara da yol gösterir 💙','Your rating and review on the store help other captains too 💙')+'</p>');
   $('fbRate').onclick=()=>{sfx.tap();store.set('fbdone',true);track('fb_rate',{r:rate});rateStore('geribildirim');};
   const upd=()=>{document.querySelectorAll('#rate button').forEach(b=>b.textContent=+b.dataset.n<=rate?'⭐':'☆');};
   document.querySelectorAll('#rate button').forEach(b=>b.onclick=()=>{rate=+b.dataset.n;sfx.tap();upd();});
