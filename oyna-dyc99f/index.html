@@ -2358,15 +2358,17 @@ html:not([lang=tr]) .hside>*.nu::before,html:not([lang=tr]) .hpbar.nu::before{co
 #tab-road>#rsc{position:absolute!important;left:0;right:0;top:0;bottom:0;z-index:0}
 #tab-road>:not(#rsc){position:relative;z-index:3}
 #tab-road::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 260px);background:linear-gradient(rgba(6,50,70,.38),rgba(6,50,70,.16) 65%,rgba(6,50,70,0));z-index:1;pointer-events:none}
-/* v1.65: Şehir/simge ekranı: simge resmi yerinde kalır (hiçbir yeri kapanmaz); üstteki alanı aynı resmin bulanık uzantısı doldurur */
-#menu.cityV .mtop{position:absolute!important;left:0;right:0;top:0}
+/* v1.65: Şehir/simge ekranı: simge, oyunun krem çerçeveli kartlarıyla aynı tarzda çerçeveli bir resim olarak bütün görünür; geri tuşu üst çubuğa, ayarlar burada yok */
+#menu.cityV #gear{display:none!important}
+#menu.cityV .mtop{position:absolute!important;left:0;right:0;top:0;padding-left:70px!important}
 #menu.cityV .mbody{margin-top:0!important}
-#tab-city .cv2{position:relative;padding-top:calc(var(--sat,env(safe-area-inset-top)) + 56px)!important;flex-shrink:0}
-#tab-city .cv2>*:not(.cbd){position:relative;z-index:1}
-#tab-city .cbd{position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 300px);z-index:0;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
-#tab-city .cbd i{position:absolute;inset:-30px;background:center 20%/cover no-repeat;filter:blur(16px) saturate(1.1) brightness(.82);transform:scale(1.15)}
-#tab-city .cv2>#scene.rs{flex-shrink:0;height:min(75vw,440px)!important;-webkit-mask:linear-gradient(transparent 0,#000 8px,#000 93%,transparent);mask:linear-gradient(transparent 0,#000 8px,#000 93%,transparent)}
+#tab-city .cv2{position:relative;padding-top:calc(var(--sat,env(safe-area-inset-top)) + 52px)!important;flex-shrink:0}
+#tab-city .cv2>.chd{position:static;padding:0!important;margin-top:0!important}
+#tab-city .cv2 .cbk{position:absolute;left:12px;top:calc(var(--sat,env(safe-area-inset-top)) + 6px);width:42px;height:42px;z-index:5}
+#tab-city .cv2>#scene.rs{flex-shrink:0;margin:2px 4px 0;height:auto!important;aspect-ratio:4/3;border-radius:22px;-webkit-mask:none;mask:none;box-shadow:0 0 0 4px #fff4dc,0 0 0 6px #c9a46f,0 7px 0 5px #a07c4a,0 16px 26px rgba(0,30,50,.4)}
+#tab-city .cv2>#scene.rs .rsimg{inset:-2%}
 #tab-city .cv2>#scene.rs .rsi{object-position:50% 50%}
+#tab-city .cv2>.rs-strip{margin-top:10px!important}
 /* v1.65: Dünya ekranı: harita en üstten başlar, başlık ve üst çubuk haritanın üstünde durur (ayrı mavi şerit yok) */
 #menu.worldV .mtop{position:absolute!important;left:0;right:0;top:0}
 #menu.worldV .mbody{margin-top:0!important}
@@ -4867,7 +4869,7 @@ function renderCity(){
   for(let j=C.lm[0];j<C.lm[1];j++){const pj=mapP[j],uj=lmOpen(j);
     h+='<button class="rsth'+(j===i?' sel':'')+(uj?'':' lk')+(pj>=3?' full':'')+'" data-j="'+j+'" style="--pg:'+(uj?Math.min(3,pj)/3*360:0)+'deg">'+lmThumb(j,uj?pj:0)+(uj?'':'<img class="ctl" src="assets/ui_lock.webp" alt="">')+(pj>=3?'<img class="ctl" src="assets/ui_ok.webp" alt="">':'')+'</button>';}
   h+='</div><div id="rtw">'+rsPanel(i)+'</div><div class="cfact"><b>'+tt('Biliyor muydun?','Did you know?')+'</b><p>'+(un?lm.f:_t('Kilidi açınca bu yerin hikâyesini öğreneceksin.'))+'</p></div></div>';
-  $('tab-city').innerHTML=h;bindFab();cityBd();
+  $('tab-city').innerHTML=h;bindFab();
   {const cb=document.querySelector('.crib b');if(cb){const fit=()=>{let f=20;cb.style.fontSize=f+'px';while(cb.scrollWidth>cb.clientWidth+1&&f>11){f-=.5;cb.style.fontSize=f+'px';}};fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);}}
   $('cBack').onclick=()=>{sfx.tap();menuTab='world';renderMenu();};
   bindTask(i);
