@@ -2348,6 +2348,24 @@ html:not([lang=tr]) .hside>*.nu::before,html:not([lang=tr]) .hpbar.nu::before{co
 .lbcip{display:table;margin:8px auto 8px;padding:4px 14px;border-radius:14px;background:rgba(160,110,50,.12);color:#6b4422;font-size:13.5px;font-weight:700}
 .lbcip b{color:#5a3a19}
 .lbcip{display:block!important;width:fit-content;margin:8px auto!important}
+.nkerr{color:#c0392b;font-weight:800;font-size:13px;margin:6px 0 0}
+.lbc .lbpod{gap:6px;margin:16px 0 2px}
+.lbc .lbpod .pd{max-width:92px}
+.lbc .lbpod .pdav{width:40px;height:40px;font-size:15px;border-width:2px}
+.lbc .lbpod .pd1 .pdav{width:48px;height:48px;font-size:18px}
+.lbc .lbpod .pdcr{top:-18px;font-size:19px}
+.lbc .lbpod .pdn{margin-top:3px;font-size:12.5px}
+.lbc .lbpod .pdl{font-size:10.5px;margin:0 0 3px}
+.lbc .lbpod .pdb{font-size:17px;padding-top:3px}
+.lbc .lbpod .pd1 .pdb{height:42px}.lbc .lbpod .pd2 .pdb{height:30px}.lbc .lbpod .pd3 .pdb{height:22px}
+.lbc .lbcip{margin:6px auto 4px!important;padding:3px 12px;font-size:12.5px}
+.lbc .chlb.lbl{max-height:min(30vh,196px);margin:4px 0 6px}
+.lbc .chlb li{padding:5px 10px;margin:3px 0;font-size:14px;border-radius:10px}
+.lbc .lbme{margin:2px 0 2px;font-size:13px;line-height:1.3}
+.lbc .lbnm{margin:2px 0 8px;font-size:13px}
+.lbc .btn{margin-top:4px}
+.lbc .lbhide{margin:6px auto 0;font-size:11.5px}
+#modal{padding-bottom:calc(24px + var(--banh,0px))!important}
 /* v1.60.1 liman şehir okları: beyaz çerçeve kalktı, "Hepsini topla" ile aynı altın stil */
 .pv2 .pnav{background:linear-gradient(#ffe98f,#f7c234 55%,#eea91a);border:2px solid #d18e0c;box-shadow:0 4px 0 #a86c05,0 8px 14px rgba(60,35,0,.3),inset 0 2px 0 rgba(255,255,255,.75)}
 .pv2 .pnav.l{border-left:0}.pv2 .pnav.r{border-right:0}
@@ -3467,7 +3485,7 @@ function dressModal(){
     fit();requestAnimationFrame(fit);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);}
 }
 
-function showModal(html){const c=$('card');c.classList.remove('dressed');c.innerHTML=html;try{dressModal();iconize(c);}catch(e){}$('modal').classList.add('show');}
+function showModal(html){const c=$('card');c.classList.remove('dressed','lbc');c.innerHTML=html;try{dressModal();iconize(c);}catch(e){}$('modal').classList.add('show');try{banTick();}catch(e){}}
 function hideModal(){$('modal').classList.remove('show');if(rcMusic){rcMusic=false;try{startMusic();}catch(e){}}}
 function fakeAd(done,yer){
   if(NATIVE()&&plug('AdMob'))return nativeAd(done,yer);
@@ -3905,7 +3923,7 @@ function perkCard(i,big){
 /* ---------- ana menü ---------- */
 let menuTab='home',citySel=null,roadCity=null;
 function curLandmark(){const n=nextRestore();if(n)return n.i;const c=CITIES[cityOfLevel(curLevel())];return c.lm[1]-1;}
-function openMenu(tab){if(G&&G.busy)return;menuTab=tab||'home';hideModal();try{clubDaily();}catch(e){}renderMenu();$('menu').classList.add('show');if(menuTab==='home')requestAnimationFrame(layoutHome);snowFx();try{startMusic();}catch(e){}
+function openMenu(tab){if(G&&G.busy)return;menuTab=tab||'home';hideModal();setTimeout(()=>{try{banTick();}catch(e){}},0);try{clubDaily();}catch(e){}renderMenu();$('menu').classList.add('show');if(menuTab==='home')requestAnimationFrame(layoutHome);snowFx();try{startMusic();}catch(e){}
   try{if(pvSorGerekir())setTimeout(()=>{if(pvSorGerekir()&&!$('modal').classList.contains('show')&&$('menu').classList.contains('show')){store.set('pvAsked',true);pvSor();}},1200);}catch(e){}}
 function closeMenu(){$('menu').classList.remove('show');snowFx();try{startMusic();}catch(e){}}
 function renderMenu(){
@@ -5442,7 +5460,7 @@ function adInit(){if(_adInit)return _adInit;const A=plug('AdMob');if(!A)return P
     if(IOS()){try{const ts=await A.trackingAuthorizationStatus();if(ts&&ts.status==='notDetermined'){const r=await A.requestTrackingAuthorization();track('att',{st:(r&&r.status)||'?'});}}catch(e){}}
     try{await A.addListener('onRewardedVideoAdImpression',d=>adPaid('reward',d));await A.addListener('interstitialAdImpression',d=>adPaid('inter',d));}catch(e){}
     try{await A.addListener('bannerAdPaid',d=>adPaid('banner',d));await A.addListener('bannerAdSizeChanged',z=>{_ban.h=Math.round(+(z&&z.height)||0);});
-      await A.addListener('bannerAdLoaded',()=>{_ban.st=2;track('ad_load',{t:'banner',tier:0});});await A.addListener('bannerAdFailedToLoad',()=>{_ban.st=3;_ban.ft=Date.now();_ban.vis=false;banSpace(0);track('ad_load_fail',{t:'banner'});});}catch(e){}
+      await A.addListener('bannerAdLoaded',()=>{_ban.st=2;track('ad_load',{t:'banner',tier:0});try{if(!(banWant()&&!$('modal').classList.contains('show'))){_ban.vis=false;_ban.lh=Date.now();A.hideBanner().catch(()=>{});}}catch(e){}});await A.addListener('bannerAdFailedToLoad',()=>{_ban.st=3;_ban.ft=Date.now();_ban.vis=false;banSpace(0);track('ad_load_fail',{t:'banner'});});}catch(e){}
     _adOn=true;adWarm();setInterval(adWarm,5*60e3);setInterval(banTick,500);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(adWarm,1500);});
     return true;}catch(e){errLog(e);return false;}})();return _adInit;}
@@ -5453,10 +5471,11 @@ function banSpace(h){document.documentElement.style.setProperty('--banh',(h||0)+
 function banWant(){return cfg('ban_on')&&!adFree()&&curLevel()>=cfg('ban_from')&&!!G&&!$('menu').classList.contains('show');}
 async function banTick(){const A=plug('AdMob');if(!A||!_adOn)return;try{
   const w=banWant(),show=w&&!$('modal').classList.contains('show');
-  if(!w){banSpace(0);if(_ban.vis){_ban.vis=false;await A.hideBanner();}
+  if(!w||!show){if(_ban.st&&!_ban.vis&&Date.now()-(_ban.lh||0)>3000){_ban.lh=Date.now();A.hideBanner().catch(()=>{});}}   /* v1.64: geç yüklenen banner pencerenin/menünün üstünde kalmasın */
+  if(!w){banSpace(0);if(_ban.vis){_ban.vis=false;_ban.lh=Date.now();await A.hideBanner();}
     if(adFree()&&_ban.st){_ban.st=0;await A.removeBanner();}return;}
   if(_ban.st===2&&_ban.h)banSpace(_ban.h+8);
-  if(!show){if(_ban.vis){_ban.vis=false;await A.hideBanner();}return;}
+  if(!show){if(_ban.vis){_ban.vis=false;_ban.lh=Date.now();await A.hideBanner();}return;}
   if(_ban.st===0||(_ban.st===3&&Date.now()-_ban.ft>60e3)){if(_ban.st===3){try{await A.removeBanner();}catch(e){}}_ban.st=1;_ban.vis=true;
     await A.showBanner({adId:AD_UNITS.banner,adSize:'ADAPTIVE_BANNER',position:'BOTTOM_CENTER',margin:0,isTesting:AD_TEST});return;}
   if(!_ban.vis&&_ban.st===2){_ban.vis=true;await A.resumeBanner();}
@@ -5500,11 +5519,43 @@ function chTime(s){s=Math.max(0,s|0);return Math.floor(s/60)+':'+String(s%60).pa
 function chUrl(id){return location.origin+location.pathname+'?c='+id;}
 function chBusy(msg){showModal('<div class="em">⛴️</div><h2>'+msg+'</h2><div class="chspin"></div>');}
 function chErr(e,back){const off=!navigator.onLine;showModal('<div class="em">📡</div><h2>'+tt('Bağlantı kurulamadı','Could not connect')+'</h2><p>'+(e&&e.status===404?tt('Bu meydan okuma bulunamadı. Linki kontrol et.','This challenge was not found. Check the link.'):off?tt('İnternet bağlantını kontrol et.','Check your internet connection.'):tt('Sunucuya ulaşılamadı, biraz sonra tekrar dene.','Could not reach the server, try again shortly.'))+'</p><button class="btn" id="chE">'+tt('Tamam','OK')+'</button>');$('chE').onclick=()=>{sfx.tap();(back||hideModal)();};}
-function chNick(cb){const cur=store.get('chNick','');
-  showModal('<div class="em">🧭</div><h2>'+tt('Kaptan adın ne?','What\'s your captain name?')+'</h2><p>'+tt('Sıralamada bu isim görünecek.','This name shows on the leaderboard.')+'</p><input id="chN" class="chin" maxlength="16" autocomplete="nickname" placeholder="'+tt('ör. Kaptan Cem','e.g. Captain Sam')+'" value="'+chEsc(cur)+'"><button class="btn gold" id="chOk">'+tt('Devam ▶','Continue ▶')+'</button>');
-  const i=$('chN');setTimeout(()=>{try{i.focus();}catch(e){}},200);
-  const go=()=>{const v=i.value.replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);if(!v){shake(i);return;}store.set('chNick',v);sfx.tap();cb(v);};
+/* Takma ad küfür süzgeci (12 dil). Oyun (index.html) ve sunucu (functions/api) aynı listeyi kullanır.
+   S: harf dizisinin herhangi bir yerinde geçerse yasak. W: yalnız tek başına kelime olarak geçerse yasak (kısa / başka kelimenin içinde masum geçen kökler). */
+const NB_S=['orospu','orspu','siktir','sikerim','sikeyim','sikis','sikik','siktig','yarrak','dalyarak','amcik','aminako','aminakoy','aminasok','gotveren','gotunu','pezevenk','kahpe','ibne','pust','kaltak','surtuk','yavsak','gavat','ananisik','anasinisik','bacinisik','sikimin',
+ 'fuck','fuk','shit','bitch','cunt','nigg','faggot','dickhead','cocksuck','asshole','pussy','whore','slut','motherf','porn','penis','vagina','hitler','retard','bastard','wank','twat','jizz','boob','dildo',
+ 'hurensohn','fotze','arschloch','wichser','schlampe','nutte','scheiss','kanake','schwuchtel','missgeburt','ficken','ficker',
+ 'merde','putain','salope','connard','connasse','encule','batard','couille','enfoire','niquer','ntm',
+ 'mierda','cabron','pendejo','joder','culero','chinga','maricon','gilipollas','hijoputa','hijodeputa','malparido',
+ 'caralho','buceta','cuzao','arrombado','piroca','vagabunda','merda','fodase','foder',
+ 'cazzo','vaffanculo','fanculo','stronzo','puttana','minchia','coglion','frocio',
+ 'хуй','хуе','хуя','пизд','ебал','ебан','ебат','еблан','ебл','бля','мудак','мудил','пидор','пидар','гандон','шлюх','залуп','дерьм','говн','blyat','blyad','pizd','pidor','ebat','nahui','nahuy',
+ 'ちんこ','チンコ','ちんぽ','チンポ','まんこ','マンコ','くそ','クソ','しね','死ね','殺す','ころす','きちがい','キチガイ','うんこ','ウンコ','セックス','ファック','やりまん','ヤリマン',
+ '씨발','시발','ㅅㅂ','ㅆㅂ','병신','ㅂㅅ','좆','개새끼','지랄','존나','섹스','보지','자지','니미','엿먹','씹',
+ 'चूतिया','चुतिया','भेनचोद','बहनचोद','मादरचोद','भोसड','लौड़','लोड़','लौडा','रंडी','गांडू','हरामी','कुत्ती','chutiya','chutia','bhenchod','behenchod','madarchod','bhosd','lauda','randi','gandu','harami',
+ 'anjing','bangsat','kontol','memek','ngentot','ngewe','bajingan','goblok','tolol','pepek','jancok','jancuk','lonte','pelacur','titit'];
+const NB_W=['am','amk','aq','oc','pic','sik','yarak','amina','mk',
+ 'dick','cock','cum','sex','fag','rape','anal','ass','tits','nazi','nazis','kkk','cunts',
+ 'hure','fick','pute','bite','nique','pd',
+ 'puta','puto','putas','hdp','verga','marica','cono','polla','zorra','porra','viado','foda','fdp','troia','figa','bastardo',
+ 'сука','суки','манда','хер','suka','huy','hui','xyu','xyi',
+ 'mc','bc','lund','perek','asu','babi'];
+function nbNorm(s){return String(s||'').replace(/(^|\s)[\d\s]+(?=\s|$)/g,' ').toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFD').replace(/[̀-ͯ]/g,'')
+  .replace(/[0@4$5!1|371]/g,c=>({'0':'o','@':'a','4':'a','$':'s','5':'s','!':'i','1':'i','|':'i','3':'e','7':'t'}[c]));}
+const NB_SN=NB_S.map(nbNorm),NB_WN=new Set(NB_W.map(nbNorm));
+function nickBad(s){const n=nbNorm(s),flat=n.replace(/[^\p{L}\p{M}]/gu,''),dd=flat.replace(/(.)\1+/gu,'$1');
+  if(NB_SN.some(w=>flat.includes(w)||dd.includes(w)))return true;
+  return n.split(/[^\p{L}\p{M}]+/u).some(t=>t&&(NB_WN.has(t)||NB_WN.has(t.replace(/(.)\1+/gu,'$1'))));}
+function chNick(cb,ask){const cur=store.get('chNick','');
+  showModal('<div class="em">🧭</div><h2>'+tt('Kaptan adın ne?','What\'s your captain name?')+'</h2><p>'+(ask?tt('Kaptanlar Tablosu\'nda diğer kaptanlar seni bu isimle görecek. İstersen önerdiğimiz isimle devam et.','Other captains will see you by this name on the Captains Board. You can keep the suggested name.'):tt('Sıralamada bu isim görünecek.','This name shows on the leaderboard.'))+'</p><input id="chN" class="chin" maxlength="16" autocomplete="nickname" placeholder="'+tt('ör. Kaptan Cem','e.g. Captain Sam')+'" value="'+chEsc(cur)+'"><p class="nkerr" id="chE" hidden>'+tt('Bu isim kullanılamaz, başka bir isim dene.','This name can\'t be used. Please try another one.')+'</p><button class="btn gold" id="chOk">'+tt('Devam ▶','Continue ▶')+'</button>');
+  const i=$('chN');if(!ask)setTimeout(()=>{try{i.focus();}catch(e){}},200);i.onfocus=()=>{try{if(ask&&nickAuto(i.value))i.select();}catch(e){}};
+  i.oninput=()=>{$('chE').hidden=true;};
+  const go=()=>{const v=i.value.replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);if(!v){shake(i);return;}
+    if(nickBad(v)){$('chE').hidden=false;shake(i);track('nick_bad');return;}
+    store.set('chNick',v);store.set('nickSet',true);sfx.tap();cb(v);};
   $('chOk').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go();};}
+/* v1.64: 9. bölümü bitirince (puan isteğinden sonra, sakin bir kazançta) bir kez takma ad sorulur. Kendi adını yazmış olana sorulmaz. */
+function nickAuto(n){return /^(Martı|Yunus|Palamut|Lüfer|Simit|Pelikan|Karabatak|Hamsi|Vapur|Fener|Gull|Dolphin|Bonito|Bluefish|Pelican|Cormorant|Anchovy|Ferry|Lighthouse|Kaptan) \d{4}$/.test(String(n||''));}
+function nickAskDue(L){try{return lbOn()&&!lbOff()&&L>=9&&L<LOOP0&&!store.get('nickAsked',false)&&!store.get('nickSet',false)&&nickAuto(lbNick());}catch(e){return false;}}
 function chNeedNick(cb){const n=store.get('chNick','');if(n)cb(n);else chNick(cb);}
 async function chShare(id,L,mine){const u=chUrl(id),pier=pierName(L);
   const txt=mine&&mine.won?tt('Vapura Yetiş\'te '+pier+' İskelesi\'ni '+chTime(mine.sec)+'\'de bitirdim ⛴️ Sen daha hızlı olabilir misin?','I cleared '+pier+' pier in Ferry Tales in '+chTime(mine.sec)+' ⛴️ Can you beat me?'):tt('Vapura Yetiş\'te '+pier+' İskelesi\'nde seni yenebilir miyim? ⛴️ Hadi yarışalım!','Can I beat you at '+pier+' pier in Ferry Tales? ⛴️ Let\'s race!');
@@ -5685,8 +5736,8 @@ async function lbModal(){if(!lbOn())return;track('lb_open',{L:curLevel()});
     h+='<p class="lbme">'+tt('Sen: <b>'+me.rank+'.</b> sıradasın','You are <b>#'+me.rank+'</b>')+(gap>0?' · '+tt('üstündeki kaptana '+gap+' bölüm var',(gap>1?'next captain is '+gap+' levels ahead':'next captain is 1 level ahead')):me.rank===1?' · '+tt('zirvedesin! 👑','top of the board! 👑'):'')+'</p>';}
   h+='<div class="lbnm">'+tt('Takma adın: ','Your nickname: ')+'<b>'+chEsc(lbNick())+'</b> <button class="lnk" id="lbNm">✏️ '+tt('Değiştir','Change')+'</button></div>';
   h+='<button class="btn" id="lbX">'+tt('Kapat','Close')+'</button><button class="lnk lbhide" id="lbHide">'+tt('Sıralamada görünme','Hide me from rankings')+'</button>';
-  showModal(h);
-  const mr=document.querySelector('.lbl li.me');if(mr)setTimeout(()=>{try{mr.scrollIntoView({block:'center'});}catch(e){}},60);
+  showModal(h);$('card').classList.add('lbc');try{$('modal').scrollTop=0;}catch(e){}
+  const mr=document.querySelector('.lbl li.me');if(mr)setTimeout(()=>{try{const ul=mr.parentElement,a=ul.getBoundingClientRect(),b=mr.getBoundingClientRect();ul.scrollTop+=b.top-a.top-(a.height-b.height)/2;}catch(e){}},60);
   const nkOf=p=>{const r=T.concat(o.near||[]).find(x=>x.p===p);return r?r.nick:'';};
   document.querySelectorAll('.lbl li.lbo,.lbpod .pd.lbo').forEach(li=>{li.onclick=()=>{sfx.tap();lbAct(li.dataset.p,nkOf(li.dataset.p));};});
   $('lbX').onclick=()=>{sfx.tap();hideModal();};
@@ -5708,6 +5759,9 @@ function dayModal(){const d=dayIdx(),L=dayL(),dn=dayDoneToday(),st=dayStreak(),n
   $('dyX').onclick=()=>{sfx.tap();hideModal();renderMenu();};}
 function afterWin(L,next){try{adWarm();}catch(e){}
   try{pvKazancSay(L);if(pvSorUygun(L)){pvSor(next);return;}}catch(e){}      // v1.60 izin penceresi: sakin kazanç çıkışında
+  if(nickAskDue(L)){store.set('nickAsked',true);track('nick_ask',{L});chNick(()=>{track('nick_set');hideModal();_lbLast=0;lbSubmit(true);toast(tt('Kaptan adın kaydedildi ✓','Captain name saved ✓'),true);afterWin2(L,next);},true);return;}
+  afterWin2(L,next);}
+function afterWin2(L,next){
   if(!interDue(L)){next();return;}
   const show=()=>{adMark();track('ad_inter',{L});(NATIVE()&&plug('AdMob')?nativeInter:fakeInter)(next);};
   const day=new Date().toDateString(),o=store.get('naOffer',{n:0,d:''});
@@ -5784,7 +5838,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.63.0';
+const WEB_VER='1.64.0';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 /* v1.62 Güncelleme hazır olunca oyuncuya sor: oyun ortasında değil, ana ekrandayken ve başka pencere açık değilken. "Şimdi güncelle" anında yükler; "Sonra" derse eski davranış (uygulamadan çıkıp dönünce yüklenir). */
