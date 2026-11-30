@@ -2349,11 +2349,29 @@ html:not([lang=tr]) .hside>*.nu::before,html:not([lang=tr]) .hpbar.nu::before{co
 .lbcip b{color:#5a3a19}
 .lbcip{display:block!important;width:fit-content;margin:8px auto!important}
 .nkerr{color:#c0392b;font-weight:800;font-size:13px;margin:6px 0 0}
-/* v1.65: Dünya / Yol / Şehir ekranlarının üstündeki düz mavi alan → gökyüzü (güneş ışığı, bulutlar, martılar); resimlerin üst kenarı yumuşak geçer */
-#menu.show.worldV{background:url(assets/ui_sky.svg) center top/100% auto no-repeat,#2a9db0!important}
-#menu.show.roadV{background:url(assets/ui_sky.svg) center top/100% auto no-repeat,#3cb6c4!important}
-#menu.show.cityV{background:url(assets/ui_sky.svg) center top/100% auto no-repeat,radial-gradient(120% 70% at 50% 18%,#3fb3c4 0,#1c7d98 45%,#0d4f6e 100%)!important}
-#menu.worldV .wmap2,#menu.roadV #rsc,#menu.cityV #scene.rs{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,#000 26px)}
+#menu.worldV .mbody,#menu.roadV .mbody,#menu.cityV .mbody{z-index:1}
+#menu.worldV .mtop,#menu.roadV .mtop,#menu.cityV .mtop{z-index:9!important}
+/* v1.65: Yol ekranı: deniz/yol resmi en üstten başlar, başlık ve kilit kartı resmin üstünde durur */
+#menu.roadV .mtop{position:absolute!important;left:0;right:0;top:0}
+#menu.roadV .mbody{margin-top:0!important}
+#tab-road{padding-top:calc(var(--sat,env(safe-area-inset-top)) + 56px)!important;overflow:hidden!important}
+#tab-road>#rsc{position:absolute!important;left:0;right:0;top:0;bottom:0;z-index:0}
+#tab-road>:not(#rsc){position:relative;z-index:3}
+#tab-road::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 260px);background:linear-gradient(rgba(6,50,70,.38),rgba(6,50,70,.16) 65%,rgba(6,50,70,0));z-index:1;pointer-events:none}
+/* v1.65: Şehir/simge ekranı: resim en üstten başlar, başlık resmin üstünde durur */
+#menu.cityV .mtop{position:absolute!important;left:0;right:0;top:0}
+#menu.cityV .mbody{margin-top:0!important}
+#tab-city .cv2{position:relative;padding-top:0!important}
+#tab-city .cv2>.chd{position:absolute;left:12px;right:12px;top:calc(var(--sat,env(safe-area-inset-top)) + 54px);z-index:4;margin:0!important}
+#tab-city .cv2>#scene.rs{margin-top:0;height:calc(clamp(190px,31vh,320px) + var(--sat,env(safe-area-inset-top)) + 150px)}
+#tab-city .cv2>#scene.rs::after{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 170px);background:linear-gradient(rgba(6,40,60,.5),rgba(6,40,60,.2) 60%,rgba(6,40,60,0));z-index:2;pointer-events:none}
+/* v1.65: Dünya ekranı: harita en üstten başlar, başlık ve üst çubuk haritanın üstünde durur (ayrı mavi şerit yok) */
+#menu.worldV .mtop{position:absolute!important;left:0;right:0;top:0}
+#menu.worldV .mbody{margin-top:0!important}
+#tab-world .wv2{position:relative;overflow:hidden;padding:0!important;min-height:100%;flex-shrink:0}
+#tab-world .whd{position:absolute;left:0;right:0;top:calc(var(--sat,env(safe-area-inset-top)) + 56px);z-index:4}
+#tab-world .wv2::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 170px);background:linear-gradient(rgba(8,58,78,.3),rgba(8,58,78,.12) 60%,rgba(8,58,78,0));z-index:3;pointer-events:none}
+#tab-world .wmap2{position:absolute;top:0;left:50%;transform:translateX(-50%);width:var(--wmw,100%)}
 .lbc .lbpod{gap:6px;margin:16px 0 2px}
 .lbc .lbpod .pd{max-width:92px}
 .lbc .lbpod .pdav{width:40px;height:40px;font-size:15px;border-width:2px}
@@ -4447,6 +4465,10 @@ const WPOS=[[.56,.83],[.26,.66],[.74,.56],[.27,.40],[.74,.31],[.48,.15]];
 const PLAYSVG='<svg class="pbv" viewBox="0 0 460 200" aria-hidden="true"><defs><linearGradient id="pfG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6ef6a"/><stop offset=".45" stop-color="#5fcd3a"/><stop offset="1" stop-color="#2f9a22"/></linearGradient><linearGradient id="pfR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e8cfa4"/></linearGradient><linearGradient id="pfY" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff07a"/><stop offset="1" stop-color="#f5b400"/></linearGradient></defs><rect x="6" y="10" width="448" height="184" rx="92" fill="#b8915c"/><rect x="6" y="4" width="448" height="180" rx="90" fill="url(#pfR)"/><rect x="24" y="30" width="412" height="142" rx="71" fill="#24781a"/><rect x="24" y="20" width="412" height="142" rx="71" fill="url(#pfG)"/><rect x="52" y="30" width="356" height="46" rx="23" fill="#fff" opacity=".38"/><g transform="translate(-22 0)"><path d="M196 50 L196 140 Q196 152 207 146 L284 103 Q294 96 284 89 L207 46 Q196 40 196 50Z" fill="#c76f00" transform="translate(0 6)"/><path d="M196 50 L196 140 Q196 152 207 146 L284 103 Q294 96 284 89 L207 46 Q196 40 196 50Z" fill="url(#pfY)" stroke="#e08a00" stroke-width="5" stroke-linejoin="round"/><path d="M210 64 L210 92 L238 76Z" fill="#fff" opacity=".55"/><path d="M312 40 l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="url(#pfY)" stroke="#e08a00" stroke-width="3" stroke-linejoin="round"/><path d="M340 72 l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="url(#pfY)" stroke="#e08a00" stroke-width="2.5" stroke-linejoin="round"/></g></svg>';
 let PFN=0;function playFab(){const L=curLevel(),k='q'+(++PFN);return '<div class="pfabw"><button class="pbtn pbv2 pfab" aria-label="'+tt('Oyna','Play')+'">'+PLAYSVG.replace(/(id="|url\(#)pf/g,'$1pf'+k)+'</button><span class="pflv">'+lvName(L)+'</span></div>';}
 function bindFab(){document.querySelectorAll('.pfab').forEach(b=>b.onclick=()=>{ac();sfx.tap();const L=curLevel();if(gateBlocked(L)){const ci=cityOfLevel(L)-1;toast(tt('Önce '+trGen(CITIES[ci].n)+' 8 yapısını onar ('+cityDoneN(ci)+'/8)','First restore all 8 sites of '+CITIES[ci].n+' ('+cityDoneN(ci)+'/8)'));return;}preLevel(L);});}
+function wFit(){try{const tb=$('tab-world'),v=tb.querySelector('.wv2'),m=tb.querySelector('.wmap2');if(!v||!m)return;
+  const W=tb.clientWidth,H=tb.clientHeight;if(!W||!H){requestAnimationFrame(wFit);return;}const w=Math.max(W,H*1536/2752);
+  m.style.setProperty('--wmw',w+'px');v.style.height=(w*2752/1536)+'px';}catch(e){}}
+addEventListener('resize',()=>{if(menuTab==='world')wFit();});
 function renderWorld(){
   const L=curLevel(),cc=cityOfLevel(L);
   let h='<div class="wv2"><div class="whd"><div class="crib">'+ribbonSVG('blue')+'<b>'+tt('Dünya Turu','World Tour')+'</b></div><span>'+tt('Vapurunla liman şehirlerini keşfet','Explore port cities with your ferry')+'</span></div><div class="wmap2"><img class="wimg" src="assets/'+kisA('w_map')+'.webp?v=2" alt="">';
@@ -4457,9 +4479,9 @@ function renderWorld(){
     h+='<button class="wpin '+st+'" data-c="'+k+'" style="left:'+(P[0]*100)+'%;top:'+(P[1]*100)+'%"><span class="wtap"></span><span class="wlab"><b>'+c.n+'</b><small>'+(st==='soon'?tt('Yakında','Soon'):st==='lock'?'<img class="ei" src="assets/ui_lock.webp" alt=""> '+_t('Bölüm ')+c.from:'🏛️ '+done+'/8 '+tt('yapı','sites'))+'</small></span>'+'</button>'+(st==='cur'&&WFERRY[k]?'<img class="wferry2" src="'+fimgSrc(0)+'" style="left:'+(WFERRY[k][0]*100)+'%;top:'+(WFERRY[k][1]*100)+'%" alt=""><i class="wwake" style="left:'+(WFERRY[k][0]*100)+'%;top:'+(WFERRY[k][1]*100)+'%"></i>':'');
   });
   h+='</div></div>';
-  $('tab-world').innerHTML=h;bindFab();
+  $('tab-world').innerHTML=h;bindFab();wFit();
   {const cb=document.querySelector('#tab-world .crib b');if(cb){const fit=()=>{let f=20;cb.style.fontSize=f+'px';while(cb.scrollWidth>cb.clientWidth+1&&f>11){f-=.5;cb.style.fontSize=f+'px';}};fit();}}
-  requestAnimationFrame(()=>{const cp=document.querySelector('.wpin.cur');if(cp)cp.scrollIntoView({block:'center'});});
+  requestAnimationFrame(()=>{const cp=document.querySelector('.wpin.cur'),tb=$('tab-world');if(!cp||!tb)return;const r=cp.getBoundingClientRect(),t=tb.getBoundingClientRect();if(r.bottom+64>t.bottom)tb.scrollTop+=r.bottom+64-t.bottom;else if(r.top-170<t.top)tb.scrollTop-=t.top-(r.top-170);});
   document.querySelectorAll('#tab-world [data-c]').forEach(b=>b.onclick=()=>{
     const k=+b.dataset.c,c=CITIES[k];
     if(c.soon){sfx.no();toast(c.n+_t(' yakında geliyor! ✨'));return;}
