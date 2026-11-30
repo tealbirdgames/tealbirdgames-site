@@ -2356,6 +2356,14 @@ html[lang=en] .hside>*.nu::before,html[lang=en] .hpbar.nu::before{content:'NEW'}
 .tfxr{position:absolute;z-index:950;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;pointer-events:none;border:3px solid rgba(255,120,190,.9);box-shadow:0 0 14px 4px rgba(255,170,220,.7),inset 0 0 10px rgba(255,255,255,.8);animation:tfxR .9s ease-out forwards}
 @keyframes tfxR{0%{transform:scale(.3);opacity:1}100%{transform:scale(4.2);opacity:0}}
 .tfxp{position:absolute;z-index:951;font-style:normal;font-size:16px;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+/* v1.60.4 oyun üst çubuğu: 1.59'da eklenen ⚙️ yüzünden iskele adı 30px'e sıkışmıştı (Prinsengracht, Keizersgracht… taşıyordu).
+   Düğmeler biraz küçüldü, altın düğmesindeki "+" oyun içinde gizlendi (mağaza yine açılıyor) → iskele adına ~2 kat yer. */
+header .ib{width:40px!important;height:40px!important;margin:0 2px!important}
+header #coin{padding-left:8px!important;padding-right:10px!important;min-width:0!important}
+header #coin em{display:none!important}
+header .ttl{padding-right:8px!important}
+header .ttl{padding-left:16px!important;padding-right:6px!important}
+@media (max-width:385px){header .ib{width:36px!important;height:36px!important;margin:0 1px!important}header #coin{font-size:13px!important;padding-left:6px!important;padding-right:8px!important}header{gap:5px!important}}
 </style>
 </head>
 <body>
@@ -3015,7 +3023,7 @@ function startLevel(L,pre){pre=pre||{};if(L>MAXL&&L<=LOOP0&&loopOn()){if(!BOOT&&
   if(L>curLevel()&&L<=LOOP0&&!pre.ch)store.set('level',L);
   const pier=pierName(L);const skp=document.querySelector('#skyline path');if(skp)skp.setAttribute('d',SKYLINES[cityOfLevel(L)]);
   {const tr=tierOf(L),el=$('lvl'),tg=n=>tr?'<em class="ttg t'+tr+'">'+(n?(tr===2?'🔥':'⚡'):(tr===2?_t('Çok Zor'):_t('Zor')))+'</em>':'';
-   const sp=pier.indexOf(' ')>0?pier.replace(' ','<br>'):null;const V=tr?[[tg(0)+pier+_t(' İskelesi'),11.5],[tg(0)+pier,11],[tg(0)+'<br>'+pier,9.5],[tg(1)+pier,9.5],[tg(1)+'<br>'+pier,9],...(sp?[[tg(1)+sp,8]]:[]),[tg(1)+'<br>'+pier,8]]:[[pier+_t(' İskelesi'),11.5],[pier,10],...(sp?[[sp,9.5]]:[]),[pier,8]];
+   const sp=pier.indexOf(' ')>0?pier.replace(' ','<br>'):pier.indexOf('-')>0?pier.replace('-','-<br>'):/gracht$/i.test(pier)?pier.replace(/gracht$/i,'-<br>gracht'):pier.length>10?pier.slice(0,Math.ceil(pier.length/2))+'-<br>'+pier.slice(Math.ceil(pier.length/2)):null;/* v1.60.4: uzun tek kelimeli iskele adları iki satıra bölünür */const V=tr?[[tg(0)+pier+_t(' İskelesi'),11.5],[tg(0)+pier,11],[tg(0)+'<br>'+pier,9.5],[tg(1)+pier,9.5],...(sp?[[tg(1)+sp,8.5]]:[]),[tg(1)+'<br>'+pier,9],[tg(1)+'<br>'+pier,8],...(sp?[[sp,8.5]]:[]),[pier,8]]:[[pier+_t(' İskelesi'),11.5],[pier,10],...(sp?[[sp,8.5]]:[]),[pier,8]];
    el.style.fontSize='';el.style.textOverflow='clip';
    const fit=()=>{const p=el.parentElement;for(const [h,min] of V){el.innerHTML=h;for(let f=13.5;f>=min;f-=.5){el.style.setProperty('font-size',f+'px','important');if(el.scrollWidth<=el.clientWidth+1)return;}}el.style.textOverflow='';};
    el.innerHTML=V[0][0];requestAnimationFrame(fit);setTimeout(fit,400);}
@@ -3507,7 +3515,10 @@ function win0(){
   if($('mMap'))$('mMap').onclick=()=>{sfx.tap();if(tut3)window._ftueR=1;citySel=nr.i;openMenu('city');};
 }
 // mağaza yorum isteği: Apple/Google'ın kendi puan penceresi (yönlendirmesiz, kota platformda)
-const REVIEW_LV=[7,30,75];
+const REVIEW_LV=[7,15,30,50,75,100];      /* v1.60.4: daha çok fırsat; Apple yılda en çok 3 kez gösterir */
+/* v1.60.4 mağazada puan ver: oyuncunun kendi bastığı düğme (Ayarlar + Geri bildirim) → App Store yorum sayfası / Google Play sayfası */
+function rateStore(src){const u=IOS()||!NATIVE()?'https://apps.apple.com/app/id6837946675?action=write-review':'https://play.google.com/store/apps/details?id=com.tealbirdgames.ferrytales';store.set('rated',true);track('rate_store',{src:src||''});if(NATIVE())location.href=u;else window.open(u,'_blank');}
+const RATE_LBL=()=>IOS()||!NATIVE()?tt('⭐ App Store\'da puan ver','⭐ Rate us on the App Store'):tt('⭐ Google Play\'de puan ver','⭐ Rate us on Google Play');
 function askReview(L){if(!NATIVE())return;const P=plug('AppReview');if(!P||store.get('rvAsk'+L,false))return;store.set('rvAsk'+L,true);track('review_ask',{L});try{P.request().then(r=>track('review_req',{L,ok:r&&r.ok?1:0})).catch(()=>{});}catch(e){}}
 // Bölüm geçişi: perde kapanır, arkada yeni bölüm kurulur, perde açılır (~1 sn)
 function lvTrans(fn,L){const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5022,7 +5033,8 @@ function fbText(rate,msg){
 }
 function feedback(){
   let rate=0;
-  showModal(_t('<div class="em">💬</div><h2>Oyunu nasıl buldun?</h2><div class="rate" id="rate">')+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">☆</button>').join('')+_t('</div><textarea id="fbm" class="fbm" placeholder="Ne hoşuna gitti, ne zorladı, ne eksik? (Zorluk, görseller, sesler...)"></textarea><button class="btn gold" id="fbCopy">📋 Kopyala</button><a class="btn wa" id="fbWa" href="#" target="_blank" rel="noopener">WhatsApp\'tan gönder</a><button class="btn alt" id="fbX">Kapat</button><p class="note">Metin; puanını, yorumunu ve bölüm istatistiklerini içerir. Oyunu sana gönderen kişiye yolla.</p>'));
+  showModal(_t('<div class="em">💬</div><h2>Oyunu nasıl buldun?</h2><div class="rate" id="rate">')+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">☆</button>').join('')+_t('</div><textarea id="fbm" class="fbm" placeholder="Ne hoşuna gitti, ne zorladı, ne eksik? (Zorluk, görseller, sesler...)"></textarea>')+'<button class="btn gold" id="fbRate">'+RATE_LBL()+'</button><button class="btn alt" id="fbCopy">'+tt('📋 Kopyala','📋 Copy')+'</button><a class="btn wa" id="fbWa" href="#" target="_blank" rel="noopener">'+tt('WhatsApp\'tan gönder','Send via WhatsApp')+'</a><button class="btn alt" id="fbX">'+tt('Kapat','Close')+'</button><p class="note">'+tt('Mağazaya yazdığın yorum diğer kaptanlara da yol gösterir 💙 Kopyala ile metni (puan, yorum ve bölüm istatistiklerin) istediğin yere yapıştırabilirsin.','A review on the store helps other captains too 💙 Use Copy to paste the text (rating, comment and your level stats) anywhere you like.')+'</p>');
+  $('fbRate').onclick=()=>{sfx.tap();store.set('fbdone',true);rateStore('geribildirim');};
   const upd=()=>{document.querySelectorAll('#rate button').forEach(b=>b.textContent=+b.dataset.n<=rate?'⭐':'☆');$('fbWa').href='https://wa.me/?text='+encodeURIComponent(fbText(rate,$('fbm').value));};
   document.querySelectorAll('#rate button').forEach(b=>b.onclick=()=>{rate=+b.dataset.n;sfx.tap();upd();});
   $('fbm').oninput=upd;upd();
@@ -5033,7 +5045,7 @@ function feedback(){
 }
 function openSettings(ig){
   const row=(id,ic,label,on)=>'<div class="srow"><span>'+ic+' '+label+'</span><button class="tog'+(on?' on':'')+'" id="'+id+'"><i></i></button></div>';
-  showModal(_t('<div class="em">⚙️</div><h2>Ayarlar</h2>')+(ig?'':'<div class="srow"><span>🌐 Dil / Language</span><span class="lgs"><button class="lg'+(LANG==='tr'?' on':'')+'" data-lg="tr">TR</button><button class="lg'+(LANG==='en'?' on':'')+'" data-lg="en">EN</button></span></div>')+row('tMus','🎵',_t('Müzik'),musicOn)+row('tSnd','🔊',_t('Ses efektleri'),soundOn)+row('tVib','📳',_t('Titreşim'),vibOn)+row('tNot','🔔',tt('Bildirimler','Notifications'),!store.get('notifOff',false))+row('tPv','📊',tt('Oynanış verisi gönder','Share gameplay data'),pvOn())+row('tCb','👁️',tt('Renk körü modu','Colour-blind mode'),cbOn)+(psOwnsCos('hat_kis')||psOwnsCos('hat_yy')?row('tHat','🧣',tt('Kışlık kıyafetler','Winter outfits')+'<small id="tHatN" style="display:block;font-size:11px;opacity:.75">'+hatName(store.get('hatOn',null))+'</small>',!!store.get('hatOn',null)):'')+(store.get('dev',false)?row('tTest','🧪',_t('Test modu'),store.get('testmode',false))+row('tSea','🎆',tt('Yeni Yıl sezonunu önizle','Preview New Year season'),store.get('psForce',null)===1)+row('tRc','🏁',tt('Boğaz Yarışını şimdi aç','Open Bosphorus Race now'),!!store.get('rcForce',false))+'<p class="tnote" style="font-size:11px;margin:6px 0 0">'+adDbg()+'</p>':'')+(store.get('dev',false)&&store.get('testmode',false)?_t('<div class="tgo"><input id="tgoN" type="number" min="1" max="60" placeholder="Bölüm no"><button class="tbtn" id="tgoB">Bölüme git</button></div>')+'<div class="tgo"><button class="tbtn" id="tStar">+50 ⭐</button><button class="tbtn" id="tCoin">+500 🪙</button><button class="tbtn treset" id="tReset">'+tt('Sıfırla','Reset')+'</button></div>':'')+(IOS()?'<button class="btn alt" id="mRest" style="margin-top:14px">🔄 '+tt('Satın alımları geri yükle','Restore purchases')+'</button>':'')+_t('<button class="btn alt" id="mHow" style="margin-top:14px">❓ Nasıl oynanır</button>')+'<p class="note" style="font-size:11px;opacity:.6;margin:6px 0 0">v'+WEB_VER+(window.CdvPurchase?' · iap'+(_iapReady?' ✓':_iapInited?' …':' ✗'):'')+'</p>'+(store.get('dev',false)?_t('<button class="btn alt" id="mStat">📊 Test istatistikleri</button>'):'')+_t('<button class="btn gold" id="mFb" style="margin-top:10px">💬 Geri bildirim gönder</button><p class="note" style="text-align:center;margin:6px 0"><a href="https://tealbirdgames.com/kosullar/" target="_blank" style="color:#8a5a2b">'+tt('Kullanım Koşulları','Terms of Use')+'</a> · <a href="https://tealbirdgames.com/gizlilik/" target="_blank" style="color:#8a5a2b">'+tt('Gizlilik','Privacy')+'</a></p><button class="btn" id="mOk">Tamam</button>'));
+  showModal(_t('<div class="em">⚙️</div><h2>Ayarlar</h2>')+(ig?'':'<div class="srow"><span>🌐 Dil / Language</span><span class="lgs"><button class="lg'+(LANG==='tr'?' on':'')+'" data-lg="tr">TR</button><button class="lg'+(LANG==='en'?' on':'')+'" data-lg="en">EN</button></span></div>')+row('tMus','🎵',_t('Müzik'),musicOn)+row('tSnd','🔊',_t('Ses efektleri'),soundOn)+row('tVib','📳',_t('Titreşim'),vibOn)+row('tNot','🔔',tt('Bildirimler','Notifications'),!store.get('notifOff',false))+row('tPv','📊',tt('Oynanış verisi gönder','Share gameplay data'),pvOn())+row('tCb','👁️',tt('Renk körü modu','Colour-blind mode'),cbOn)+(psOwnsCos('hat_kis')||psOwnsCos('hat_yy')?row('tHat','🧣',tt('Kışlık kıyafetler','Winter outfits')+'<small id="tHatN" style="display:block;font-size:11px;opacity:.75">'+hatName(store.get('hatOn',null))+'</small>',!!store.get('hatOn',null)):'')+(store.get('dev',false)?row('tTest','🧪',_t('Test modu'),store.get('testmode',false))+row('tSea','🎆',tt('Yeni Yıl sezonunu önizle','Preview New Year season'),store.get('psForce',null)===1)+row('tRc','🏁',tt('Boğaz Yarışını şimdi aç','Open Bosphorus Race now'),!!store.get('rcForce',false))+'<p class="tnote" style="font-size:11px;margin:6px 0 0">'+adDbg()+'</p>':'')+(store.get('dev',false)&&store.get('testmode',false)?_t('<div class="tgo"><input id="tgoN" type="number" min="1" max="60" placeholder="Bölüm no"><button class="tbtn" id="tgoB">Bölüme git</button></div>')+'<div class="tgo"><button class="tbtn" id="tStar">+50 ⭐</button><button class="tbtn" id="tCoin">+500 🪙</button><button class="tbtn treset" id="tReset">'+tt('Sıfırla','Reset')+'</button></div>':'')+(IOS()?'<button class="btn alt" id="mRest" style="margin-top:14px">🔄 '+tt('Satın alımları geri yükle','Restore purchases')+'</button>':'')+_t('<button class="btn alt" id="mHow" style="margin-top:14px">❓ Nasıl oynanır</button>')+'<p class="note" style="font-size:11px;opacity:.6;margin:6px 0 0">v'+WEB_VER+(window.CdvPurchase?' · iap'+(_iapReady?' ✓':_iapInited?' …':' ✗'):'')+'</p>'+(store.get('dev',false)?_t('<button class="btn alt" id="mStat">📊 Test istatistikleri</button>'):'')+'<button class="btn gold" id="mRate" style="margin-top:10px">'+RATE_LBL()+'</button><button class="btn alt" id="mFb">'+tt('💬 Geri bildirim gönder','💬 Send feedback')+'</button><p class="note" style="text-align:center;margin:6px 0"><a href="https://tealbirdgames.com/kosullar/" target="_blank" style="color:#8a5a2b">'+tt('Kullanım Koşulları','Terms of Use')+'</a> · <a href="https://tealbirdgames.com/gizlilik/" target="_blank" style="color:#8a5a2b">'+tt('Gizlilik','Privacy')+'</a></p><button class="btn" id="mOk">'+tt('Tamam','OK')+'</button>');
   $('tSnd').onclick=()=>{soundOn=!soundOn;store.set('snd',soundOn);$('tSnd').classList.toggle('on',soundOn);if(soundOn){ac();sfx.tap();}};
   $('tNot').onclick=()=>{const off=!store.get('notifOff',false);store.set('notifOff',off);$('tNot').classList.toggle('on',!off);sfx.tap();if(off){const LN=plug('LocalNotifications');if(LN)LN.cancel({notifications:[11,12,13,14,15,16].map(id=>({id}))}).catch(()=>{});}};
   if($('tRc'))$('tRc').onclick=()=>{const on=!store.get('rcForce',false);store.set('rcForce',on);$('tRc').classList.toggle('on',on);sfx.tap();};
@@ -5046,7 +5058,7 @@ function openSettings(ig){
   $('mHow').onclick=howTo;
   $('mOk').onclick=hideModal;
   document.querySelectorAll('.lg').forEach(b=>b.onclick=()=>{try{localStorage.setItem('vy_lang',JSON.stringify(b.dataset.lg));}catch(e){}location.reload();});
-  $('mFb').onclick=feedback;
+  $('mFb').onclick=feedback;if($('mRate'))$('mRate').onclick=()=>{sfx.tap();rateStore('ayarlar');};
   if($('mRest'))$('mRest').onclick=()=>{sfx.tap();iapRestore();};
   if($('tTest'))$('tTest').onclick=()=>{store.set('testmode',!store.get('testmode',false));applyTest();openSettings();};
   {const h=document.querySelector('#card .mrib')||document.querySelector('#card h2');let n=0;if(h){h.style.pointerEvents='auto';h.style.cursor='pointer';}if(h)h.onclick=()=>{if(++n>=7){n=0;const d=!store.get('dev',false);store.set('dev',d);if(!d){store.set('testmode',false);applyTest();}toast(d?'🧪 Geliştirici modu açık':'Geliştirici modu kapalı',true);openSettings();}};}
@@ -5758,7 +5770,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.60.3';
+const WEB_VER='1.60.4';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
