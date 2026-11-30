@@ -3004,7 +3004,7 @@ function anDays(){const i=store.get('inst',0)||Date.now();return Math.floor((Dat
 function stat(L,k,n){const st=store.get('stats',{});st[L]=st[L]||{t:0,f:0,b:0,w:0};st[L][k]+=n||1;store.set('stats',st);}
 /* v1.40 Remote Config: Firebase'den güncelleme çıkmadan değiştirilebilen ayarlar.
    Varsayılan değerler burada [varsayılan, en az, en çok]; uzaktan gelen değer sınır dışındaysa yok sayılır. */
-const RCF_DEF={lb_on:[true],ad_inter_from:[19,5,200],ad_inter_gap_sec:[90,30,600],ad_inter_prep:[2,0,10],ad_coin_daily:[5,0,20],ad_noads_offer_max:[2,0,10],ad_refresh_min:[55,10,59],ad_test:[false],ota_on:[true],ad_reward_units:[''],ad_inter_units:[''],ad_reward_units_ios:[''],ad_inter_units_ios:[''],eco_level_mult:[1,.5,3],eco_replay_coins:[5,0,50],race_on:[true],race_bot_time:[1,.3,5],ban_on:[true],ban_from:[5,1,200],club_on:[true],loop_on:[true],day_on:[true],day_from:[21,5,200],net_on:[true],net_from:[5,1,200]};
+const RCF_DEF={lb_on:[true],ad_inter_from:[19,5,200],ad_inter_gap_sec:[90,30,600],ad_inter_prep:[2,0,10],ad_coin_daily:[5,0,20],ad_noads_offer_max:[2,0,10],ad_refresh_min:[55,10,59],ad_test:[false],ota_on:[true],ad_reward_units:[''],ad_inter_units:[''],ad_reward_units_ios:[''],ad_inter_units_ios:[''],eco_level_mult:[1,.5,3],eco_replay_coins:[5,0,50],race_on:[true],race_bot_time:[1,.3,5],ban_on:[true],ban_from:[5,1,200],club_on:[true],loop_on:[true],day_on:[true],day_from:[21,5,200],net_on:[true],net_from:[5,1,200],net_grace:[2,0,20]};
 let RCF={},RCF_N=0;
 function rcfgSet(o){RCF={};RCF_N=0;for(const k in RCF_DEF){const d=RCF_DEF[k];let v=d[0];if(o&&o[k]!=null){const r=o[k];
     if(typeof d[0]==='number'){const n=parseFloat(r);if(isFinite(n)&&n>=d[1]&&n<=d[2]){v=n;RCF_N++;}}
@@ -3022,7 +3022,7 @@ async function rcfgInit(){const C=window.Capacitor,P=C&&C.Plugins&&C.Plugins.Fir
 const CLUB={coins:150,boost:{undo:1,extra:1},lives:2};
 function clubOn(){const C=window.Capacitor,nat=!!(C&&C.isNativePlatform&&C.isNativePlatform());return nat?!!store.get('clubOwned',false):store.get('clubUntil',0)>Date.now();}
 let BOOT=true;
-function startLevel(L,pre){pre=pre||{};if(L>MAXL&&L<=LOOP0&&loopOn()){if(!BOOT&&!store.get('loopIntro',false)&&!pre._li){loopIntro(()=>startLevel(L,Object.assign({},pre,{_li:1})));return;}L=loopL();}if(!BOOT&&needNet(L)&&!pre._net){netGate(()=>startLevel(L,Object.assign({},pre,{_net:1})));return;}if(soonOn(L)&&!store.get('dev',false)){try{openMenu();}catch(e){}soonModal();return;}if(!BOOT)stat(L,'t');
+function startLevel(L,pre){pre=pre||{};if(L>MAXL&&L<=LOOP0&&loopOn()){if(!BOOT&&!store.get('loopIntro',false)&&!pre._li){loopIntro(()=>startLevel(L,Object.assign({},pre,{_li:1})));return;}L=loopL();}if(!BOOT&&needNet(L)&&!pre._net){netGate(()=>startLevel(L,Object.assign({},pre,{_net:1})),L);return;}if(soonOn(L)&&!store.get('dev',false)){try{openMenu();}catch(e){}soonModal();return;}if(!BOOT)stat(L,'t');
   const lv=L===1?Object.assign({L:1},TUT1,{cells:TUT1.cells.slice()}):generateLevel(L);
   T=null;if(typeof hideCoach==='function')hideCoach();
   G={L,rows:lv.rows,cols:lv.cols,cells:lv.cells.slice(),ferries:lv.ferries,fi:0,load:0,bench:new Array(lv.b).fill(null),hidden:new Set(lv.hidden),hist:[],bh:[],conts:0,used:Object.keys(pre).filter(k=>k!=='noStreak'&&k!=='ch'&&k[0]!=='_').length,busy:false,over:false};G.ch=pre.ch||null;
@@ -5573,11 +5573,14 @@ let _netOkAt=0;
 function needNet(L){try{if(!NATIVE())return false;if(cfg('net_on')===false)return false;return L>LOOP0||L>cfg('net_from');}catch(e){return false;}}
 async function netOK(){if(navigator.onLine===false)return false;if(Date.now()-_netOkAt<60000)return true;
   try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);await fetch('https://www.gstatic.com/generate_204',{mode:'no-cors',cache:'no-store',signal:c.signal});clearTimeout(t);_netOkAt=Date.now();return true;}catch(e){return false;}}
-async function netGate(go){let shown=false;const tm=setTimeout(()=>{shown=true;showModal('<div class="em">📡</div><h2>'+tt('Bağlantı kontrol ediliyor…','Checking connection…')+'</h2><div class="chspin"></div>');},500);
+/* v1.63 İnternetsiz tolerans: bağlantı yokken net_grace (2) farklı bölüm daha oynanır; sonra kısa bir bağlantı ister. Bağlantı gelince sayaç sıfırlanır. Aynı bölümü tekrar denemek hakkı yemez. */
+function offGrace(L){const g=cfg('net_grace');const lst=store.get('offLv',[]);if(lst.indexOf(L)>=0)return true;if(lst.length<g){lst.push(L);store.set('offLv',lst);return true;}return false;}
+async function netGate(go,L){let shown=false;const tm=setTimeout(()=>{shown=true;showModal('<div class="em">📡</div><h2>'+tt('Bağlantı kontrol ediliyor…','Checking connection…')+'</h2><div class="chspin"></div>');},500);
   const ok=await netOK();clearTimeout(tm);
-  if(ok){if(shown)hideModal();go();return;}
+  if(ok){store.set('offLv',[]);if(shown)hideModal();go();return;}
+  if(L!=null&&offGrace(L)){if(shown)hideModal();const left=cfg('net_grace')-store.get('offLv',[]).length;track('net_grace',{l:L,left});toast(left>0?tt('İnternet yok · İnternetsiz kalan bölüm: '+left,'No internet · Offline levels left: '+left):tt('İnternet yok: bu son internetsiz bölüm','No internet: this is your last offline level'));go();return;}
   track('net_block',{});
-  showModal('<div class="em">📡</div><h2>'+tt('İnternet bağlantısı gerekli','Internet connection needed')+'</h2><p>'+tt('Bölümleri oynamak için internete bağlan. Wi-Fi ya da mobil verini açıp tekrar dene.','Connect to the internet to play levels. Turn on Wi-Fi or mobile data and try again.')+'</p><button class="btn gold" id="netRe">🔄 '+tt('Tekrar dene','Try again')+'</button><button class="lnk" id="netX">'+tt('Ana sayfa','Home')+'</button>');
+  showModal('<div class="em">📡</div><h2>'+tt('İnternet bağlantısı gerekli','Internet connection needed')+'</h2><p>'+tt('İnternetsiz oynama hakkın doldu. Devam etmek için kısa bir süre internete bağlan: Wi-Fi ya da mobil verini açıp tekrar dene.','You have used up your offline levels. Connect to the internet for a moment to keep playing: turn on Wi-Fi or mobile data and try again.')+'</p><button class="btn gold" id="netRe">🔄 '+tt('Tekrar dene','Try again')+'</button><button class="lnk" id="netX">'+tt('Ana sayfa','Home')+'</button>');
   $('netRe').onclick=()=>{sfx.tap();hideModal();netGate(go);};
   $('netX').onclick=()=>{sfx.tap();hideModal();try{openMenu('home');}catch(e){}};}
 window.addEventListener('online',()=>{_netOkAt=0;});
@@ -5781,7 +5784,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.62.0';
+const WEB_VER='1.63.0';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 /* v1.62 Güncelleme hazır olunca oyuncuya sor: oyun ortasında değil, ana ekrandayken ve başka pencere açık değilken. "Şimdi güncelle" anında yükler; "Sonra" derse eski davranış (uygulamadan çıkıp dönünce yüklenir). */
