@@ -5781,9 +5781,15 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.61.2';
+const WEB_VER='1.62.0';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
+/* v1.62 Güncelleme hazır olunca oyuncuya sor: oyun ortasında değil, ana ekrandayken ve başka pencere açık değilken. "Şimdi güncelle" anında yükler; "Sonra" derse eski davranış (uygulamadan çıkıp dönünce yüklenir). */
+let OTA_B=null,otaAsked=false;
+function otaPromptLoop(){if(!OTA_B||otaAsked)return;const mn=$('menu'),md=$('modal');const ok=mn&&mn.classList.contains('show')&&!(md&&md.classList.contains('show'))&&!(G&&G.busy);if(!ok){setTimeout(otaPromptLoop,4000);return;}otaAsked=true;track('ota_ask',{v:OTA_B.v});
+  showModal('<div class="em">🎁</div><h2>'+tt('Güncelleme hazır!','Update ready!')+'</h2><p>'+tt('Oyunun yeni sürümü indi. Yüklemek birkaç saniye sürer, ilerlemen korunur.','A new version of the game has downloaded. Installing takes a few seconds and your progress is kept.')+'</p><button class="btn gold" id="otaY">'+tt('Şimdi güncelle','Update now')+'</button><button class="btn alt" id="otaN">'+tt('Sonra','Later')+'</button>');
+  $('otaY').onclick=async()=>{sfx.tap();track('ota_apply',{v:OTA_B.v});$('otaY').disabled=true;$('otaY').textContent=tt('Güncelleniyor…','Updating…');const U=plug('CapacitorUpdater');await new Promise(r=>setTimeout(r,400));try{await U.set({id:OTA_B.id});}catch(e){errLog(e);try{await U.reload();}catch(e2){hideModal();toast(tt('Uygulamayı kapatıp açınca yeni sürüm yüklenecek','The new version will load next time you reopen the app'));}}};
+  $('otaN').onclick=()=>{sfx.tap();track('ota_later',{v:OTA_B.v});hideModal();};}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
   try{await U.notifyAppReady();}catch(e){}
   try{if(cfg('ota_on')===false)return;
@@ -5792,7 +5798,7 @@ async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
     try{const A=plug('App'),inf=A&&A.getInfo?await A.getInfo():null,bn=parseInt(inf&&inf.build)||0,need=IOS()?m.native_min_ios:m.native_min_android;if(need&&bn<need){track('ota_skip',{v:m.version,bn});return;}}catch(e){}
     const L=await U.list().catch(()=>({bundles:[]}));let b=(L.bundles||[]).find(x=>x.version===m.version&&x.status==='success');
     if(!b){track('ota_dl',{v:m.version});b=await U.download({url:OTA_BASE+'manifest.json',version:m.version,manifest:m.files});}
-    await U.next({id:b.id});track('ota_ready',{v:m.version});}catch(e){errLog(e);track('ota_fail',{});}}
+    await U.next({id:b.id});track('ota_ready',{v:m.version});OTA_B={id:b.id,v:m.version};otaPromptLoop();}catch(e){errLog(e);track('ota_fail',{});}}
 function nativeBoot(){if(!NATIVE())return;document.documentElement.classList.add('nat');
   try{const U=plug('CapacitorUpdater');U&&U.notifyAppReady&&U.notifyAppReady().catch(()=>{});}catch(e){}
   setTimeout(()=>{otaCheck();},6000);
