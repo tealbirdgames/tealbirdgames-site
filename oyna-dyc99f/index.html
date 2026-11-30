@@ -2349,6 +2349,11 @@ html:not([lang=tr]) .hside>*.nu::before,html:not([lang=tr]) .hpbar.nu::before{co
 .lbcip b{color:#5a3a19}
 .lbcip{display:block!important;width:fit-content;margin:8px auto!important}
 .nkerr{color:#c0392b;font-weight:800;font-size:13px;margin:6px 0 0}
+/* v1.65: Dünya / Yol / Şehir ekranlarının üstündeki düz mavi alan → gökyüzü (güneş ışığı, bulutlar, martılar); resimlerin üst kenarı yumuşak geçer */
+#menu.show.worldV{background:url(assets/ui_sky.svg) center top/100% auto no-repeat,#2a9db0!important}
+#menu.show.roadV{background:url(assets/ui_sky.svg) center top/100% auto no-repeat,#3cb6c4!important}
+#menu.show.cityV{background:url(assets/ui_sky.svg) center top/100% auto no-repeat,radial-gradient(120% 70% at 50% 18%,#3fb3c4 0,#1c7d98 45%,#0d4f6e 100%)!important}
+#menu.worldV .wmap2,#menu.roadV #rsc,#menu.cityV #scene.rs{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 26px);mask-image:linear-gradient(to bottom,transparent 0,#000 26px)}
 .lbc .lbpod{gap:6px;margin:16px 0 2px}
 .lbc .lbpod .pd{max-width:92px}
 .lbc .lbpod .pdav{width:40px;height:40px;font-size:15px;border-width:2px}
@@ -5838,7 +5843,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.64.0';
+const WEB_VER='1.65.0';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 /* v1.62 Güncelleme hazır olunca oyuncuya sor: oyun ortasında değil, ana ekrandayken ve başka pencere açık değilken. "Şimdi güncelle" anında yükler; "Sonra" derse eski davranış (uygulamadan çıkıp dönünce yüklenir). */
