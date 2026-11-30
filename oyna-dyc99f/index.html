@@ -2358,13 +2358,14 @@ html:not([lang=tr]) .hside>*.nu::before,html:not([lang=tr]) .hpbar.nu::before{co
 #tab-road>#rsc{position:absolute!important;left:0;right:0;top:0;bottom:0;z-index:0}
 #tab-road>:not(#rsc){position:relative;z-index:3}
 #tab-road::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 260px);background:linear-gradient(rgba(6,50,70,.38),rgba(6,50,70,.16) 65%,rgba(6,50,70,0));z-index:1;pointer-events:none}
-/* v1.65: Şehir/simge ekranı: resim en üstten başlar, başlık resmin üstünde durur */
+/* v1.65: Şehir/simge ekranı: simge resmi yerinde kalır (hiçbir yeri kapanmaz); üstteki alanı aynı resmin bulanık uzantısı doldurur */
 #menu.cityV .mtop{position:absolute!important;left:0;right:0;top:0}
 #menu.cityV .mbody{margin-top:0!important}
-#tab-city .cv2{position:relative;padding-top:0!important}
-#tab-city .cv2>.chd{position:absolute;left:12px;right:12px;top:calc(var(--sat,env(safe-area-inset-top)) + 54px);z-index:4;margin:0!important}
-#tab-city .cv2>#scene.rs{margin-top:0;height:calc(clamp(190px,31vh,320px) + var(--sat,env(safe-area-inset-top)) + 150px)}
-#tab-city .cv2>#scene.rs::after{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 170px);background:linear-gradient(rgba(6,40,60,.5),rgba(6,40,60,.2) 60%,rgba(6,40,60,0));z-index:2;pointer-events:none}
+#tab-city .cv2{position:relative;padding-top:calc(var(--sat,env(safe-area-inset-top)) + 56px)!important;overflow:hidden}
+#tab-city .cv2>*:not(.cbd){position:relative;z-index:1}
+#tab-city .cbd{position:absolute;left:0;right:0;top:0;height:calc(var(--sat,env(safe-area-inset-top)) + 300px);z-index:0;overflow:hidden;pointer-events:none;-webkit-mask-image:linear-gradient(#000 75%,transparent);mask-image:linear-gradient(#000 75%,transparent)}
+#tab-city .cbd i{position:absolute;inset:-30px;background:center 20%/cover no-repeat;filter:blur(16px) saturate(1.1) brightness(.82);transform:scale(1.15)}
+#tab-city .cv2>#scene.rs{-webkit-mask:linear-gradient(transparent 0,#000 34px,#000 88%,transparent);mask:linear-gradient(transparent 0,#000 34px,#000 88%,transparent)}
 /* v1.65: Dünya ekranı: harita en üstten başlar, başlık ve üst çubuk haritanın üstünde durur (ayrı mavi şerit yok) */
 #menu.worldV .mtop{position:absolute!important;left:0;right:0;top:0}
 #menu.worldV .mbody{margin-top:0!important}
@@ -4856,6 +4857,7 @@ function rsPanel(i){const p=mapP[i],un=lmOpen(i),P=PERKS[i],own=perk(i);
   else h+='<div class="rt-name">'+tt('Sırası gelince açılacak','Opens when its turn comes')+'</div>';
   h+='<div class="rt-rew'+(own?' own':'')+'"><span class="rt-rl">'+(own?tt('Kazanıldı','Earned'):tt('Bitince','Reward'))+'</span><span class="rt-c"><img src="assets/ui_coin.webp" alt="">+50</span><span class="rt-p"><img src="assets/ui_gift.webp" alt=""><b>'+tt(P.n[0],P.n[1])+'</b></span></div><p class="rt-pd">'+tt(P.d[0],P.d[1])+'</p></div>';
   return h;}
+function cityBd(){try{const v=document.querySelector('#tab-city .cv2'),im=v&&v.querySelector('.rsi');if(!v||!im)return;const d=document.createElement('div');d.className='cbd';d.innerHTML='<i></i>';d.firstChild.style.backgroundImage='url("'+im.getAttribute('src')+'")';v.prepend(d);}catch(e){}}
 function renderCity(){
   if(citySel==null||citySel>=LANDMARKS.length)citySel=curLandmark();
   const i=citySel,lm=LANDMARKS[i],ci=cityOfLm(i),C=CITIES[ci],un=lmOpen(i);
@@ -4864,7 +4866,7 @@ function renderCity(){
   for(let j=C.lm[0];j<C.lm[1];j++){const pj=mapP[j],uj=lmOpen(j);
     h+='<button class="rsth'+(j===i?' sel':'')+(uj?'':' lk')+(pj>=3?' full':'')+'" data-j="'+j+'" style="--pg:'+(uj?Math.min(3,pj)/3*360:0)+'deg">'+lmThumb(j,uj?pj:0)+(uj?'':'<img class="ctl" src="assets/ui_lock.webp" alt="">')+(pj>=3?'<img class="ctl" src="assets/ui_ok.webp" alt="">':'')+'</button>';}
   h+='</div><div id="rtw">'+rsPanel(i)+'</div><div class="cfact"><b>'+tt('Biliyor muydun?','Did you know?')+'</b><p>'+(un?lm.f:_t('Kilidi açınca bu yerin hikâyesini öğreneceksin.'))+'</p></div></div>';
-  $('tab-city').innerHTML=h;bindFab();
+  $('tab-city').innerHTML=h;bindFab();cityBd();
   {const cb=document.querySelector('.crib b');if(cb){const fit=()=>{let f=20;cb.style.fontSize=f+'px';while(cb.scrollWidth>cb.clientWidth+1&&f>11){f-=.5;cb.style.fontSize=f+'px';}};fit();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);}}
   $('cBack').onclick=()=>{sfx.tap();menuTab='world';renderMenu();};
   bindTask(i);
