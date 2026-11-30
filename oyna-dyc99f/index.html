@@ -4597,7 +4597,7 @@ function psClaimBonus(){const p=psLoad();if(psBonusAvail(p)<=0){sfx.no();toast(t
   showModal('<div class="psshow"><img class="big" src="assets/s_chest.webp" alt=""></div><h2>'+tt('Bonus sandık!','Bonus chest!')+'</h2><p>+100 🪙 · '+BOOST[k].ic+' '+BOOST[k].n+' ×1</p><button class="btn gold" id="psOk">'+tt('Süper!','Super!')+'</button>');$('psOk').onclick=()=>{hideModal();renderPass();};}
 function psBuyModal(){const th=psTheme();
   showModal('<div class="psbm"><div class="psbi"><img src="assets/'+(th.hat==='yy'?'cos_hat_yy':'cos_hat')+'.webp" alt=""><img src="'+fimgSrc(0,th.p30)+'" alt=""><img src="'+fimgSrc(3,th.p15)+'" alt=""></div><h2>👑 '+tt('Altın Bilet','Gold Pass')+'</h2><ul>'+
-   '<li>🧣 '+(th.hat==='yy'?tt('Yılbaşı beresi + atkı, tüm yolcularda','New Year hat + scarf on every passenger'):tt('Kışlık bere + atkı, tüm yolcularda','Winter hat + scarf on every passenger'))+'</li><li>⛴️ '+tt('2 vapur: ','2 ferries: ')+skinObj(th.p15).n+' + '+skinObj(th.p30).n+'</li><li>🏪 '+tt('Liman +%50 gelir, kasa 8 saatte dolar','Port +50% income, till fills in 8h')+'</li><li>📯 '+(th.fw?tt('Yılbaşı düdüğü, ✨ ışıltılı iz, ⚓ Kaptan rozeti','New Year horn, ✨ sparkle trail, ⚓ Captain badge'):tt('Kış düdüğü, ❄️ karlı iz, ⚓ Kaptan rozeti','Winter horn, ❄️ snow trail, ⚓ Captain badge'))+'</li><li>🎁 '+tt('30 basamakta ekstra altın, güçlendirici, sınırsız can','Extra coins, boosters and unlimited lives on 30 tiers')+'</li></ul>'+
+   '<li>🧣 '+(th.hat==='yy'?tt('Yılbaşı beresi + atkı, tüm yolcularda','New Year hat + scarf on every passenger'):tt('Kışlık bere + atkı, tüm yolcularda','Winter hat + scarf on every passenger'))+'</li><li>⛴️ '+tt('2 vapur: ','2 ferries: ')+skinObj(th.p15).n+' + '+skinObj(th.p30).n+'</li><li>🏪 '+tt('Liman +%50 gelir, kasa 24 saatte dolar','Port +50% income, till fills in 24h')+'</li><li>📯 '+(th.fw?tt('Yılbaşı düdüğü, ✨ ışıltılı iz, ⚓ Kaptan rozeti','New Year horn, ✨ sparkle trail, ⚓ Captain badge'):tt('Kış düdüğü, ❄️ karlı iz, ⚓ Kaptan rozeti','Winter horn, ❄️ snow trail, ⚓ Captain badge'))+'</li><li>🎁 '+tt('30 basamakta ekstra altın, güçlendirici, sınırsız can','Extra coins, boosters and unlimited lives on 30 tiers')+'</li></ul>'+
    '<p class="psnote">'+tt('Geçtiğin basamakların altın ödülleri hemen açılır!','Rewards for tiers you already passed unlock right away!')+'</p><button class="btn gold" id="psGo">'+tt('Satın al · ','Buy · ')+PS_PRICE()+'</button><button class="btn alt" id="psNo">'+tt('Belki sonra','Maybe later')+'</button><p class="snote">'+_t('Test sürümü: gerçek ödeme alınmaz, basınca altın direkt eklenir.')+'</p></div>');
   $('psNo').onclick=()=>{sfx.tap();hideModal();};
   $('psGo').onclick=()=>iap('pass',()=>{hideModal();psBuy();});}
@@ -4628,12 +4628,12 @@ function homePort(){const L=curLevel();let ci=cityOfLevel(L);if(gateBlocked(L))c
 function portsOpen(){const h=PORT_IDS.indexOf(homePort());return PORT_IDS.slice(0,h+1);}
 function setPort(id){CURPORT=id;HB=PORTS[id].shops;}
 function portStored(id){const P=PORTS[id],o=store.get(P.key,{});const keep=HB;HB=P.shops;let t=0;try{t=P.shops.reduce((a,d)=>a+hbStored(d,o),0);}catch(e){}HB=keep;return t;}
-const HB_CAP=4*3600e3,HB_MUL=[0,1,1.6,2.3],HB_W=1080,HB_H=1935;
+const HB_CAP=12*3600e3,HB_MUL=[0,1,1.6,2.3],HB_W=1080,HB_H=1935;
 function hbS(){return store.get(PORTS[CURPORT].key,{});}
 function hbSave(s){store.set(PORTS[CURPORT].key,s);}
 function hbDecoOn(s){return HB.some(d=>d.deco&&s[d.id]);}
 function hbRate(d,lv,s){return d.r*HB_MUL[lv]*(hbDecoOn(s)?1.25:1)*(psPrem()?1.5:1)*(perk(20)?1.2:1)*(perk(27)?1.2:1);}
-function hbCap(){return psPrem()?8*3600e3:HB_CAP;}
+function hbCap(){return psPrem()?24*3600e3:HB_CAP;}
 function hbStored(d,s){const o=s[d.id];if(!o||d.deco)return 0;return Math.floor(Math.min(hbCap(),Date.now()-o.t)/3600e3*hbRate(d,o.lv,s));}
 function hbFill(d,s){const o=s[d.id];return o&&!d.deco?Math.min(1,(Date.now()-o.t)/hbCap()):0;}
 function hbNext(s){return HB.find(d=>!s[d.id]);}
@@ -5870,7 +5870,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.65.0';
+const WEB_VER='1.66.0';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 /* v1.62 Güncelleme hazır olunca oyuncuya sor: oyun ortasında değil, ana ekrandayken ve başka pencere açık değilken. "Şimdi güncelle" anında yükler; "Sonra" derse eski davranış (uygulamadan çıkıp dönünce yüklenir). */
