@@ -5045,14 +5045,10 @@ function fbText(rate,msg){
 }
 function feedback(){
   let rate=0;
-  showModal(_t('<div class="em">💬</div><h2>Oyunu nasıl buldun?</h2><div class="rate" id="rate">')+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">☆</button>').join('')+_t('</div><textarea id="fbm" class="fbm" placeholder="Ne hoşuna gitti, ne zorladı, ne eksik? (Zorluk, görseller, sesler...)"></textarea>')+'<button class="btn gold" id="fbRate">'+RATE_LBL()+'</button><button class="btn alt" id="fbCopy">'+tt('📋 Kopyala','📋 Copy')+'</button><a class="btn wa" id="fbWa" href="#" target="_blank" rel="noopener">'+tt('WhatsApp\'tan gönder','Send via WhatsApp')+'</a><button class="btn alt" id="fbX">'+tt('Kapat','Close')+'</button><p class="note">'+tt('Mağazaya yazdığın yorum diğer kaptanlara da yol gösterir 💙 Kopyala ile metni (puan, yorum ve bölüm istatistiklerin) istediğin yere yapıştırabilirsin.','A review on the store helps other captains too 💙 Use Copy to paste the text (rating, comment and your level stats) anywhere you like.')+'</p>');
-  $('fbRate').onclick=()=>{sfx.tap();store.set('fbdone',true);rateStore('geribildirim');};
-  const upd=()=>{document.querySelectorAll('#rate button').forEach(b=>b.textContent=+b.dataset.n<=rate?'⭐':'☆');$('fbWa').href='https://wa.me/?text='+encodeURIComponent(fbText(rate,$('fbm').value));};
+  showModal(_t('<div class="em">💬</div><h2>Oyunu nasıl buldun?</h2><div class="rate" id="rate">')+[1,2,3,4,5].map(n=>'<button data-n="'+n+'">☆</button>').join('')+'</div><button class="btn gold" id="fbRate">'+RATE_LBL()+'</button><button class="btn alt" id="fbX">'+tt('Kapat','Close')+'</button><p class="note" style="margin-top:14px;line-height:1.45">'+tt('Mağazaya bıraktığın puan ve yorum diğer kaptanlara da yol gösterir 💙','Your rating and review on the store help other captains too 💙')+'</p>');
+  $('fbRate').onclick=()=>{sfx.tap();store.set('fbdone',true);track('fb_rate',{r:rate});rateStore('geribildirim');};
+  const upd=()=>{document.querySelectorAll('#rate button').forEach(b=>b.textContent=+b.dataset.n<=rate?'⭐':'☆');};
   document.querySelectorAll('#rate button').forEach(b=>b.onclick=()=>{rate=+b.dataset.n;sfx.tap();upd();});
-  $('fbm').oninput=upd;upd();
-  $('fbCopy').onclick=()=>{const t=fbText(rate,$('fbm').value);store.set('fbdone',true);
-    try{navigator.clipboard.writeText(t).then(()=>toast(_t('Kopyalandı! Şimdi mesaj olarak yapıştır 📋'),true)).catch(()=>{$('fbm').value=t;$('fbm').select();toast(_t('Metni seçip kopyala'));});}catch(e){$('fbm').value=t;$('fbm').select();}};
-  $('fbWa').addEventListener('click',()=>store.set('fbdone',true));
   $('fbX').onclick=hideModal;
 }
 const LANGS=[['tr','Türkçe'],['en','English'],['de','Deutsch'],['fr','Français'],['es','Español'],['pt','Português (Brasil)'],['it','Italiano'],['ru','Русский'],['ja','日本語'],['ko','한국어'],['id','Bahasa Indonesia'],['hi','हिन्दी']];
@@ -5785,7 +5781,7 @@ function backBtn(){try{
 /* v1.46 Canlı güncelleme (Apple/Google onayı beklemeden): oyunun kodu ve görselleri tealbirdgames.com/ota/ferrytales'den
    güncellenir. Uygulama açılınca manifest kontrol edilir, sadece değişen dosyalar indirilir, oyuncu uygulamadan çıkıp dönünce yeni sürüm açılır.
    Yeni yerel eklenti gerektiren değişiklikler için manifestte native_min_ios / native_min_android (derleme numarası) yükseltilir. */
-const WEB_VER='1.61.1';
+const WEB_VER='1.61.2';
 const OTA_BASE='https://tealbirdgames.com/ota/ferrytales/';
 function verGT(a,b){const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)>(y[i]||0))return true;if((x[i]||0)<(y[i]||0))return false;}return false;}
 async function otaCheck(){const U=plug('CapacitorUpdater');if(!U)return;
