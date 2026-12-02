@@ -5426,7 +5426,7 @@ function startSynth(){
 }
 /* şehir müzikleri: her şehrin kendi parçası, geçişte yumuşak çapraz geçiş */
 /* v1.53: yeni müzikler (ElevenLabs, canlı çalınmış his) + dünya haritası, dükkân ve Boğaz Yarışı müzikleri. MEND: döngü sonu, MLS: döngü başı (giriş bir kez çalar) */
-const MUSV=.42,MTRK=['m_ist','m_ven','m_ams','m_par'],MEND={m_ist:87.0,m_ven:87.0,m_ams:86.4805,m_par:87.0,m_map:87.0,m_shop:72.0,m_race:72.0},MLS={m_ist:4.0,m_ams:4.0},MUSPOS={};let musReq=0,rcMusic=false;
+const MUSV=.42,MTRK=['m_ist','m_ven','m_ams','m_par','m_hk','m_syd'],MEND={m_ist:87.0,m_ven:87.0,m_ams:86.4805,m_par:87.0,m_hk:87.0,m_syd:87.0,m_map:87.0,m_shop:72.0,m_race:72.0},MLS={m_ist:4.0,m_ams:4.0},MUSPOS={};let musReq=0,rcMusic=false;
 function musWant(){try{if(rcMusic&&$('modal').classList.contains('show'))return 'm_race';const m=$('menu');if(m&&m.classList.contains('show')){if(menuTab==='shop')return 'm_shop';if(menuTab==='world')return 'm_map';if(menuTab==='city'&&typeof citySel==='number')return MTRK[Math.min(MTRK.length-1,Math.floor(citySel/8))];return MTRK[cityOfLevel(curLevel())]||MTRK[0];}if(G&&G.L){try{const o=rcLoad();if(o&&!o.over&&o.me<RC_N&&rcWin().on)return 'm_race';}catch(e){}return MTRK[cityOfLevel(G.L)]||MTRK[0];}}catch(e){}return MTRK[0];}
 function fadeOutMus(){
   if(!MUS)return;const m=MUS;MUS=null;const a=AC;
