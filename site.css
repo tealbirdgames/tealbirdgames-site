@@ -247,3 +247,36 @@ body.ksp{background:#f3f5fa}
 .vy-video video{display:block;width:100%;max-width:340px;height:auto;aspect-ratio:9/16;margin:8px auto 0;border-radius:30px;background:#0e1a30;box-shadow:0 0 0 5px #fff,0 0 0 7px #e3c995,0 20px 40px rgba(22,40,74,.25)}
 .vy-hint{margin:14px 0 0;font-size:14px;color:var(--soft)}
 html,body{overflow-x:clip}
+
+/* ===== Tidy Nest (Bal Yuva teması) ===== */
+body.tnp{background:#fff5de;color:#4b3026}
+.tnp h2{color:#4b3026}
+.tnp .lead,.tnp .card p,.tnp .feat p{color:#6a5144}
+.tnhero{position:relative;overflow:hidden;background:radial-gradient(560px 420px at 78% 42%,rgba(255,255,255,.75),transparent 70%),linear-gradient(180deg,#ffe9b8 0%,#f6d58c 100%)}
+.tnhero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:#879e68}
+.tnhero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center;padding-top:36px;padding-bottom:64px}
+.tnhero .crumb{color:#4b3026}
+.tnlogo{display:block;width:min(330px,76vw);height:auto;margin:4px 0 14px}
+.tnhero h1{margin:0;font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.08;color:#4b3026}
+.tnhero .tag{margin:14px 0 24px;font-size:clamp(18px,2.2vw,22px);max-width:34ch;color:#5d4336}
+.tnbtns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tnb{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:16px;padding:11px 20px 9px;border-radius:14px;border:3px dashed #9c6b52;color:#4b3026;background:rgba(255,255,255,.55);cursor:default}
+.tnphone{display:block;justify-self:center;width:min(290px,74vw);height:auto;border-radius:30px;border:8px solid #4b3026;box-shadow:0 0 0 4px #fff,0 22px 44px rgba(75,48,38,.35);transform:rotate(3deg)}
+.tnsteps{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:t}
+.tnsteps li{counter-increment:t;position:relative;background:#fff;border-radius:20px;padding:70px 20px 20px;color:#6a5144;font-size:16px;box-shadow:0 0 0 2px #f0dfbd,0 6px 0 #e3c995}
+.tnsteps li::before{content:counter(t);position:absolute;left:20px;top:18px;width:42px;height:42px;border-radius:50%;background:#879e68;color:#fff;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+.tnsteps b{display:block;font-size:20px;color:#4b3026}
+.tnnest{display:grid;grid-template-columns:260px 1fr;gap:34px;align-items:center}
+.tnnest img{width:100%;max-width:260px;height:auto;justify-self:center}
+.tnshots{display:flex;flex-wrap:wrap;justify-content:center;gap:22px}
+.tnshots img{width:min(280px,100%);height:auto;border-radius:24px;box-shadow:0 0 0 3px #fff,0 10px 24px rgba(75,48,38,.22)}
+.tnshots img.genis{width:min(582px,100%);border-radius:18px}
+.tnnot{margin:16px 0 0;text-align:center;font-size:14px;color:#7c6254}
+@media (max-width:760px){.tnhero .wrap{grid-template-columns:1fr;text-align:center}.tnlogo,.tnhero .tag{margin-left:auto;margin-right:auto}.tnbtns{justify-content:center}.tnphone{transform:none}.tnsteps,.tnnest{grid-template-columns:1fr}.tnnest{text-align:center}.tnnest img{max-width:200px}}
+
+/* Tidy Nest oyun kartları (oyunlar + ana sayfa) */
+.game.tn .art{background:linear-gradient(180deg,#ffe9b8,#e9b44c)}
+.game.tn .head img.logo{height:84px;width:auto}
+.pill.yakinda{background:#fdeeca;color:#8a5a00}
+.mini.tn{background:linear-gradient(90deg,#fff0cc,#fff 60%)}
+.mini.tn img{background:#ffe9b8;object-fit:contain}
