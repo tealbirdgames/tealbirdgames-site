@@ -521,14 +521,14 @@ async function nativeReward(done){const A=plug('AdMob'),hs=[];let got=false,fin=
     hs.push(await A.addListener('onRewardedVideoAdDismissed',()=>{end();if(got){track('ad_reward',{});done&&done()}else toast(T('Ödül için reklamı sonuna kadar izlemelisin.'))}));
     hs.push(await A.addListener('onRewardedVideoAdFailedToShow',()=>{end();toast(T('Reklam şu an açılamadı, biraz sonra tekrar dene.'))}));
     adOpen=true;adHush(true);await A.showRewardVideoAd()}catch(e){end();toast(T('Reklam şu an açılamadı, biraz sonra tekrar dene.'))}}
-function iapStore(){return window.CdvPurchase}
+function iapStore(){const c=window.CdvPurchase;return c&&c.store&&typeof c.store.register==='function'?c:null}
 function iapPF(S){return IOS()?S.Platform.APPLE_APPSTORE:S.Platform.GOOGLE_PLAY}
-function iapBoot(){if(!NATIVE())return;let n=0;const go=()=>{if(_iapInited)return;if(iapStore()){iapInit();return}if(++n<120)setTimeout(go,500)};document.addEventListener('deviceready',go,{once:true});go()}
-function iapInit(){const S=iapStore();if(!S||_iapInited)return;_iapInited=true;const st=S.store;
+function iapBoot(){if(!NATIVE())return;let n=0;const go=()=>{if(_iapInited)return;if(iapStore()){iapInit();if(_iapInited)return}if(++n<120)setTimeout(go,500)};document.addEventListener('deviceready',go,{once:true});go()}
+function iapInit(){const S=iapStore();if(!S||_iapInited)return;_iapInited=true;try{const st=S.store;
   st.register([{id:SKU_NOADS,type:S.ProductType.NON_CONSUMABLE,platform:iapPF(S)}]);
   st.when().approved(t=>t.verify()).verified(r=>r.finish()).finished(t=>{const ids=(t.products||[]).map(x=>x.id);if(ids.includes(SKU_NOADS)){const P=_iapPend;_iapPend=null;track('purchase',{item:'noads'});if(P)P();else{ST.noAds=true;saveST();bannerUpd()}}})
     .productUpdated(pr=>{if(pr.id===SKU_NOADS&&pr.owned&&!ST.noAds){ST.noAds=true;saveST();bannerUpd();if(homeOn)homeFill()}});
-  st.ready(()=>{_iapReady=true});st.error(()=>{});st.initialize([iapPF(S)]).catch(()=>{})}
+  st.ready(()=>{_iapReady=true});st.error(()=>{});st.initialize([iapPF(S)]).catch(()=>{})}catch(e){_iapInited=false;if(window.__jfE)__jfE(e,'iapInit')}}
 function iapPrice(fb){try{const S=iapStore(),p=S&&S.store.get(SKU_NOADS,iapPF(S));return p&&p.pricing&&p.pricing.price||fb}catch(e){return fb}}
 function iapBuy(ok,fail){const S=iapStore();if(!S||!_iapInited){fail&&fail();return}const p=S.store.get(SKU_NOADS,iapPF(S)),o=p&&p.getOffer();if(!o){fail&&fail();return}
   _iapPend=ok;track('iap_start',{});o.order().then(r=>{if(r&&r.isError){_iapPend=null;fail&&fail(r.code===S.ErrorCode.PAYMENT_CANCELLED)}}).catch(()=>{_iapPend=null;fail&&fail()})}
@@ -2166,7 +2166,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.1';
+try{window.JF_VER='1.0.2';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
