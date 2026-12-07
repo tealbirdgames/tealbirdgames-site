@@ -217,6 +217,19 @@ async function isle({ request, env, params }) {
   }
 
   try {
+    // Jetfold: startup / script errors from the app (no personal data: app version, OS version, level, message)
+    if (parts[0] === 'jf-err' && parts.length === 1 && request.method === 'POST') {
+      const ct = Number(request.headers.get('content-length') || 0); if (ct > 8000) return bad('büyük', 413);
+      const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
+      if (!b || typeof b !== 'object') return bad('geçersiz');
+      const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+      await db.prepare('CREATE TABLE IF NOT EXISTS jf_err (t INTEGER, v TEXT, os TEXT, plat TEXT, lv INTEGER, kind TEXT, msg TEXT, src TEXT, line INTEGER, col INTEGER, stack TEXT, ulke TEXT)').run();
+      const c = await db.prepare('SELECT COUNT(*) AS n FROM jf_err WHERE t > ?').bind(Date.now() - 86400000).first();
+      if (c && c.n >= 3000) return j({ ok: true });
+      await db.prepare('INSERT INTO jf_err (t, v, os, plat, lv, kind, msg, src, line, col, stack, ulke) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(Date.now(), s(b.v, 16), s(b.os, 40), s(b.plat, 10), int(b.lv, 0, 9999999) || 0, s(b.kind, 16), s(b.msg, 300), s(b.src, 120), int(b.line, 0, 99999999) || 0, int(b.col, 0, 99999999) || 0, s(b.stack, 1200), (request.cf && request.cf.country) || null).run();
+      return j({ ok: true });
+    }
     if (parts[0] === 'lb') return await lbRoute(db, request, parts);
     if ((parts[0] === 'oynama' || parts[0] === 'oynama-sil') && parts.length === 1 && request.method === 'POST') {
       const ct = Number(request.headers.get('content-length') || 0); if (ct > 16000) return bad('büyük', 413);
