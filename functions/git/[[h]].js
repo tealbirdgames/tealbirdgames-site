@@ -9,6 +9,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const say = (h) => { if (!sayilir || !env.DB) return; const p = tiklamaSay(env.DB, h, kaynak, Date.now()).catch(() => {}); try { waitUntil(p); } catch (e) { /* yerel deneme */ } };
   const H = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' };
   if (hedef === 'ios') { say('ios'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.appStore + encodeURIComponent(kaynak) } }); }
+  if (hedef === 'jetfold') { say('jf_ios'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.jetfold + encodeURIComponent(kaynak) } }); }
   if (hedef === 'android') { say('android'); return new Response(null, { status: 302, headers: { ...H, location: new URL(TIKLAMA.android, url).toString() } }); }
   if (hedef === 'gor') { say('gor'); return new Response(null, { status: 204, headers: { ...H, 'access-control-allow-origin': '*' } }); }
   return new Response('Bulunamadı', { status: 404, headers: H });

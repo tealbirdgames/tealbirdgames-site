@@ -4,6 +4,7 @@
 // Çerez, IP, kimlik TUTULMAZ. Bot ve bağlantı önizlemeleri sayılmaz. Sayım düşse bile yönlendirme çalışır.
 export const TIKLAMA = {
   appStore: "https://apps.apple.com/app/apple-store/id6837946675?pt=129844206&mt=8&ct=",
+  jetfold: "https://apps.apple.com/app/apple-store/id6842094546?pt=129844206&mt=8&ct=",   // Jetfold (7 Ara 2026 yayında)
   android: "/vapura-yetis/",      // Play herkese açık değil; açılınca Play sayfası yazılacak
   kaynaklar: ["website", "anasite", "oyunlar", "meta", "meta-reels", "facebook", "instagram", "profil", "tiktok", "youtube", "qr", "davet", "oyna"],
   gun: 14,

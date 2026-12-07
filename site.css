@@ -280,3 +280,7 @@ body.tnp{background:#fff5de;color:#4b3026}
 .pill.yakinda{background:#fdeeca;color:#8a5a00}
 .mini.tn{background:linear-gradient(90deg,#fff0cc,#fff 60%)}
 .mini.tn img{background:#ffe9b8;object-fit:contain}
+
+/* Jetfold (7 Ara 2026) */
+.game.jf .art{background:linear-gradient(180deg,#f3e6cc,#c9955b)}
+.mini.jf{background:linear-gradient(90deg,#fbf1dc,#fff 60%)}
