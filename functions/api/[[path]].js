@@ -23,6 +23,9 @@ const H = {
 };
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
 const bad = (m, s = 400) => j({ error: m }, s);
+// the app (capacitor://localhost) reads these answers, so they carry an open CORS header
+const jc = (o, st) => { const r = j(o, st); r.headers.set('Access-Control-Allow-Origin', '*'); return r; };
+const jcb = (m, st = 400) => jc({ error: m }, st);
 const JF_EU = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']);
 
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -234,18 +237,18 @@ async function isle({ request, env, params }) {
     // Jetfold: anonymous gameplay counters (7 Dec 2026). No name/e-mail/ad ID: a random install id, app version, OS,
     // country (from Cloudflare), and level events. EEA/UK/CH players are only stored if they turned it on in Settings.
     if (parts[0] === 'jf-ev' && parts.length === 1 && request.method === 'POST') {
-      const ct = Number(request.headers.get('content-length') || 0); if (ct > 24000) return bad('büyük', 413);
+      const ct = Number(request.headers.get('content-length') || 0); if (ct > 24000) return jcb('büyük', 413);
       const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
-      if (!b || typeof b !== 'object' || !okPid(b.u) || !Array.isArray(b.e)) return bad('geçersiz');
+      if (!b || typeof b !== 'object' || !okPid(b.u) || !Array.isArray(b.e)) return jcb('geçersiz');
       const cc = (request.cf && request.cf.country) || null;
       const eu = !!cc && JF_EU.has(cc);
-      if (eu && b.ok !== 1) return j({ ok: true, eu: true, kaydedilmedi: true });
+      if (eu && b.ok !== 1) return jc({ ok: true, eu: true, kaydedilmedi: true });
       const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null);
       await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
       await db.prepare('CREATE INDEX IF NOT EXISTS jf_ev_g ON jf_ev (g, ev)').run();
       const now = Date.now();
       const c = await db.prepare('SELECT COUNT(*) AS n FROM jf_ev WHERE g = ?').bind(new Date(now + 3 * 3600000).toISOString().slice(0, 10)).first();
-      if (c && c.n >= 60000) return j({ ok: true, eu });
+      if (c && c.n >= 60000) return jc({ ok: true, eu });
       const st = db.prepare('INSERT INTO jf_ev (t, g, u, v, os, pf, cc, ev, lv, a, b, c, s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
       const rows = [];
       for (const e of b.e.slice(0, 60)) {
@@ -258,14 +261,14 @@ async function isle({ request, env, params }) {
       }
       if (Math.random() < 0.01) rows.push(db.prepare('DELETE FROM jf_ev WHERE t < ?').bind(now - 180 * 86400000));  // 180 gün saklama
       if (rows.length) await db.batch(rows);
-      return j({ ok: true, eu, n: rows.length });
+      return jc({ ok: true, eu, n: rows.length });
     }
     if (parts[0] === 'jf-ev-sil' && parts.length === 1 && request.method === 'POST') {
       const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
-      if (!b || !okPid(b.u)) return bad('geçersiz');
+      if (!b || !okPid(b.u)) return jcb('geçersiz');
       await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
       await db.prepare('DELETE FROM jf_ev WHERE u = ?').bind(b.u).run();
-      return j({ ok: true });
+      return jc({ ok: true });
     }
     if (parts[0] === 'lb') return await lbRoute(db, request, parts);
     if ((parts[0] === 'oynama' || parts[0] === 'oynama-sil') && parts.length === 1 && request.method === 'POST') {
