@@ -23,6 +23,7 @@ const H = {
 };
 const j = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: H });
 const bad = (m, s = 400) => j({ error: m }, s);
+const JF_EU = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']);
 
 const ABC = 'abcdefghjkmnpqrstuvwxyz23456789';
 function newId(n = 8) {
@@ -228,6 +229,42 @@ async function isle({ request, env, params }) {
       if (c && c.n >= 3000) return j({ ok: true });
       await db.prepare('INSERT INTO jf_err (t, v, os, plat, lv, kind, msg, src, line, col, stack, ulke) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(Date.now(), s(b.v, 16), s(b.os, 40), s(b.plat, 10), int(b.lv, 0, 9999999) || 0, s(b.kind, 16), s(b.msg, 300), s(b.src, 120), int(b.line, 0, 99999999) || 0, int(b.col, 0, 99999999) || 0, s(b.stack, 1200), (request.cf && request.cf.country) || null).run();
+      return j({ ok: true });
+    }
+    // Jetfold: anonymous gameplay counters (7 Dec 2026). No name/e-mail/ad ID: a random install id, app version, OS,
+    // country (from Cloudflare), and level events. EEA/UK/CH players are only stored if they turned it on in Settings.
+    if (parts[0] === 'jf-ev' && parts.length === 1 && request.method === 'POST') {
+      const ct = Number(request.headers.get('content-length') || 0); if (ct > 24000) return bad('büyük', 413);
+      const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
+      if (!b || typeof b !== 'object' || !okPid(b.u) || !Array.isArray(b.e)) return bad('geçersiz');
+      const cc = (request.cf && request.cf.country) || null;
+      const eu = !!cc && JF_EU.has(cc);
+      if (eu && b.ok !== 1) return j({ ok: true, eu: true, kaydedilmedi: true });
+      const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null);
+      await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
+      await db.prepare('CREATE INDEX IF NOT EXISTS jf_ev_g ON jf_ev (g, ev)').run();
+      const now = Date.now();
+      const c = await db.prepare('SELECT COUNT(*) AS n FROM jf_ev WHERE g = ?').bind(new Date(now + 3 * 3600000).toISOString().slice(0, 10)).first();
+      if (c && c.n >= 60000) return j({ ok: true, eu });
+      const st = db.prepare('INSERT INTO jf_ev (t, g, u, v, os, pf, cc, ev, lv, a, b, c, s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+      const rows = [];
+      for (const e of b.e.slice(0, 60)) {
+        if (!Array.isArray(e)) continue;
+        const ev = s(e[1], 20); if (!ev || !/^[a-z_]+$/.test(ev)) continue;
+        let t = int(e[0], 0, 9e15) || now; if (t > now + 600000 || t < now - 14 * 86400000) t = now;
+        const g = new Date(t + 3 * 3600000).toISOString().slice(0, 10);  // İstanbul günü
+        const n = (v) => (v == null ? null : int(v, -1e9, 1e9));
+        rows.push(st.bind(t, g, b.u, s(b.v, 12), s(b.os, 30), s(b.pf, 8), cc, ev, e[2] == null ? null : int(e[2], 0, 9999999), n(e[3]), n(e[4]), n(e[5]), s(e[6], 40)));
+      }
+      if (Math.random() < 0.01) rows.push(db.prepare('DELETE FROM jf_ev WHERE t < ?').bind(now - 180 * 86400000));  // 180 gün saklama
+      if (rows.length) await db.batch(rows);
+      return j({ ok: true, eu, n: rows.length });
+    }
+    if (parts[0] === 'jf-ev-sil' && parts.length === 1 && request.method === 'POST') {
+      const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
+      if (!b || !okPid(b.u)) return bad('geçersiz');
+      await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
+      await db.prepare('DELETE FROM jf_ev WHERE u = ?').bind(b.u).run();
       return j({ ok: true });
     }
     if (parts[0] === 'lb') return await lbRoute(db, request, parts);
