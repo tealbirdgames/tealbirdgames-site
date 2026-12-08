@@ -457,6 +457,16 @@ body.early #homeBtn{display:none}
 #home .cvCnt{display:inline-flex;align-items:center;gap:5px;margin-top:6px;background:#FFF3C4;border-radius:12px;padding:2px 10px 2px 5px;font:15px "Patrick Hand",cursive;color:#5C5242;pointer-events:none}
 #home .cvCnt svg{width:17px;height:17px}#home .cvCnt b{font:700 14px Fredoka,sans-serif;color:#2B3A55}
 #home .cvCnt:empty{display:none}
+/* 8 Dec 2026 (Xiaomi report: home screen jumbled): phones with a larger system font size scale the game's text. The text is now
+   held at its designed size where the WebView allows it (native.js fsGuard), and the home screen keeps its shape even when text
+   is bigger: one line each, long names cut with "…", the world bar never wraps. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#home .tagl,#home .who,#home .cvCnt,#home .lv span,#home .lv .lvmap{white-space:nowrap}
+#home .tagl,#home .who{overflow:hidden;text-overflow:ellipsis}
+#home .cvCnt{max-width:100%;overflow:hidden}
+#home .lv{max-width:92vw}
+#home .lv span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#home .lv .lvmap{flex:none}
 
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk{animation:none}}
 </style>
@@ -522,6 +532,12 @@ function evToggle(on){const c=evCfg();if(on){c.off=0;c.ok=1}else{c.off=1;c.ok=0;
   evSetCfg(c);if(on)ev('stat_on',typeof mainLv==='function'?mainLv():0)}
 function nvHaptic(kind){const H=NATIVE()&&plug('Haptics');if(!H)return false;
   try{if(kind==='crash')H.notification({type:'ERROR'});else if(kind==='unlock')H.notification({type:'SUCCESS'});else H.impact({style:kind==='tick'?'LIGHT':'MEDIUM'})}catch(e){}return true}
+function fsGuard(){try{const de=document.documentElement,host=document.querySelector('#home .tagl');if(!host)return;
+  // a 20 px probe in the home tagline: the size the browser really uses for it tells how much text is being enlarged
+  const pr=document.createElement('span');pr.style.cssText='font-size:20px';pr.textContent='M';host.appendChild(pr);void pr.offsetWidth;
+  const f=parseFloat(getComputedStyle(pr).fontSize)/20;pr.remove();window.__fs=f;
+  if(f>1.06&&f<3){const pc=Math.round(100/f)+'%';de.style.webkitTextSizeAdjust=pc;de.style.textSizeAdjust=pc}
+  if(f>1.06||f<.94)try{ev('fscale',null,Math.round(f*100))}catch(e){}}catch(e){}}
 async function adLoad(t){const A=plug('AdMob'),S=AD[t];if(!A||!_adOn)return false;if(adFresh(t))return true;if(S.busy)return S.busy;
   S.busy=(async()=>{try{if(t==='reward')await A.prepareRewardVideoAd({adId:AD_UNITS.reward,isTesting:AD_TEST});else await A.prepareInterstitial({adId:AD_UNITS.inter,isTesting:AD_TEST});
     S.ok=1;S.at=Date.now();return true}catch(e){setTimeout(()=>adLoad(t),60e3);return false}})();try{return await S.busy}finally{S.busy=0}}
@@ -2339,7 +2355,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.6';
+try{window.JF_VER='1.0.7';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -2354,6 +2370,8 @@ const EV_URL='https://tealbirdgames.com/api/jf-ev';;
 let EVQ=[],evT=0;;
 const evN=v=>v==null||!isFinite(v)?null:Math.round(v);;
 try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(typeof evPageLeft==='function')evPageLeft();evFlush(true)}});
+}catch(e){__jfE(e)}
+try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(fsGuard,300));
 }catch(e){__jfE(e)}
 let AD_TEST=false;;
 let AD_MODE;try{AD_MODE=((async()=>{if(AD_TEST||!NATIVE()||IOS())return;try{const A=plug('App'),b=A?+(await A.getInfo()).build||0:0;if(b&&b<6)AD_TEST=true}catch(e){}})())}catch(e){__jfE(e,"AD_MODE")}
