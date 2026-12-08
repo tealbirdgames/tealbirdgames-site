@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121b2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jetfold Pano">
+<meta name="format-detection" content="telephone=no">
+<title>Jetfold · Canlı Pano</title>
+<link rel="icon" type="image/png" href="/img/jf_favicon.png">
+<link rel="apple-touch-icon" href="/img/jf_apple-touch-icon.png">
+<link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
+<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261208a">
+<script src="/pano/jetfold/jetfold.js?v=20261208a" defer></script>
+</head>
+<body>
+<header class="ust">
+  <div class="ust-ic">
+    <div class="marka">
+      <img src="/img/jf_icon.png" alt="" width="34" height="34">
+      <div><h1>Jetfold</h1><span class="marka-alt">Canlı pano</span></div>
+    </div>
+    <div class="oyun" role="group" aria-label="Oyun seç">
+      <a class="oyun-a" href="/pano/">Vapura Yetiş</a>
+      <button type="button" aria-pressed="true">Jetfold</button>
+    </div>
+    <div class="durum" id="durum" hidden><span class="durum-yazi"><span class="dot" id="nokta"></span><span id="durumYazi"></span></span><button type="button" class="dugme kucuk" id="yenile">Yenile</button></div>
+  </div>
+</header>
+
+<noscript><p class="tek card">Panoyu görmek için JavaScript açık olmalı.</p></noscript>
+<div class="uyari" id="uyari" role="alert" hidden><span id="uyariYazi"></span><button type="button" class="dugme kucuk" id="tekrar">Tekrar dene</button></div>
+
+<section class="card tek" id="giris" hidden>
+  <h2>Panoyu aç</h2>
+  <p class="note">Vapura panosuyla aynı anahtar. Anahtar yalnız bu cihazda kalır.</p>
+  <form id="girisForm" autocomplete="on">
+    <input type="password" id="anahtar" placeholder="Pano anahtarı" aria-label="Pano anahtarı" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+    <label class="sec-kutu"><input type="checkbox" id="hatirla" checked> Bu cihazda hatırla</label>
+    <button type="submit" class="dugme ana" id="baglan">Bağlan</button>
+  </form>
+  <p class="giris-mesaj" id="girisMesaj" role="alert"></p>
+</section>
+
+<main id="pano" hidden>
+  <div class="arac">
+    <div>
+      <h2 class="sayfa-baslik">Bugün</h2>
+      <p class="note" id="okNot"></p>
+    </div>
+    <div class="secim" role="group" aria-label="Aralık" id="aralik">
+      <button type="button" data-g="7" aria-pressed="false">7 gün</button>
+      <button type="button" data-g="14" aria-pressed="true">14 gün</button>
+      <button type="button" data-g="30" aria-pressed="false">30 gün</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="card">
+    <div class="kart-ust"><div><h3>Günlük oyuncular</h3><p class="note">Mavi: o gün oynayan. Yeşil: o gün ilk kez gelen.</p></div>
+      <div class="lejant"><span><i class="l-eski"></i>Oynayan</span><span><i class="l-yeni"></i>Yeni</span></div></div>
+    <div id="grafik"></div>
+    <div class="scroll gl-tablo" id="gunTablo"></div>
+  </section>
+
+  <div class="izgara iki-bir">
+    <section class="card">
+      <h3>Bölümler</h3>
+      <p class="note">Seçili aralıkta. Kazanma oranı = kazanılan ÷ (kazanılan + kaybedilen). Yarım = bölüm ortasında oyundan çıkan.</p>
+      <div class="scroll uzun" id="bolumTablo"></div>
+    </section>
+    <div class="sayfa">
+      <section class="card"><h3>En zor bölümler</h3><p class="note">En az 5 kez bitirilmiş, kazanma oranı en düşük.</p><div id="zorlar"></div></section>
+      <section class="card"><h3>En çok yarım bırakılan</h3><p class="note">Oyuncunun bölüm ortasında oyunu kapattığı yerler.</p><div id="birakilan"></div></section>
+      <section class="card"><h3>Oyuncular nereye kadar geldi</h3><p class="note">Her oyuncunun bu aralıkta geçtiği en yüksek bölüm, 10'luk gruplar.</p><div id="vardi"></div></section>
+    </div>
+  </div>
+
+  <section class="card">
+    <h3>Reklam ve satın alma</h3>
+    <p class="note">Seçili aralık. Gelir buradan görünmez; AdMob ve App Store Connect'te.</p>
+    <div class="kpis dort ic" id="rkKpis"></div>
+    <div id="odulTur" class="alt-not"></div>
+  </section>
+
+  <div class="izgara">
+    <section class="card"><h3>Stickerlar</h3><p class="note">Seçili aralıkta kazanılan stickerlar.</p><div class="scroll" id="sticker"></div></section>
+    <section class="card"><h3>Sürümler</h3><p class="note">Son 2 günde oynayanların en son sürümü. Güncel = sunucudaki güncelleme.</p><div id="surum"></div></section>
+  </div>
+
+  <div class="izgara">
+    <section class="card"><h3>Ülkeler</h3><p class="note">Seçili aralıkta oynayan. Ülke, bağlantıdan (Cloudflare) gelir.</p><div id="ulke"></div></section>
+    <section class="card"><h3>Cihazlar</h3><p class="note">İşletim sistemi sürümü.</p><div id="isletim"></div></section>
+  </div>
+
+  <div class="izgara">
+    <section class="card"><h3>Hata raporları</h3><p class="note">Oyunun açılırken ya da oynarken gönderdiği hatalar.</p><div id="hata"></div></section>
+    <section class="card"><h3>Siteden App Store'a</h3><p class="note">tealbirdgames.com'daki Jetfold düğmesine basanlar.</p><div id="tiklama"></div></section>
+  </div>
+
+  <section class="card"><h3>Veritabanı kullanımı</h3><p class="note">Cloudflare D1 ücretsiz sınırı, iki oyunun toplamı (yaklaşık). Her gün 03:00'te sıfırlanır.</p><div class="kpis dort ic" id="kullanim"></div></section>
+
+  <p class="note alt-not">Bu sayılar oyunun anonim istatistiklerinden gelir: rastgele bir kurulum numarası, sürüm, cihaz ve bölüm olayları. Ad, e-posta, reklam kimliği yok. Avrupa (AB, İngiltere, İsviçre) oyuncuları yalnız Ayarlar'dan açarlarsa sayılır. Yeni oyuncu ve dönüş sayıları 8 Aralık 2026'dan itibaren tutuluyor.</p>
+  <div class="alt"><button type="button" class="baglanti" id="cik">Bu cihazdan çık</button></div>
+</main>
+</body>
+</html>

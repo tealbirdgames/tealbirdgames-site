@@ -12,7 +12,8 @@ import { panoIsle, PANO_YOLLARI } from '../_pano/pano.mjs';
 import { semaKur } from '../_pano/sema.mjs';
 import { oynamaYaz, oynamaSil } from '../_pano/oynama.mjs';
 import { adGecmisYaz } from '../_pano/adgecmis.mjs';
-import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';      // PANO D1 (28.11): günlük okuma / yazma sayacı
+import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';
+import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
 const H = {
   'content-type': 'application/json; charset=utf-8',
@@ -188,6 +189,14 @@ async function lbRoute(db, request, parts) {
   return j(await lbBoard(db, b.pid));
 }
 
+// Jetfold: canlı OTA sürümü (pano "güncellemeyi alan" oranı için). 5 dakika bellekte.
+let jfBellek = { t: 0, v: null };
+async function jfGuncel(env, url) {
+  const simdi = Date.now(); if (simdi - jfBellek.t < 300000) return jfBellek.v;
+  let v = null;
+  try { const r = await (env.ASSETS ? env.ASSETS.fetch(new URL('/ota/jetfold/manifest.json', url)) : fetch(new URL('/ota/jetfold/manifest.json', url))); if (r.ok) { const m = await r.json(); if (m && typeof m.version === 'string') v = m.version; } } catch (e) { v = jfBellek.v; }
+  jfBellek = { t: simdi, v }; return v;
+}
 // SÜRÜM 1: canlı OTA sürümü (oyuncunun sürümü buna eşitse "güncel"). Statik dosya; D1 değil, 5 dakika bellekte.
 let guncelBellek = { t: 0, v: null };
 async function guncelSurum(env, url) {
@@ -209,6 +218,15 @@ async function isle({ request, env, params }) {
   if (!db) return bad('db yok', 500);
   const parts = Array.isArray(params.path) ? params.path : [params.path].filter(Boolean);
   const yol = '/api/' + parts.join('/');
+  if (yol === JF_PANO_YOLU) {      // Jetfold panosu: yalnız okur, aynı kökenden (CORS yok)
+    const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
+    const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });
+    try {
+      await semaKur(db);
+      const o = await jetfoldPano({ yontem: request.method, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, { panoAnahtar: env.PANO_ANAHTAR || '', yoneticiAnahtar: '', guncel: await jfGuncel(env, request.url) }, Date.now());
+      return new Response(JSON.stringify(o.govde), { status: o.durum, headers: PH });
+    } catch (e) { return new Response(JSON.stringify({ ok: false, hata: 'sunucu', mesaj: 'Sunucu hatası.' }), { status: 500, headers: PH }); }
+  }
   if (PANO_YOLLARI.includes(yol)) {      // pano: yalnız okur, aynı kökenden çağrılır (CORS yok)
     const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
     const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });
@@ -259,6 +277,10 @@ async function isle({ request, env, params }) {
         const n = (v) => (v == null ? null : int(v, -1e9, 1e9));
         rows.push(st.bind(t, g, b.u, s(b.v, 12), s(b.os, 30), s(b.pf, 8), cc, ev, e[2] == null ? null : int(e[2], 0, 9999999), n(e[3]), n(e[4]), n(e[5]), s(e[6], 40)));
       }
+      if (rows.length) {      // jf_oy: oyuncunun ilk günü (pano: yeni oyuncu ve 1. gün dönüşü). Bir oyuncu bir satır; varsa dokunulmaz.
+        await db.prepare('CREATE TABLE IF NOT EXISTS jf_oy (u TEXT PRIMARY KEY, ilk TEXT NOT NULL) WITHOUT ROWID').run();
+        rows.push(db.prepare('INSERT OR IGNORE INTO jf_oy (u, ilk) VALUES (?, ?)').bind(b.u, new Date(now + 3 * 3600000).toISOString().slice(0, 10)));
+      }
       if (Math.random() < 0.01) rows.push(db.prepare('DELETE FROM jf_ev WHERE t < ?').bind(now - 180 * 86400000));  // 180 gün saklama
       if (rows.length) await db.batch(rows);
       return jc({ ok: true, eu, n: rows.length });
@@ -268,6 +290,7 @@ async function isle({ request, env, params }) {
       if (!b || !okPid(b.u)) return jcb('geçersiz');
       await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
       await db.prepare('DELETE FROM jf_ev WHERE u = ?').bind(b.u).run();
+      try { await db.prepare('DELETE FROM jf_oy WHERE u = ?').bind(b.u).run(); } catch (e) { /* tablo henüz yok */ }
       return jc({ ok: true });
     }
     if (parts[0] === 'lb') return await lbRoute(db, request, parts);

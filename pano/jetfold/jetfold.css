@@ -1,0 +1,19 @@
+/* Jetfold panosu: pano.css üstüne küçük ekler */
+.oyun a.oyun-a{display:inline-flex;align-items:center;border-radius:8px;padding:0 12px;min-height:34px;font-size:13.5px;font-weight:600;color:var(--soft);text-decoration:none}
+.oyun a.oyun-a:hover{color:var(--ink)}
+.cubuk{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+.cubuk:last-child{border-bottom:0}
+.cubuk .ad{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cubuk .yol{height:10px;border-radius:5px;background:var(--line2);overflow:hidden}
+.cubuk .yol i{display:block;height:100%;background:var(--bar);border-radius:5px}
+.cubuk.vurgu .yol i{background:var(--grn)}
+.cubuk .sag{font-weight:650;text-align:right;white-space:nowrap}
+.cubuk .sag small{font-weight:500;color:var(--soft);margin-left:4px}
+.hata-sat{padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.hata-sat:last-child{border-bottom:0}
+.hata-sat code{display:block;font-size:12px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.hata-sat .dur{display:block;margin-top:2px}
+.etiket{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.etiket.yesil{background:var(--grnS);color:var(--grn)}
+.kpis.ic .k b{font-size:22px}
+#grafik .axis span{overflow:visible}
