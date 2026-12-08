@@ -68,6 +68,14 @@ body:is([data-w="1"],[data-w="3"],[data-w="4"],[data-w="5"]) #msg b{color:#FFD27
 .dot::before,.dot::after{content:"";position:absolute;background:var(--pencil);border-radius:1px}
 .dot::before{left:4px;top:0;width:1.4px;height:9px}.dot::after{top:4px;left:0;height:1.4px;width:9px}
 .pl{position:absolute;pointer-events:none;will-change:transform}
+/* hint (8 Dec 2026, player feedback): stays on until the plane is flown; glowing plane, pencil ring, marching route, tap ripple */
+.pl.hintOn{animation:hglow 1.1s ease-in-out infinite;z-index:20}@keyframes hglow{0%,100%{filter:drop-shadow(0 0 3px rgba(224,122,46,.9))}50%{filter:drop-shadow(0 0 9px rgba(255,170,60,1)) drop-shadow(0 0 2px #E07A2E)}}
+.hRing{animation:hring 1.1s ease-in-out infinite}@keyframes hring{0%,100%{opacity:1;stroke-width:3.2px}50%{opacity:.55;stroke-width:4.6px}}
+.hRoute{animation:hmarch .7s linear infinite}@keyframes hmarch{to{stroke-dashoffset:-14}}
+.hTap{transform-box:fill-box;transform-origin:50% 50%;animation:htap 1.4s ease-out infinite}@keyframes htap{0%{transform:scale(.4);opacity:.9}70%{transform:scale(1.5);opacity:0}100%{transform:scale(1.5);opacity:0}}
+#hintArrow{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#E07A2E;box-shadow:0 2px 8px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;pointer-events:none;z-index:5;animation:harr 1s ease-in-out infinite}
+#hintArrow svg{width:24px;height:24px}@keyframes harr{0%,100%{scale:1}50%{scale:1.12}}
+@media (prefers-reduced-motion:reduce){.pl.hintOn,.hRing,.hRoute,.hTap,#hintArrow{animation:none}}
 .pl>.sh,.pl>.bob,.pl>.halo{position:absolute;inset:0}
 .icefx .spk{transform-box:fill-box;transform-origin:50% 50%;animation:twk 2.6s ease-in-out infinite}.icefx .s2{animation-delay:-1.3s}
 @keyframes twk{0%,70%,100%{opacity:0;transform:scale(.4) rotate(0)}82%{opacity:1;transform:scale(1.15) rotate(45deg)}}
@@ -467,7 +475,7 @@ body.early #homeBtn{display:none}
     <div class="tag r"><div class="hearts" id="hearts"></div><button class="hdIco" id="homeBtn" aria-label="Ana sayfa"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z" fill="#FFFEF8" stroke="#2B3A55" stroke-width="1.9" stroke-linejoin="round"/></svg></button><button class="hdIco" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" fill="none" stroke="#2B3A55" stroke-width="1.9"/><path d="M12 2.8l1.6 2.4 2.8-.7.6 2.8 2.7 1.1-1 2.7 1.9 2.1-2.3 1.7.3 2.9-2.9.1-1.4 2.5-2.3-1.6-2.3 1.6-1.4-2.5-2.9-.1.3-2.9L2.4 13.8l1.9-2.1-1-2.7L6 7.9l.6-2.8 2.8.7z" fill="none" stroke="#2B3A55" stroke-width="1.7" stroke-linejoin="round"/></svg></button></div>
   </header>
   <div id="msg"></div>
-  <div id="wrap"><div id="cam"><div id="sheet"><div id="board"><svg id="tails"></svg></div><svg id="fx"></svg></div></div></div>
+  <div id="wrap"><div id="cam"><div id="sheet"><div id="board"><svg id="tails"></svg></div><svg id="fx"></svg></div></div><div id="hintArrow"><svg viewBox="0 0 24 24"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
   <div id="info"><span id="count"></span><button class="ico" id="zoomBtn" aria-label="Yakınlaştırmayı sıfırla"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#2B3A55" stroke-width="2.2"/><path d="M15.5 15.5L21 21M7.5 10.5h6" stroke="#2B3A55" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
   <footer>
     <button class="btn" id="restart"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="#2B3A55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t>Baştan</span></button>
@@ -952,7 +960,7 @@ function fitLvTxt(){const e=$('lvlTxt');let f=20;e.classList.remove('stk');e.sty
   while(over()&&f>13){f--;e.style.fontSize=f+'px'}}
 function UIS(){return Math.max(.74,Math.min(1.6,Math.min(innerWidth/393,innerHeight/800)))}
 function fitUI(){document.documentElement.style.setProperty('--u',UIS().toFixed(3))}
-function start(lv,o){
+function start(lv,o){hintClear();
   o=o||{};const same=lv===level&&S;
   const evPrev=S,evNew=!same||(evPrev&&(evPrev.evd||evPrev.evl));
   level=lv;save();S=getLevel(lv);
@@ -1232,12 +1240,12 @@ function confetti(){
 function clampCam(){const w=wrap.clientWidth,h=wrap.clientHeight;Z=Math.max(1,Math.min(3.2,Z));TX=Math.min(0,Math.max(w-w*Z,TX));TY=Math.min(0,Math.max(h-h*Z,TY));
   cam.style.transform=`translate(${TX}px,${TY}px) scale(${Z})`;$('zoomBtn').classList.toggle('on',Z>1.04)}
 function resetCam(anim){if(anim&&Z>1.01){const z0=Z,x0=TX,y0=TY;run(260,t=>{const k=easeOut(t);Z=z0+(1-z0)*k;TX=x0*(1-k);TY=y0*(1-k);clampCam()})}else{Z=1;TX=0;TY=0;clampCam()}}
-</script>
-<script>
 function resetPtrs(){ptrs.clear();if(gest)clearTimeout(gest.lpT);if(gest&&gest.type==='lp')endLong();gest=null}
 function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(gest)clearTimeout(gest.lpT);if(gest&&gest.type==='lp')endLong();
   if(gest&&gest.type==='tap'&&ptrs.size===0&&e.type==='pointerup')tapAt(gest.cx,gest.cy);
   if(ptrs.size===0)gest=null;else if(ptrs.size===1&&gest&&gest.type==='pinch'){const p=[...ptrs.values()][0];gest={type:'pan',p0:p,t0:[TX,TY]}}}
+</script>
+<script>
 function ztEnd(){ztRun++;if(ztEl){const e=ztEl;ztEl=null;e.animate([{opacity:1},{opacity:0}],{duration:250}).onfinish=()=>e.remove()}}
 function zoomTip(){ztEnd();if(!S||level===1||ST.zoomUsed||RM)return;const n=ST.zoomTips||0;
   if(!((S.N>=13&&n<1)||(S.N>=16&&n<2)))return;
@@ -1357,7 +1365,7 @@ function iceBreak(q){sIce();haptic('unlock');const w=q.el.querySelector('.wetfx'
 function tAt(tot,flight,x){if(x<=0)return 0;if(x>=tot)return flight;let lo=0,hi=1;for(let k=0;k<18;k++){const m=(lo+hi)/2;if(tot*easeIn((m-.08)/.92)>=x)hi=m;else lo=m}return hi*flight}
 function pathWait(pts,arr){const now=performance.now();let w=0;(pts||[]).forEach((q,j)=>{if(!inB(q))return;const t=S.rel.get(q[0]*S.N+q[1]);if(t){const need=t-now-(arr?arr(j):0);if(need>w)w=need}});return Math.min(w,1600)}
 function book(k,until){if((S.rel.get(k)||0)<until)S.rel.set(k,until)}
-function launch(g){
+function launch(g){if(HINT&&g.some(m=>HINT.ms.includes(m)))hintClear();
   metaPlanes(g.length);
   if(tutEl){if(tutEl.rp)tutEl.rp.remove();tutEl.animate([{opacity:1},{opacity:0}],{duration:200}).onfinish=()=>{if(tutEl){tutEl.remove();tutEl=null}}}
 
@@ -1440,13 +1448,36 @@ function continueOffer(){const L=level,st=S;
       busy=false;track(how,{lv:L});ev('continue',L,1)};
   p.querySelector('.btn.ad').onclick=()=>{ac();rewarded(()=>revive('continue_ad'),'life')};
   p.querySelector('.lnk').onclick=()=>{ac();close();track('continue_no',{lv:L});ev('continue',L,0);over(false)}}
+function hintClear(){if(!HINT)return;HINT.nodes.forEach(n=>n.remove());HINT.ms.forEach(m=>m.el.classList.remove('hintOn'));clearInterval(HINT.iv);HINT=null;$('hintArrow').style.display='none'}
+function hintNose(m){const[r,c]=m.cells[0],M=fx.getScreenCTM(),w=wrap.getBoundingClientRect();if(!M)return[0,0];const pt=fx.createSVGPoint();pt.x=cxy(c);pt.y=cxy(r);const q=pt.matrixTransform(M);return[q.x-w.left,q.y-w.top]}
+function hintFocus(m,anim){if(Z<=1.04)return;const[sx,sy]=hintNose(m),wx=(sx-TX)/Z,wy=(sy-TY)/Z,w=wrap.clientWidth,h=wrap.clientHeight;
+  const x0=TX,y0=TY,x1=w/2-wx*Z,y1=h/2-wy*Z;if(!anim||RM){TX=x1;TY=y1;clampCam();return}run(380,t=>{const k=easeOut(t);TX=x0+(x1-x0)*k;TY=y0+(y1-y0)*k;clampCam()})}
+function hintEdge(){if(!HINT)return;const m=HINT.ms.find(x=>x.alive);if(!m){hintClear();return}const a=$('hintArrow'),[x,y]=hintNose(m),w=wrap.clientWidth,h=wrap.clientHeight,pad=30;
+  if(x>4&&y>4&&x<w-4&&y<h-4){a.style.display='none';return}
+  const cx=Math.min(w-pad,Math.max(pad,x)),cy=Math.min(h-pad,Math.max(pad,y));a.style.left=cx+'px';a.style.top=cy+'px';a.style.display='flex';
+  a.firstChild.style.transform=`rotate(${Math.atan2(y-cy,x-cx)}rad)`}
+function hintShow(ms){hintClear();const nodes=[];
+  for(const m of ms){m.el.classList.add('hintOn');const[r,c]=m.cells[0],x=cxy(c),y=cxy(r);
+    // the way out, dashed, from the nose to beyond the edge of the page
+    const w=route(m);if(w&&w.out){const pts=[[x,y]].concat(w.pts.map(q=>{const p=[cxy(q[1]),cxy(q[0])];if(q[2]===3)p.j=true;if(q[2]===6)p.h=true;return p}));const L=pts[pts.length-1],dd=DIRS[w.d];
+      const ext=[L[0]+dd[1]*step*1.2,L[1]+dd[0]*step*1.2],ln=document.createElementNS(NS,'path');ln.setAttribute('d',pathD(pts.concat([ext])));
+      ln.setAttribute('fill','none');ln.setAttribute('stroke','#E07A2E');ln.setAttribute('stroke-width',Math.max(2.5,step*.08));ln.setAttribute('stroke-linecap','round');ln.setAttribute('stroke-dasharray','2 12');
+      ln.setAttribute('class','hRoute');ln.setAttribute('opacity','.9');fx.appendChild(ln);nodes.push(ln)}
+    const e=document.createElementNS(NS,'ellipse');e.setAttribute('cx',x);e.setAttribute('cy',y);e.setAttribute('rx',step*.62);e.setAttribute('ry',step*.56);
+    e.setAttribute('fill','none');e.setAttribute('stroke','#E07A2E');e.setAttribute('stroke-width','3.2');e.setAttribute('stroke-linecap','round');
+    e.setAttribute('pathLength','100');e.setAttribute('stroke-dasharray','100 100');e.setAttribute('transform',`rotate(-12 ${x} ${y})`);fx.appendChild(e);nodes.push(e);
+    e.animate([{strokeDashoffset:100},{strokeDashoffset:0}],{duration:450,easing:'ease-out',fill:'forwards'}).onfinish=()=>e.setAttribute('class','hRing');
+    const tp=document.createElementNS(NS,'circle');tp.setAttribute('cx',x);tp.setAttribute('cy',y);tp.setAttribute('r',step*.42);tp.setAttribute('fill','rgba(224,122,46,.18)');
+    tp.setAttribute('stroke','#E07A2E');tp.setAttribute('stroke-width','2');tp.setAttribute('class','hTap');fx.appendChild(tp);nodes.push(tp)}
+  HINT={ms,nodes,iv:setInterval(hintEdge,200)};hintFocus(ms[0],true);setTimeout(hintEdge,420)}
 function hint(){
   if(busy)return;
+  if(HINT&&HINT.ms.some(m=>m.alive)){ac();hintFocus(HINT.ms.find(m=>m.alive),true);HINT.ms.forEach(m=>m.bob.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:420}));return}
   if(hints<=0){if(adsOn()&&!adOpen){ac();rewarded(()=>{hints++;upd();hint()})}return}
   ac();
   const it=S.items.find(i=>i.alive&&group(i).every(m=>!blocker(m)&&!m.locked&&!m.frozen&&!m.wait&&!m.hidden));if(!it)return;
   hints--;S.hu=(S.hu||0)+1;upd();sPaper();ev('hint',level,S.hu);
-  group(it).forEach(m=>{pencilCircle(m);m.bob.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:500,delay:300,iterations:2})});
+  hintShow(group(it));
 }
 function endOfWorlds(){const p=document.createElement('div');p.className='pop';
   p.innerHTML='<div class="note"><h3>'+T('Yeni dünyalar yakında')+'</h3><p>'+(ONLINE_OK()?T('Bütün sayfaları uçurdun! Yeni dünyalar yolda. O zamana kadar Günün Sayfası ve Lig seni bekliyor.'):T('Bütün sayfaları uçurdun! Yeni dünyalar yolda. O zamana kadar Günün Sayfası seni bekliyor.'))+'</p><div class="bts"><button class="btn">'+T('Devam')+'</button></div></div>';
@@ -2308,7 +2339,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.5';
+try{window.JF_VER='1.0.6';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -2481,6 +2512,7 @@ try{$('zoomBtn').onclick=()=>resetCam(true);
 let ztEl=null,ztRun=0;;
 let lpLines=[];;
 const inB=q=>q[0]>=0&&q[1]>=0&&q[0]<S.N&&q[1]<S.N;;
+var HINT=null;;
 let MAXL;try{MAXL=((typeof NATIVE==='function'&&NATIVE())?210:300)}catch(e){__jfE(e,"MAXL")}
 let PRAISE;try{PRAISE=([T('Harika!'),T('Süper!'),T('Muhteşem!'),T('Bravo!'),T('Mükemmel!'),T('Tam isabet!')])}catch(e){__jfE(e,"PRAISE")}
 try{$('restart').onclick=()=>{ac();start(level)};
@@ -2602,9 +2634,9 @@ let notifOn=true;;
 try{try{notifOn=localStorage.getItem('jf_notif')!=='0'}catch(e){}
 }catch(e){__jfE(e)}
 const chk=on=>'<svg class="chk'+(on?' on':'')+'" viewBox="0 0 34 34"><rect x="5" y="6" width="23" height="23" rx="3" transform="rotate(-3 17 17)"/><path d="M9 17l6 7L30 3"/></svg>';;
-let ENDQ=null;;
 </script>
 <script>
+let ENDQ=null;;
 let HOME;try{HOME=(document.createElement('div'))}catch(e){__jfE(e,"HOME")}
 try{HOME.id='home';
 }catch(e){__jfE(e)}
@@ -2777,6 +2809,8 @@ try{Object.assign(ICON,{
 });
 }catch(e){__jfE(e)}
 const S8=(id,t,c,o)=>Object.assign({id,t,c},o);;
+</script>
+<script>
 let ALBUM;try{ALBUM=([
   {key:'cz',t:T('Çizgili Defter'),r:T('Bölüm 1–10'),tr:'bulut',trT:T('Bulut izi'),items:[
     S8('bulut',T('Bulut'),'#DDE7FF',{lv:2}),S8('gunes',T('Güneş'),'#FFF1A8',{lv:3}),S8('ucurtma',T('Uçurtma'),'#FFE0E8',{lv:5}),S8('balon',T('Balon'),'#FDE2C8',{lv:6}),S8('kus',T('Kuşlar'),'#E6F4EA',{lv:8}),S8('gokkusagi',T('Gökkuşağı'),'#FFFEF8',{lv:9}),
@@ -2788,8 +2822,6 @@ let ALBUM;try{ALBUM=([
     S8('ay',T('Ay'),'#2B3A55',{lv:22}),S8('kayan',T('Kayan Yıldız'),'#2B3A55',{lv:23}),S8('roket',T('Roket'),'#DDE7FF',{lv:25}),S8('gezegen',T('Gezegen'),'#FDE2C8',{lv:26}),S8('uydu',T('Uydu'),'#E6E9EF',{lv:28}),S8('takim',T('Takımyıldız'),'#2B3A55',{lv:29}),
     S8('k3altin',T('Altın Roket'),'#FFF1A8',{foil:1,hp:30,icon:'roket'}),S8('baykus',T('Gece Kuşu'),'#FDE2C8',{sec:'gece',hint:T('Gece yarısından sonra bir sayfa bitir.')})]}
 ])}catch(e){__jfE(e,"ALBUM")}
-</script>
-<script>
 const WP=(key,t,a,tr,trT,ids,fo,se)=>({key,t,r:T('Bölüm ')+a+'–'+(a+29),a,tr,trT,items:[...ids.map((x,i)=>S8(x[0],x[1],x[2],{lv:a+4+i*5})),
   S8(fo[0],fo[1],'#FFF1A8',{foil:1,hp:a+29,icon:fo[2]}),S8(se[0],se[1],se[2],{sec:se[3],hint:se[4]})]});;
 try{ALBUM.push(
