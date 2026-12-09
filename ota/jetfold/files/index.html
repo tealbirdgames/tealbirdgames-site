@@ -581,10 +581,10 @@ async function notifSchedule(ask){const LN=plug('LocalNotifications');if(!LN)ret
   try{let p=await LN.checkPermissions();if(p.display!=='granted'){if(!ask)return;p=await LN.requestPermissions();if(p.display!=='granted')return}
     await LN.cancel({notifications:[{id:1},{id:2},{id:3}]}).catch(()=>{});const at=(d,h)=>{const t=new Date();t.setDate(t.getDate()+d);t.setHours(h,0,0,0);return t};
     const n=mainLv();
+    // only players who stopped playing get a nudge: 3 and 7 days after the last win or open, then silence (never daily)
     await LN.schedule({notifications:[
-      {id:1,title:'Jetfold',body:T('Zil çaldı, teneffüs bitti! Bölüm {n} sıranda seni bekliyor.').replace('{n}',n),schedule:{at:at(1,18)}},
-      {id:2,title:'Jetfold',body:T('Hoca geliyor! Kâğıt uçakların kalkmayı bekliyor.'),schedule:{at:at(3,18)}},
-      {id:3,title:'Jetfold',body:T('Kâğıt uçakların sırada toz topluyor…'),schedule:{at:at(7,18)}}]})}catch(e){}}
+      {id:2,title:'Jetfold',body:T('Zil çaldı, teneffüs bitti! Bölüm {n} sıranda seni bekliyor.').replace('{n}',n),schedule:{at:at(3,18)},isExactNotification:false},
+      {id:3,title:'Jetfold',body:T('Kâğıt uçakların sırada toz topluyor…'),schedule:{at:at(7,18)},isExactNotification:false}]})}catch(e){}}
 function ONLINE_OK(){return !NATIVE()||BACKEND}
 function netProbe(){if(!NATIVE()){NET.on=navigator.onLine!==false;return Promise.resolve(NET.on)}
   if(NET.busy)return NET.busy;
@@ -2375,7 +2375,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.8';
+try{window.JF_VER='1.0.9';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -2403,6 +2403,8 @@ const adFresh=t=>AD[t].ok&&Date.now()-AD[t].at<50*60e3;;
 const nvBan={st:0,h:0,vis:false,ft:0};;
 const SKU_NOADS='jetfold_noads';;
 let _iapInited=false,_iapPend=null,_iapReady=false;;
+try{(function(){if(!NATIVE())return;setTimeout(()=>{notifSchedule(false)},4000)})();
+}catch(e){__jfE(e)}
 try{(function(){if(!NATIVE())return;try{const U=plug('CapacitorUpdater');U&&U.notifyAppReady&&U.notifyAppReady().catch(()=>{})}catch(e){}})();
 }catch(e){__jfE(e)}
 const BACKEND=false;;
