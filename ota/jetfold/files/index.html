@@ -557,6 +557,8 @@ async function nativeInter(done){const A=plug('AdMob'),hs=[];let fin=false;
   const end=()=>{if(fin)return;fin=true;adOpen=false;adHush(false);adClosedAt=performance.now();hs.forEach(h=>{try{h.remove()}catch(e){}});AD.inter.ok=0;setTimeout(()=>adLoad('inter'),1500);done&&done()};
   try{await adInit();if(!adFresh('inter')){adLoad('inter');end();return} // never make the player wait for an ad that is not ready
     hs.push(await A.addListener('interstitialAdDismissed',end));hs.push(await A.addListener('interstitialAdFailedToShow',end));
+    // Android: if the ad closes but its "dismissed" event never arrives, the app coming back to the front ends it (9 Dec 2026)
+    try{const Ap=plug('App');if(Ap&&window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='android'){hs.push(await Ap.addListener('resume',()=>setTimeout(end,1500)));setTimeout(end,45000)}}catch(e){}
     adOpen=true;adHush(true);AD.inter.ok=0;track('ad_inter',{});ev('ad_inter',typeof level!=='undefined'?level:0);await A.showInterstitial()}catch(e){end()}}
 async function nativeReward(done){const A=plug('AdMob'),hs=[];let got=false,fin=false;
   const end=()=>{if(fin)return;fin=true;adOpen=false;adHush(false);adClosedAt=performance.now();hs.forEach(h=>{try{h.remove()}catch(e){}});AD.reward.ok=0;setTimeout(()=>adLoad('reward'),800)};
@@ -1275,11 +1277,11 @@ function zoomTip(){ztEnd();if(!S||level===1||ST.zoomUsed||RM)return;const n=ST.z
       setTimeout(()=>{if(my!==ztRun)return;run(D*.33,t=>{if(my!==ztRun)return;const z=1+.55*easeOut(t);Z=z;TX=w/2-w/2*z;TY=h/2-h/2*z;clampCam()},()=>{
         setTimeout(()=>{if(my!==ztRun)return;resetCam(true);if(i<1)setTimeout(()=>demo(i+1),D*.25);else setTimeout(()=>{if(my===ztRun)ztEnd()},1600)},D*.3)})},D*.12)};
     demo(0)},2300)}
-</script>
-<script>
 function itemAt(cx,cy){const r=board.getBoundingClientRect(),sc=r.width/board.offsetWidth||1;
   const x=(cx-r.left)/sc,y=(cy-r.top)/sc,c=Math.floor((x-margin)/step),rr=Math.floor((y-margin)/step);
   if(rr<0||c<0||rr>=S.N||c>=S.N)return null;const id=grid[rr][c];return id>=0?S.items[id]:null}
+</script>
+<script>
 function longPress(cx,cy){
   if(!S)return;const it=itemAt(cx,cy);if(!it||!it.alive)return;
   if(it.hidden){tap(it.id);return}
@@ -1516,6 +1518,15 @@ function hint(){
 function endOfWorlds(){const p=document.createElement('div');p.className='pop';
   p.innerHTML='<div class="note"><h3>'+T('Yeni dünyalar yakında')+'</h3><p>'+(ONLINE_OK()?T('Bütün sayfaları uçurdun! Yeni dünyalar yolda. O zamana kadar Günün Sayfası ve Lig seni bekliyor.'):T('Bütün sayfaları uçurdun! Yeni dünyalar yolda. O zamana kadar Günün Sayfası seni bekliyor.'))+'</p><div class="bts"><button class="btn">'+T('Devam')+'</button></div></div>';
   document.body.appendChild(p);p.querySelector('.btn').onclick=()=>{ac();p.remove();showHome(true)}}
+function winGuard(L){const st=S;let idle=0;const iv=setInterval(()=>{try{
+    if(level!==L||S!==st||!S||S.items.some(i=>i.alive)){clearInterval(iv);return}
+    const hm=document.getElementById('home');if(hm&&hm.style.display!=='none'&&hm.getBoundingClientRect().height>0){clearInterval(iv);return}
+    const pop=[...document.querySelectorAll('.pop,.pnl')].some(e=>e.isConnected&&getComputedStyle(e).display!=='none');
+    if(pop||adOpen||document.hidden){idle=0;return}
+    if(++idle<7)return;clearInterval(iv);
+    try{__jfE(new Error('win stuck L'+L+' step '+(st._ws||'?')+' turn '+document.querySelectorAll('.turn').length+' busy '+busy),'winGuard')}catch(e){}
+    document.querySelectorAll('.turn,.castSh').forEach(e=>e.remove());busy=false;
+    if(L>=MAXL&&L<DAILY0){save();endOfWorlds()}else start(L+1)}catch(e){clearInterval(iv)}},1000)}
 function over(win){midClear();
   if(S&&!S.evd){S.evd=1;const sec=(Date.now()-(S.t0||Date.now()))/1000;if(win)ev('lv_win',level,sec,hearts,S.hu||0);else ev('lv_fail',level,sec,S.items.filter(i=>i.alive).length,S.hu||0)}
   metaEnd(win);
@@ -1523,9 +1534,10 @@ function over(win){midClear();
   if(!win&&isTour(level))tourLost();
   if(win&&isDaily(level)){resetCam(true);praise();setTimeout(dailyDone,1500);return}
   if(win&&NATIVE())notifSchedule(level===3); // reminder permission after page 3; refresh the reminders after each win
+  if(win&&!isDaily(level)&&!isTour(level))winGuard(level);
   // first release: 6 worlds (180 pages); later worlds arrive by live update
-  if(win&&level>=MAXL&&level<DAILY0){resetCam(true);praise();setTimeout(()=>{save();endOfWorlds()},1500);return}
-  if(win){resetCam(true);praise();const nx=level+1,t0=performance.now();const L=level;whenReady(nx,()=>setTimeout(()=>{const q=takeEndQ(),go0=()=>pageTurn(nx),go=()=>netOk()?go0():netBlock(go0),next=()=>adDue(L)?interstitial(go):go();q?playEndQ(q,()=>{if(q.wantRate||q.wantAcct){afterTurnQ(q);setTimeout(()=>whenClosed(next),700)}else next()}):next()},Math.max(0,1350-(performance.now()-t0))));return}
+  if(win&&level>=MAXL&&level<DAILY0){resetCam(true);praise();if(S)S._ws='end';setTimeout(()=>{save();if(!document.querySelector('.pop'))endOfWorlds()},1500);return}
+  if(win){resetCam(true);praise();const nx=level+1,t0=performance.now();const L=level;whenReady(nx,()=>setTimeout(()=>{if(S)S._ws='ready';const q=takeEndQ(),go0=()=>{if(S)S._ws='turn';pageTurn(nx)},go=()=>{if(S)S._ws='net';netOk()?go0():netBlock(go0)},next=()=>{if(S)S._ws='ad';adDue(L)?interstitial(go):go()};if(S)S._ws=q?'endq':'next';q?playEndQ(q,()=>{if(q.wantRate||q.wantAcct){afterTurnQ(q);setTimeout(()=>whenClosed(next),700)}else next()}):next()},Math.max(0,1350-(performance.now()-t0))));return}
   showCard(win)
 }
 function whenClosed(fn){if(document.querySelector('.pop,.pnl'))setTimeout(()=>whenClosed(fn),300);else fn()}
@@ -2375,7 +2387,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.9';
+try{window.JF_VER='1.0.10';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
