@@ -611,17 +611,19 @@ function kullanimCiz() {
   koy('kulGovde', cubuk('Okunan satır', v.bugun.okuma, v.okumaSinir, v.dun.okuma) + cubuk('Yazılan satır', v.bugun.yazma, v.yazmaSinir, v.dun.yazma)
     + '<p class="note">Yaklaşık sayı: yalnız bu sitenin sorguları sayılır, birkaç dakika gecikebilir. Kesin sayı Cloudflare panelinde. Sayaç her gece ' + saatYaz(v.sifirlanma) + '’te sıfırlanır (ücretsiz plan sınırları).</p>');
 }
-/* ───────── TIKLAMA 1: siteden App Store'a ───────── */
+/* ───────── TIKLAMA 1: siteden mağazalara (App Store + Google Play) ───────── */
 function tiklamaCiz() {
   const v = K.tk.veri;
-  if (!v) { koy('tkKpis', ['App Store’a giden · bugün', 'Dün', 'Son 14 gün', 'Sayfa görüntüleme · 14 gün'].map((e) => kutuBos(e, K.tk)).join('')); koy('tkKaynak', ''); koy('tkGunler', ''); return; }
+  if (!v) { koy('tkKpis', ['Mağazaya giden · bugün', 'Dün', 'Son 14 gün', 'Sayfa görüntüleme · 14 gün'].map((e) => kutuBos(e, K.tk)).join('')); koy('tkKaynak', ''); koy('tkGunler', ''); return; }
   const oran = (a, b) => (b ? '%' + Math.round(100 * a / b) : '–');
-  koy('tkKpis', kutu('App Store’a giden · bugün', fmt(v.bugun.ios), '<span>sayfa görüntüleme ' + fmt(v.bugun.gor) + '</span>')
-    + kutu('Dün', fmt(v.dun.ios), '<span>görüntüleme ' + fmt(v.dun.gor) + '</span>') + kutu('Son 14 gün', fmt(v.toplam.ios), '<span>tıklama oranı ' + oran(v.toplam.ios, v.toplam.gor) + '</span>')
+  const ma = (x) => (x.ios || 0) + (x.android || 0);
+  const ayr = (x) => 'App Store ' + fmt(x.ios || 0) + ' · Play ' + fmt(x.android || 0);
+  koy('tkKpis', kutu('Mağazaya giden · bugün', fmt(ma(v.bugun)), '<span>' + ayr(v.bugun) + ' · görüntüleme ' + fmt(v.bugun.gor) + '</span>')
+    + kutu('Dün', fmt(ma(v.dun)), '<span>' + ayr(v.dun) + ' · görüntüleme ' + fmt(v.dun.gor) + '</span>') + kutu('Son 14 gün', fmt(ma(v.toplam)), '<span>' + ayr(v.toplam) + ' · oran ' + oran(ma(v.toplam), v.toplam.gor) + '</span>')
     + kutu('Sayfa görüntüleme · 14 gün', fmt(v.toplam.gor)));
   const KAYNAK = { website: 'Site (diğer)', anasite: 'Oyun sayfası', oyunlar: 'Oyunlar sayfası', meta: 'Meta reklamı (FB/IG)', 'meta-reels': 'Meta Reels', facebook: 'Facebook', instagram: 'Instagram', profil: 'Profil bağlantısı', tiktok: 'TikTok', youtube: 'YouTube', qr: 'QR kod', davet: 'Davet', oyna: 'Web oyunu' };
-  koy('tkKaynak', v.kaynaklar.map((k) => '<tr><td class="sol">' + esc(KAYNAK[k.kaynak] || k.kaynak) + '</td><td>' + fmt(k.gor) + '</td><td>' + fmt(k.ios) + '</td><td>' + oran(k.ios, k.gor) + '</td></tr>').join('') || bosTr(4, 'Son 14 günde kayıt yok.'));
-  koy('tkGunler', v.gunler.slice().reverse().filter((g) => g.ios || g.gor || g.gun === v.bugunGun).map((g) => '<tr><td class="sol">' + gunAd(g.gun, v.bugunGun) + '</td><td>' + fmt(g.gor) + '</td><td>' + fmt(g.ios) + '</td></tr>').join('') || bosTr(3, '–'));
+  koy('tkKaynak', v.kaynaklar.map((k) => '<tr><td class="sol">' + esc(KAYNAK[k.kaynak] || k.kaynak) + '</td><td>' + fmt(k.gor) + '</td><td>' + fmt(k.ios) + '</td><td>' + fmt(k.android || 0) + '</td><td>' + oran(ma(k), k.gor) + '</td></tr>').join('') || bosTr(5, 'Son 14 günde kayıt yok.'));
+  koy('tkGunler', v.gunler.slice().reverse().filter((g) => g.ios || g.android || g.gor || g.gun === v.bugunGun).map((g) => '<tr><td class="sol">' + gunAd(g.gun, v.bugunGun) + '</td><td>' + fmt(g.gor) + '</td><td>' + fmt(g.ios) + '</td><td>' + fmt(g.android || 0) + '</td></tr>').join('') || bosTr(4, '–'));
 }
 /* ───────── KART YENİLE 1: her kartın altında "Yenile" + saat ───────── */
 // data-yk="gun,b30": kartın gösterdiği kaynaklar. Basınca yalnız onlar sunucudan taze (taze=kart) çekilir; 5 sn düğme kapalı.

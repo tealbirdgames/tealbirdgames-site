@@ -102,6 +102,8 @@ h2{margin:0 0 10px;font-weight:800;font-size:clamp(30px,4vw,42px);color:var(--na
 .appic{width:116px;height:116px;border-radius:28px;box-shadow:0 0 0 6px #fff,0 14px 30px rgba(0,0,0,.25);margin-bottom:22px}
 .cta{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:#fff;text-decoration:none;padding:13px 26px 11px;border-radius:999px;background:linear-gradient(#8fe35b,#3fae2b);box-shadow:0 7px 0 #2b7d1d,0 14px 22px rgba(0,0,0,.2)}
 .soon{display:block;margin-top:14px;font-size:15px;opacity:.95}
+.ctas{display:flex;flex-wrap:wrap;gap:14px 16px;margin-top:4px}
+.cta.gp{background:linear-gradient(#3d4f63,#1f2d3d);box-shadow:0 7px 0 #121b25,0 14px 22px rgba(0,0,0,.2)}
 .phone{justify-self:center;width:min(300px,78vw);aspect-ratio:9/16;border-radius:34px;background:#0e1a30;padding:10px;box-shadow:0 0 0 4px #fff,0 24px 50px rgba(0,0,0,.35);transform:rotate(3deg)}
 .phone img{display:block;width:100%;height:100%;object-fit:cover;border-radius:26px}
 .feats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}

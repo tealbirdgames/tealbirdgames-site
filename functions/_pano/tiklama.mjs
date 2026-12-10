@@ -1,11 +1,12 @@
 // VAPURA — siteden App Store'a tıklama sayacı (Onur'un "tiklama-sayaci-1" çalışmasından uyarlandı, 28.11.2026).
 // /git/ios?k=<kaynak>  → gün × hedef × kaynak sayacına +1, sonra 302 ile App Store kampanya bağlantısı (ct=<kaynak>)
+// /git/android?k=<kaynak> → aynı sayaç (hedef android), sonra 302 Google Play (referrer utm_campaign=<kaynak>)
 // /git/gor?k=<kaynak>  → oyun sayfası görüntüleme sayacı (+1), 204
 // Çerez, IP, kimlik TUTULMAZ. Bot ve bağlantı önizlemeleri sayılmaz. Sayım düşse bile yönlendirme çalışır.
 export const TIKLAMA = {
   appStore: "https://apps.apple.com/app/apple-store/id6837946675?pt=129844206&mt=8&ct=",
   jetfold: "https://apps.apple.com/app/apple-store/id6842094546?pt=129844206&mt=8&ct=",   // Jetfold (7 Ara 2026 yayında)
-  android: "/vapura-yetis/",      // Play herkese açık değil; açılınca Play sayfası yazılacak
+  android: "https://play.google.com/store/apps/details?id=com.tealbirdgames.ferrytales&referrer=utm_source%3Dtealbirdgames%26utm_campaign%3D",   // Vapura Play (10 Ara 2026 yayında); sona kaynak eklenir
   kaynaklar: ["website", "anasite", "oyunlar", "meta", "meta-reels", "facebook", "instagram", "profil", "tiktok", "youtube", "qr", "davet", "oyna"],
   gun: 14,
 };
