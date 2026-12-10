@@ -95,7 +95,7 @@ function nickBad(s){const n=nbNorm(s),flat=n.replace(/[^\p{L}\p{M}]/gu,''),dd=fl
 const BAD = /(^|[^a-zçğıöşü])(amk|aq(?![a-z])|orospu|oç|piç|sik|yarra|göt|amcık|amcik|ibne|kahpe|pezevenk)|fuck|shit|bitch|cunt|nigg|faggot|porn|hitler|nazi/i;
 const autoNick = (pid) => 'Kaptan ' + (1000 + (parseInt(pid.slice(-6).replace(/[^0-9a-f]/gi, '0'), 16) % 9000));
 // LB_MAX: oyundaki son bölüm + pay (yeni şehir eklenince artır). İlk kayıtta da bunun üstü sayılmaz.
-const LB_MAX = 150, LB_FIRST = 150;
+const LB_MAX = 180, LB_FIRST = 150;   // 180: Sidney (151–180) eklendi; ilk kayıt yine 150 ile sınırlı
 const REP_LIMIT = 3;
 let repReady = false;
 async function repInit(db) {
