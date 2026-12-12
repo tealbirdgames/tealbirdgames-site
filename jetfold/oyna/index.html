@@ -588,7 +588,10 @@ function evShown(){const c=evCfg();return !c.off&&!(c.eu&&!c.ok)}
 function evOn(){const c=evCfg();return NATIVE()&&!c.off&&!(c.eu&&!c.ok)}
 function evUid(){let u=null;try{u=localStorage.getItem('jf_uid')}catch(e){}
   if(!u){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',r=new Uint8Array(15);crypto.getRandomValues(r);u='j';for(const x of r)u+=a[x%a.length];try{localStorage.setItem('jf_uid',u)}catch(e){}}return u}
-function ev(name,lv,a,b,c,s){try{if(!evOn())return;EVQ.push([Date.now(),name,evN(lv),evN(a),evN(b),evN(c),s==null?null:String(s).slice(0,40)]);
+function metaEv(name,lv){try{if(name!=='lv_win'||!IOS())return;const M=plug('MetaEvents');if(!M||!M.log)return;
+  if(lv===3)M.log({name:'fb_mobile_tutorial_completion',params:{fb_success:'1'}}).catch(()=>{});
+  else if(META_LV.includes(lv))M.log({name:'fb_mobile_level_achieved',params:{fb_level:String(lv)}}).catch(()=>{})}catch(e){}}
+function ev(name,lv,a,b,c,s){try{if(!evOn())return;metaEv(name,lv);EVQ.push([Date.now(),name,evN(lv),evN(a),evN(b),evN(c),s==null?null:String(s).slice(0,40)]);
   if(EVQ.length>=40)evFlush();else if(!evT)evT=setTimeout(evFlush,20000)}catch(e){}}
 function evOS(){const u=navigator.userAgent;let m=u.match(/OS (\d+)[._](\d+)/);if(m)return'iOS '+m[1]+'.'+m[2];m=u.match(/Android (\d+(\.\d+)?)/);return m?'Android '+m[1]:''}
 function evFlush(keep){clearTimeout(evT);evT=0;let q=EVQ;EVQ=[];
@@ -2786,7 +2789,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.17';
+try{window.JF_VER='1.0.18';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -2800,11 +2803,12 @@ try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)re
 const EV_URL='https://tealbirdgames.com/api/jf-ev';;
 let EVQ=[],evT=0;;
 const evN=v=>v==null||!isFinite(v)?null:Math.round(v);;
+const META_LV=[10,30,60,100,150,200,300];;
 try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(typeof evPageLeft==='function')evPageLeft();evFlush(true)}});
 }catch(e){__jfE(e)}
 try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(fsGuard,300));
 }catch(e){__jfE(e)}
-let AD_TEST=true;;
+let AD_TEST=false;;
 let AD_MODE;try{AD_MODE=((async()=>{if(AD_TEST||!NATIVE()||IOS())return;try{const A=plug('App'),b=A?+(await A.getInfo()).build||0:0;if(b&&b<6)AD_TEST=true}catch(e){}})())}catch(e){__jfE(e,"AD_MODE")}
 let AD_UNITS;try{AD_UNITS=((()=>{const ios=IOS();return ios?{banner:'ca-app-pub-7883300633623925/4828590078',inter:'ca-app-pub-7883300633623925/8576263399',reward:'ca-app-pub-7883300633623925/6852118185'}
   :{banner:'ca-app-pub-7883300633623925/9928214373',inter:'ca-app-pub-7883300633623925/3801789727',reward:'ca-app-pub-7883300633623925/8384691702'}})())}catch(e){__jfE(e,"AD_UNITS")}
