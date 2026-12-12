@@ -11,6 +11,13 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (hedef === 'ios') { say('ios'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.appStore + encodeURIComponent(kaynak) } }); }
   if (hedef === 'jetfold') { say('jf_ios'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.jetfold + encodeURIComponent(kaynak) } }); }
   if (hedef === 'android') { say('android'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.android + encodeURIComponent(kaynak) } }); }
+  // Jetfold web edition (tealbirdgames.com/jetfold/oyna, 12 Dec 2026): visits, finished pages, shares and app taps → 204
+  if (hedef === 'jfweb') {
+    const W = ['ac_direkt', 'ac_paylas', 'ac_webpaylas', 'ac_tiktok', 'ac_instagram', 'ac_meta', 'ac_reddit', 'ac_dh', 'ac_eksi', 'ac_qr', 'ac_site', 'bitti', 'paylas', 'indir_bitti', 'indir_tekrar'];
+    const k = String(url.searchParams.get('k') || '').toLowerCase().slice(0, 24), kay = W.includes(k) ? k : 'diger';
+    if (sayilir && env.DB) { const p = tiklamaSay(env.DB, 'jf_web', kay, Date.now()).catch(() => {}); try { waitUntil(p); } catch (e) { /* yerel deneme */ } }
+    return new Response(null, { status: 204, headers: { ...H, 'access-control-allow-origin': '*' } });
+  }
   if (hedef === 'gor') { say('gor'); return new Response(null, { status: 204, headers: { ...H, 'access-control-allow-origin': '*' } }); }
   return new Response('Bulunamadı', { status: 404, headers: H });
 }
