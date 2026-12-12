@@ -621,7 +621,7 @@ function tiklamaCiz() {
   koy('tkKpis', kutu('Mağazaya giden · bugün', fmt(ma(v.bugun)), '<span>' + ayr(v.bugun) + ' · görüntüleme ' + fmt(v.bugun.gor) + '</span>')
     + kutu('Dün', fmt(ma(v.dun)), '<span>' + ayr(v.dun) + ' · görüntüleme ' + fmt(v.dun.gor) + '</span>') + kutu('Son 14 gün', fmt(ma(v.toplam)), '<span>' + ayr(v.toplam) + ' · oran ' + oran(ma(v.toplam), v.toplam.gor) + '</span>')
     + kutu('Sayfa görüntüleme · 14 gün', fmt(v.toplam.gor)));
-  const KAYNAK = { website: 'Site (diğer)', anasite: 'Oyun sayfası', oyunlar: 'Oyunlar sayfası', meta: 'Meta reklamı (FB/IG)', 'meta-reels': 'Meta Reels', facebook: 'Facebook', instagram: 'Instagram', profil: 'Profil bağlantısı', tiktok: 'TikTok', youtube: 'YouTube', qr: 'QR kod', davet: 'Davet', oyna: 'Web oyunu' };
+  const KAYNAK = { website: 'Site (diğer)', anasite: 'Oyun sayfası', oyunlar: 'Oyunlar sayfası', meta: 'Meta reklamı (FB/IG)', 'meta-lp': 'Meta reklamı → indirme sayfası', indir: 'İndirme sayfası', 'meta-reels': 'Meta Reels', facebook: 'Facebook', instagram: 'Instagram', profil: 'Profil bağlantısı', tiktok: 'TikTok', youtube: 'YouTube', qr: 'QR kod', davet: 'Davet', oyna: 'Web oyunu' };
   koy('tkKaynak', v.kaynaklar.map((k) => '<tr><td class="sol">' + esc(KAYNAK[k.kaynak] || k.kaynak) + '</td><td>' + fmt(k.gor) + '</td><td>' + fmt(k.ios) + '</td><td>' + fmt(k.android || 0) + '</td><td>' + oran(ma(k), k.gor) + '</td></tr>').join('') || bosTr(5, 'Son 14 günde kayıt yok.'));
   koy('tkGunler', v.gunler.slice().reverse().filter((g) => g.ios || g.android || g.gor || g.gun === v.bugunGun).map((g) => '<tr><td class="sol">' + gunAd(g.gun, v.bugunGun) + '</td><td>' + fmt(g.gor) + '</td><td>' + fmt(g.ios) + '</td><td>' + fmt(g.android || 0) + '</td></tr>').join('') || bosTr(4, '–'));
 }

@@ -7,7 +7,7 @@ export const TIKLAMA = {
   appStore: "https://apps.apple.com/app/apple-store/id6837946675?pt=129844206&mt=8&ct=",
   jetfold: "https://apps.apple.com/app/apple-store/id6842094546?pt=129844206&mt=8&ct=",   // Jetfold (7 Ara 2026 yayında)
   android: "https://play.google.com/store/apps/details?id=com.tealbirdgames.ferrytales&referrer=utm_source%3Dtealbirdgames%26utm_campaign%3D",   // Vapura Play (10 Ara 2026 yayında); sona kaynak eklenir
-  kaynaklar: ["website", "anasite", "oyunlar", "meta", "meta-reels", "facebook", "instagram", "profil", "tiktok", "youtube", "qr", "davet", "oyna"],
+  kaynaklar: ["website", "anasite", "oyunlar", "meta", "meta-lp", "indir", "meta-reels", "facebook", "instagram", "profil", "tiktok", "youtube", "qr", "davet", "oyna"],
   gun: 14,
 };
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|facebot|meta-externalagent|preview|whatsapp|telegram|discord|twitter|linkedin|embedly|skype|curl|wget|python|headless|lighthouse/i;
