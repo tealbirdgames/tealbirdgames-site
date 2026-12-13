@@ -1515,9 +1515,9 @@ function longPress(cx,cy){
     ln.animate([{strokeDashoffset:20},{strokeDashoffset:0}],{duration:500,iterations:Infinity})}
   $('msg').innerHTML=set.size>1?(it.tw>=0?T('Bu iki uçak <b>ikiz</b>: birlikte, zıt yönlere uçarlar.'):T('Bu uçaklar <b>ataş ve mıknatısla</b> bağlı: önce mıknatıslı uçak kalkmalı.')):T('Bu uçak <b>kimseye bağlı değil</b>. Kesikli çizgi gideceği yolu gösterir.');
 }
+function endLong(){if(lpLines.length||board.classList.contains('dim'))$('msg').innerHTML=msgFor(level);board.classList.remove('dim');board.querySelectorAll('.lit').forEach(e=>e.classList.remove('lit'));lpLines.forEach(l=>l.remove());lpLines=[]}
 </script>
 <script>
-function endLong(){if(lpLines.length||board.classList.contains('dim'))$('msg').innerHTML=msgFor(level);board.classList.remove('dim');board.querySelectorAll('.lit').forEach(e=>e.classList.remove('lit'));lpLines.forEach(l=>l.remove());lpLines=[]}
 function tapAt(cx,cy){
   if(!S)return;const r=board.getBoundingClientRect(),sc=r.width/board.offsetWidth||1;
   const x=(cx-r.left)/sc,y=(cy-r.top)/sc,c=Math.floor((x-margin)/step),rr=Math.floor((y-margin)/step);
@@ -2175,13 +2175,37 @@ function mergeSaves(a,b){if(!a)return b;if(!b)return a;const A=a.st||{},B=b.st||
   st.lvr={};new Set([...Object.keys(A.lvr||{}),...Object.keys(B.lvr||{})]).forEach(k=>st.lvr[k]=((A.lvr||{})[k]||0)|((B.lvr||{})[k]||0));st.name=n.st&&n.st.name||A.name||B.name||'';
   return{v:1,at:Math.max(a.at||0,b.at||0),level:Math.max(a.level||1,b.level||1),st,mute:n.mute,vib:n.vib,notif:n.notif}}
 function iclPlug(){try{const C=IOS()&&plug('CloudSave');return C&&C.status?C:null}catch(e){return null}}
-function iclPush(j){const C=iclPlug();if(!C||!ICL_OK||!ICL_READY||!j||j===iclLast)return;iclLast=j;C.save({name:'jetfold',data:j,description:'Jetfold'}).catch(()=>{})}
+function iclCheck(){const C=iclPlug();if(!C||!ICL_OK)return Promise.resolve(false);
+  return C.load({name:'jetfold'}).then(x=>{let rem=null,loc=null;try{rem=x&&x.data?JSON.parse(x.data):null}catch(e){}
+    if(!rem||!rem.level||sessionStorage.getItem('icl_once'))return false;
+    try{loc=JSON.parse(localStorage.getItem('jf_cloud')||'null')}catch(e){}
+    if(!loc){try{loc={v:1,at:0,level:mainLv(),st:JSON.parse(JSON.stringify(ST))}}catch(e){return false}}
+    if(!iclAhead(rem,loc))return false;
+    try{track('icl_late',{lv:rem.level||1})}catch(e){}
+    iclApply(mergeSaves(loc,rem),(loc.level||1)<=3&&(rem.level||1)>(loc.level||1));return true}).catch(()=>false)}
+function iclPush(j){const C=iclPlug();if(!C||!ICL_OK||!ICL_READY||!j||j===iclLast)return;
+  if(iclBusy){iclPend=j;return}iclBusy=true;
+  iclCheck().then(ahead=>{if(ahead)return;iclLast=j;return C.save({name:'jetfold',data:j,description:'Jetfold'})}).catch(()=>{})
+    .then(()=>{iclBusy=false;if(iclPend){const p=iclPend;iclPend=null;iclPush(p)}})}
 function iclApply(m,fresh){try{const cur=parseInt(localStorage.getItem('jf_level'))||1;
   localStorage.setItem('jf_level',String(Math.max(cur,m.level||1)));localStorage.setItem('jf_stats',JSON.stringify(m.st||{}));localStorage.setItem('jf_cloud',JSON.stringify(m));
   if(fresh){if(m.mute!=null)localStorage.setItem('kup_mute',m.mute?'1':'0');if(m.vib!=null)localStorage.setItem('jf_vib',m.vib?'1':'0');if(m.notif!=null)localStorage.setItem('jf_notif',m.notif?'1':'0');sessionStorage.setItem('icl_restored',String(m.level||1))}
   sessionStorage.setItem('icl_once','1');location.reload()}catch(e){}}
 function iclAhead(m,loc){const L=(loc&&loc.st)||ST||{},M=m.st||{},cnt=o=>Object.keys(o||{}).length;
   return (m.level||1)>(loc&&loc.level||mainLv())||(M.maxLv||0)>(L.maxLv||0)||cnt(M.badges)>cnt(L.badges)||(!!M.noAds&&!L.noAds)||cnt(M.dd)>cnt(L.dd)||cnt(M.mcup)>cnt(L.mcup)}
+function iclPull(){const C=iclPlug();if(!C||ICL_OK)return;iclTry++;
+  C.status().then(r=>{const av=!!(r&&r.available);
+    /* 13 Dec 2026: status() only reports the iCloud identity token, which can be missing (e.g. iCloud Drive off) while the
+       key-value store still syncs. So the cloud copy is always read; the store is used whenever the copy exists or the token does. */
+    return C.load({name:'jetfold'}).then(x=>{if(!av&&!(x&&x.data)){if(iclTry<5)setTimeout(iclPull,[12,30,60,120][iclTry-1]*1000);return}ICL_OK=true;
+    let rem=null,loc=null;try{rem=x&&x.data?JSON.parse(x.data):null}catch(e){}try{loc=JSON.parse(localStorage.getItem('jf_cloud')||'null')}catch(e){}
+    if(!loc){try{loc={v:1,at:0,level:mainLv(),st:JSON.parse(JSON.stringify(ST))}}catch(e){}}
+    const once=sessionStorage.getItem('icl_once');
+    if(rem&&rem.level&&!once){
+      if(window.ICL_FRESH){iclApply(mergeSaves(loc,rem),true);return}
+      if(iclAhead(rem,loc)){iclApply(mergeSaves(loc,rem),false);return}}
+    ICL_READY=true;cloudPush();try{track('icl_ok',{has:rem?1:0})}catch(e){}
+    if(!rem){[12,30,60,120].forEach(s=>setTimeout(()=>{iclCheck()},s*1000))}})}).catch(()=>{})}
 function sticker(b,locked){
   const ang=((b.id.charCodeAt(0)*7+b.id.length*13)%11)-5;
   if(locked)return '<svg viewBox="0 0 100 100"><g transform="rotate('+ang+' 50 50)"><circle cx="50" cy="50" r="40" fill="rgba(255,254,248,.6)" stroke="#9A8F80" stroke-width="2" stroke-dasharray="5 5"/><g opacity=".22" style="filter:grayscale(1)">'+ICON[b.id]+'</g></g></svg>';
@@ -2801,7 +2825,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.22';
+try{window.JF_VER='1.0.23';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -3034,15 +3058,11 @@ try{if(!ST)ST={name:'',no:1000+Math.floor(Math.random()*9000),since:dayKey(new D
 }catch(e){__jfE(e)}
 let cloudT=0,cloudAt=0;;
 let ICL_OK=false,ICL_READY=false,iclLast='';;
-try{(function iclPull(){const C=iclPlug();if(!C)return;
-  C.status().then(r=>{if(!r||!r.available)return;ICL_OK=true;return C.load({name:'jetfold'}).then(x=>{
-    let rem=null,loc=null;try{rem=x&&x.data?JSON.parse(x.data):null}catch(e){}try{loc=JSON.parse(localStorage.getItem('jf_cloud')||'null')}catch(e){}
-    if(!loc){try{loc={v:1,at:0,level:mainLv(),st:JSON.parse(JSON.stringify(ST))}}catch(e){}}
-    const once=sessionStorage.getItem('icl_once');
-    if(rem&&rem.level&&!once){
-      if(window.ICL_FRESH){iclApply(mergeSaves(loc,rem),true);return}
-      if(iclAhead(rem,loc)){iclApply(mergeSaves(loc,rem),false);return}}
-    ICL_READY=true;cloudPush();try{track('icl_ok',{has:rem?1:0})}catch(e){}})}).catch(()=>{})})();
+let iclBusy=false,iclPend=null;;
+let iclTry=0;;
+try{iclPull();
+}catch(e){__jfE(e)}
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(ICL_OK)iclCheck();else iclPull()});
 }catch(e){__jfE(e)}
 try{(function(){const t=dayKey(new Date()),y=new Date();y.setDate(y.getDate()-1);
   if(ST.last!==t){ST.days=ST.last===dayKey(y)?ST.days+1:1;ST.last=t;saveST()}})();
@@ -3092,11 +3112,11 @@ let BADGES;try{BADGES=([
 let DSTK;try{DSTK=([{id:'silgi',t:T('Silgi'),c:'#FFE0E8'},{id:'cetvel',t:T('Cetvel'),c:'#FFF1A8'},{id:'pergel',t:T('Pergel'),c:'#E6E9EF'},{id:'zil',t:T('Teneffüs Zili'),c:'#FDE2C8'},{id:'tebesir',t:T('Tebeşir'),c:'#DDE7FF'},{id:'kalem',t:T('Kurşun Kalem'),c:'#E3F3D2'}])}catch(e){__jfE(e,"DSTK")}
 const dayNum=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,0,1))/864e5)};;
 const dailyKey=()=>DAILY0+dayNum();;
+</script>
+<script>
 const dailyDoneToday=()=>!!(ST.daily&&ST.daily.last===dayNum());;
 const ymOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');;
 const monDays=ym=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m,0).getDate()};;
-</script>
-<script>
 const monDone=ym=>((ST.dd||{})[ym]||[]).length;;
 const MCOL=['#DDE7FF','#FFE0E8','#E6F4EA','#FFF1A8','#E6F4EA','#FDE2C8','#FFF1A8','#FDE2C8','#FFE0E8','#FDE2C8','#E6E9EF','#DDE7FF'];;
 const XSVG='<svg viewBox="0 0 24 24"><path d="M5 5.5C9 9 14 14 19 18.5M18.5 5C14 9.5 10 13 5.5 19" fill="none" stroke="#5C5242" stroke-width="2.6" stroke-linecap="round"/></svg>';;
@@ -3224,12 +3244,12 @@ let CB;try{CB=({on:!!ST.cb,tw0:TWC.map(o=>Object.assign({},o)),lk0:LOCKC.slice()
 const TWC_CB=[{c:'#E69F00',d:'#8F6400',l:'#F5D08A'},{c:'#56B4E9',d:'#1F6F9E',l:'#B5DDF5'},{c:'#009E73',d:'#006B4E',l:'#8FD6BF'},{c:'#F0E442',d:'#7F7800',l:'#F8F1A6'},{c:'#0072B2',d:'#004D78',l:'#8DB9DA'},{c:'#CC79A7',d:'#8A4570',l:'#E8C0D6'}];;
 const LOCKC_CB=['#D55E00','#0072B2','#009E73','#CC79A7','#E69F00'];;
 const firstRun=()=>mainLv()<=3&&!ST.wins;;
+</script>
+<script>
 try{document.querySelectorAll('[data-t]').forEach(e=>e.innerHTML=T(e.innerHTML));
 }catch(e){__jfE(e)}
 const WORLDS=[{n:'Okul sırası',r:''},{n:'Kütüphane masası',r:'Ödünç kartı'},{n:'Ofis masası',r:'Post-it'},{n:'Tren kompartımanı',r:'Tünel'},{n:'Park bankı',r:'Rüzgâr gülü'},{n:'Pencere önü',r:'Pencere'},{n:'Sahil',r:'Sörf dalgası'},{n:'Havalimanı',r:'Bagaj bandı'},{n:'Uzay',r:'Gezegen'},{n:'Buzul',r:'Buzkıran'}];;
 const WMAX=10;;
-</script>
-<script>
 const WTHUMB={};;
 const WICON=[ // small emblem drawn on each world's swatch
  '<path d="M8 22l14-8 4 6-14 8z" fill="#FFFEF8" stroke="#3B3A44" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 14l4 6" stroke="#3B3A44" stroke-width="1.2"/>',
@@ -3442,12 +3462,12 @@ let PST;try{PST=(WORLDS.slice(0,WMAX).map((W,w)=>{const id='ps'+(w+1);ICON[id]=s
   return{id,w,ws:1,t:T(W.n),c:'#FFFEF8',d:T('{w} dünyasını bitirdin.').replace('{w}',T(W.n)),h:T('{w} dünyasını bitir.').replace('{w}',T(W.n)),ok:()=>ST.maxLv>=(w+1)*30}}))}catch(e){__jfE(e,"PST")}
 try{ALB.push(...PST);
 }catch(e){__jfE(e)}
+</script>
+<script>
 try{if(!ST.psInit){let n=0;PST.forEach(s=>{if(!ST.badges[s.id]&&s.ok()){ST.badges[s.id]=dayKey(new Date());n++}});ST.psInit=1;if(n)ST.psRetro=n;saveST()}
 }catch(e){__jfE(e)}
 const psCount=()=>PST.filter(s=>ST.badges[s.id]).length;;
 const _bookPagesPS=bookPages;;
-</script>
-<script>
 try{bookPages=function(){const P=_bookPagesPS(),i=P.findIndex(p=>p.k==='set');
   P.splice(i<0?P.length:i,0,{k:'set',t:T('Pilot Pasaportu'),items:PST.slice(0,5)},{k:'set',t:T('Pilot Pasaportu'),items:PST.slice(5)});return P};
 }catch(e){__jfE(e)}
