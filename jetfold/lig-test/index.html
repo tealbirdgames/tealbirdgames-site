@@ -592,6 +592,10 @@ body.web #homeBtn,body.web #setBtn{display:none}
 <script>
 (function(){var P='lgt_',S=Storage.prototype,g=S.getItem,s=S.setItem,r=S.removeItem;
 S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.call(this,P+k,v)};S.removeItem=function(k){return r.call(this,P+k)};
+// iPhone Safari: keep the page still while tapping (no rubber-band scroll, no pinch / double-tap zoom); real scroll areas still scroll
+document.addEventListener('touchmove',function(e){if(e.touches.length>1){e.preventDefault();return}var el=e.target;while(el&&el!==document.body&&el.nodeType===1){var cs=getComputedStyle(el);if((cs.overflowY==='auto'||cs.overflowY==='scroll'||cs.overflowX==='auto'||cs.overflowX==='scroll')&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1))return;el=el.parentNode}e.preventDefault()},{passive:false});
+['gesturestart','gesturechange'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
+var st=document.createElement('style');st.textContent='html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none}';document.head.appendChild(st);
 var F=window.fetch;window.fetch=function(u,o){if(String(u).indexOf('/api/jf-ev')>=0||String(u).indexOf('/git/')>=0)return Promise.resolve(new Response('',{status:204}));return F.apply(this,arguments)};
 if(!localStorage.getItem('jf_stats')){localStorage.setItem('jf_level','41');localStorage.setItem('jf_stats',JSON.stringify({name:'',no:1234,since:'2026-12-01',wins:40,perfect:10,hard:2,planes:500,cur:3,best:9,days:5,maxLv:40,badges:{},rated:true,rateAsked:1,acctAsked:1,seen:40,homeIntro:1,psInit:1,dInv:0}));localStorage.setItem('lgt_first','1')}
 })();
