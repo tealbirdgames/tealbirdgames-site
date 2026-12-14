@@ -2873,9 +2873,24 @@ function stampPop(s,next){
     p.animate([{opacity:1},{opacity:0}],{duration:300,delay:80,fill:'forwards'}).onfinish=()=>{p.remove();bump();next&&next()}};
 }
 function lgTitle(k){const L=lgL();let s=LEAGUES[k].t;if(k===4&&L.stars)s+=' '+(L.stars<=5?'★'.repeat(L.stars):'★×'+L.stars);return s}
-function bots(w,tier){const R=mkRng(w*131+tier*977+7),out=[],M=LG_MED[tier];
-  for(let i=0;i<GROUP-1;i++){const z=(R()+R()+R()+R()-2)*1.732,n=BOTN[Math.floor(R()*BOTN.length)]+(R()<.6?Math.floor(R()*98+2):'');
-    out.push({n,t:Math.round(Math.max(M*.45,M*Math.exp(.35*z))*1000),fa:R()*.92})}return out}
+function botName(R,tr){const pk=a=>a[Math.floor(R()*a.length)],intl=!tr||R()<.15,fem=R()<.5;
+  const f=intl?pk(fem?BN_INF:BN_INM):pk(fem?BN_TRF:BN_TRM),s=intl?pk(BN_INS):pk(BN_TRS),num=intl?String(Math.floor(R()*90)+10):pk(BN_PL),yr=String(1985+Math.floor(R()*21)),a=R()<.6?bnAscii:bnLow,x=R();
+  if(x<.16)return f+' '+s[0]+'.';                       // Zeynep K.
+  if(x<.30)return a(f)+num;                             // mert34
+  if(x<.41)return a(f)+'.'+a(s);                        // elif.yilmaz
+  if(x<.50)return a(f)+'_'+a(s).slice(0,3+Math.floor(R()*2));   // burak_kay
+  if(x<.59)return f+' '+s;                              // Ayşe Demir
+  if(x<.67)return a(f)+yr.slice(R()<.5?2:0);            // emre98 / emre1998
+  if(x<.74)return a(f)+a(s);                            // aslidemir
+  if(x<.80)return f;                                    // Selin
+  if(x<.86)return a(f)+a(f).slice(-1)+(R()<.5?a(f).slice(-1):'');  // ecee
+  if(x<.91)return a(f)+'_'+num;                         // kaan_06
+  if(x<.96)return a(f[0])+'.'+a(s);                     // m.celik
+  return f+s[0]+num}
+function bots(w,tier){const R=mkRng(w*131+tier*977+7),N=mkRng(w*7919+tier*104729+3),out=[],M=LG_MED[tier],seen=new Set(),tr=LANG==='tr';
+  for(let i=0;i<GROUP-1;i++){const z=(R()+R()+R()+R()-2)*1.732;let n=botName(N,tr),k=0;while(seen.has(n)&&k++<5)n=botName(N,tr);seen.add(n);R();R();
+    let s=M*Math.exp(.35*z);const q=R();if(s<M*.5)s=M*.5*(1+.25*q);else if(s>M*2.2)s=M*2.2*(1-.15*q);
+    out.push({n,t:Math.round(s*1000+R()*1000),fa:R()*.92})}return out}
 function tBoard(w,tier,best,all){w=w==null?weekNum():w;tier=tier==null?myTier():tier;
   if(best==null){const T=ST.tour;best=T&&T.w===w&&T.best?T.best:0}
   const f=all?1:lgFrac(w),me={n:(ST.name||T('Sen'))+T(' (sen)'),t:best||9e9,me:1};
@@ -2998,7 +3013,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.30';
+try{window.JF_VER='1.0.31';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -3681,6 +3696,14 @@ const lgL=()=>{ST.lg=ST.lg||{tier:0,best:0};return ST.lg};;
 const lgAtt=T=>T&&T.w===weekNum()?T:{w:weekNum(),tier:myTier(),best:0,att:0,ext:0};;
 const lgLeft=T=>LG_FREE+(T.ext||0)-(T.att||0);;
 const tourKey=i=>TOUR0+weekNum()*100+((TR.att||0)%10)*10+i;;
+const BN_TRM=['Mert','Emre','Burak','Can','Kaan','Efe','Arda','Yusuf','Ömer','Ali','Mehmet','Ahmet','Mustafa','Berk','Deniz','Onur','Serkan','Oğuz','Tolga','Cem','Barış','Uğur','Hakan','Furkan','Enes','Eren','Kerem','Alp','Batuhan','Doğukan','Yiğit','Selim','Tuna','Ozan','Murat','Volkan','Sinan','Görkem','Umut','Hüseyin'];;
+let BN_TRF;try{BN_TRF=(['Zeynep','Elif','Ayşe','Selin','Ece','Defne','Merve','Büşra','İrem','Esra','Gizem','Seda',T('Damla'),'Ceren','Buse','Melis','Aslı','Derya','Nazlı','Pelin','Tuğba','Özge','Dilara','Sena','Beril','Cansu','İpek','Ebru','Yağmur','Gamze','Nehir','Duru','Simge','Hande','Şeyma','Kübra','Begüm','Ezgi','Sude','Ela'])}catch(e){__jfE(e,"BN_TRF")}
+let BN_TRS;try{BN_TRS=(['Yılmaz','Kaya','Demir','Şahin','Çelik','Yıldız','Yıldırım','Öztürk','Aydın','Özdemir','Arslan','Doğan','Kılıç','Aslan','Çetin','Kara','Koç','Kurt','Özkan',T('Şimşek'),'Polat','Erdoğan',T('Güneş'),'Aksoy','Ateş','Bulut','Tekin','Uçar','Kaplan','Avcı','Korkmaz','Ünal','Taş','Acar','Erol','Bozkurt','Toprak','Yavuz','Karaca','Turan'])}catch(e){__jfE(e,"BN_TRS")}
+const BN_INF=['Emma','Olivia','Sofia','Mia','Lena','Chloe','Lucia','Giulia','Ana','Hannah','Yuki','Sara','Julia','Nina','Laura','Maya','Elena','Ines','Clara','Mei'];;
+const BN_INM=['Liam','Noah','Lucas','Leon','Mateo','Luca','Jonas','Hugo','Jake','Daniel','Ryan','Max','Felix','Kenji','Diego','Marco','Ethan','Oliver','Tomás','Ivan'];;
+const BN_INS=['Smith','Müller','García','Rossi','Martin','Silva','Kim','Tanaka','Novak','Fischer','Lopez','Brown','Weber','Costa','Moreau','Ivanova','Park','Schmidt','Ferrari','Santos'];;
+const BN_PL=['34','06','35','16','07','01','41','42','61','27','55','26','38','33','10','21','44','25','52','20'];;
+const bnLow=s=>s.toLocaleLowerCase('tr-TR'),bnAscii=s=>bnLow(s).replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/[áà]/g,'a').replace(/é/g,'e').replace(/ó/g,'o');;
 let LGP=null;;
 let lgTry=0;;
 try{Object.assign(TRAILS,{lgumus:{t:T('Gümüş çizgi')},lgaltin:{t:T('Altın kıvılcım')},lgelmas:{t:T('Elmas iz')}});
