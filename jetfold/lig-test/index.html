@@ -564,6 +564,20 @@ body.web #homeBtn,body.web #setBtn{display:none}
 .tGo small{font-weight:500;opacity:.75}
 .pop .note.lgIn .big{display:flex;justify-content:center;margin:6px 0 2px}.pop .note.lgIn p{text-align:left}
 
+/* living rank emblems (14 Dec 2026) — sweep 700 ms of a 4 s loop; sparkles 500 ms of 3 s / 3.3 s; breath 2.4 s */
+.lgLive{overflow:visible}
+.lgSw{transform:translateX(-26px) skewX(-18deg);animation:lgSweep 4s infinite}
+@keyframes lgSweep{0%{transform:translateX(-26px) skewX(-18deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}17.5%,100%{transform:translateX(74px) skewX(-18deg)}}
+.lgSp{transform-box:fill-box;transform-origin:center;opacity:0;animation:lgSpark 3s infinite}
+.lgSp.b{animation-duration:3.3s;animation-delay:1.4s}
+@keyframes lgSpark{0%{opacity:0;transform:scale(.3) rotate(0deg);animation-timing-function:cubic-bezier(.2,.8,.3,1)}8%{opacity:1;transform:scale(1.04) rotate(20deg);animation-timing-function:cubic-bezier(.45,0,.55,1)}10%{opacity:1;transform:scale(1) rotate(24deg);animation-timing-function:cubic-bezier(.4,0,1,1)}16.7%,100%{opacity:0;transform:scale(.3) rotate(40deg)}}
+.lgBr{transform-origin:50% 55%;animation:lgBreath 2.4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes lgBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+.lgStars{white-space:nowrap}.lgStars i{display:inline-block;font-style:normal;color:#E0A800;animation:lgTw 1.6s cubic-bezier(.45,0,.55,1) infinite}
+.lgStars i:nth-child(2){animation-duration:1.7s;animation-delay:.2s}.lgStars i:nth-child(3){animation-duration:1.8s;animation-delay:.4s}.lgStars i:nth-child(4){animation-duration:1.65s;animation-delay:.6s}.lgStars i:nth-child(5){animation-duration:1.75s;animation-delay:.8s}
+@keyframes lgTw{0%,100%{opacity:.65;transform:scale(1)}50%{opacity:1;transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.lgSw,.lgSp,.lgBr,.lgStars i{animation:none}.lgSp{opacity:0}}
+
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
 </head>
@@ -1670,14 +1684,14 @@ function spFx(q,nq){const[r,c,k]=q,i=S.sps.findIndex(s=>s[0]===r&&s[1]===c),el=S
     if(pe){pe.animate([{transform:'scale(1)'},{transform:'scale(1.18)',offset:.3},{transform:'scale(1)'}],{duration:700,easing:'ease-out'});const ob=pe.querySelector('.orb');if(ob)ob.animate([{opacity:.6,stroke:'#A9BCFF'},{opacity:1,stroke:'#FFFFFF'},{opacity:.6,stroke:'#A9BCFF'}],{duration:800})}}
   else if(k>=10)return;
   else if(k===4){sGlass();if(el)el.animate([{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.12)',filter:'brightness(1.35)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:380,easing:'ease-out'})}}
-</script>
-<script>
 function iceBreak(q){sIce();haptic('unlock');const w=q.el.querySelector('.wetfx');if(!w)return;const ck=w.querySelector('.crk');
   if(ck)ck.animate([{opacity:0},{opacity:1}],{duration:RM?60:170,fill:'forwards'});
   setTimeout(()=>{w.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.18)'}],{duration:RM?120:260,fill:'forwards'}).onfinish=()=>w.remove();
     if(!RM){const[r,c]=q.cells[0],x=cxy(c),y=cxy(r);for(let i=0;i<9;i++){const s=document.createElement('i');s.className='ishard';s.style.left=x-4+'px';s.style.top=y-4+'px';const a=i/9*Math.PI*2+Math.random()*.5,dd=step*(.55+Math.random()*.5),sz=.6+Math.random()*.9;
       board.appendChild(s);s.animate([{transform:'translate(0,0) rotate(0) scale('+sz+')',opacity:1},{transform:'translate('+Math.cos(a)*dd+'px,'+(Math.sin(a)*dd+step*.35)+'px) rotate('+(Math.random()*540-270)+'deg) scale('+sz*.6+')',opacity:0}],{duration:520+Math.random()*200,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'}).onfinish=()=>s.remove()}}
     q.bob.animate([{transform:'translateX(0)'},{transform:'translateX(-2px) rotate(-4deg)'},{transform:'translateX(2px) rotate(4deg)'},{transform:'translateX(-1px)'},{transform:'translateX(0)'}],{duration:300,easing:'ease-out'})},RM?60:170)}
+</script>
+<script>
 function tAt(tot,flight,x){if(x<=0)return 0;if(x>=tot)return flight;let lo=0,hi=1;for(let k=0;k<18;k++){const m=(lo+hi)/2;if(tot*easeIn((m-.08)/.92)>=x)hi=m;else lo=m}return hi*flight}
 function pathWait(pts,arr){const now=performance.now();let w=0;(pts||[]).forEach((q,j)=>{if(!inB(q))return;const t=S.rel.get(q[0]*S.N+q[1]);if(t){const need=t-now-(arr?arr(j):0);if(need>w)w=need}});return Math.min(w,1600)}
 function book(k,until){if((S.rel.get(k)||0)<until)S.rel.set(k,until)}
@@ -2872,7 +2886,7 @@ function openTour(){ac();const L=lgL();if(!L.intro){lgIntro(()=>{L.intro=1;saveS
   let rows='';B.a.forEach((r,i)=>{const k=i+1;rows+=row(r,k);if(k===UP&&tier<4)rows+='<tr class="ln up"><td colspan="3">▲ '+T('yükselme hattı')+'</td></tr>';if(k===GROUP-DOWN&&tier>0)rows+='<tr class="ln dn"><td colspan="3">▼ '+T('düşme hattı')+'</td></tr>'});
   const btn=left>0?'<button class="btn tGo">'+(Tt.best?T('Tekrar dene'):T('Başla'))+' <small>('+T('{n} hak').replace('{n}',left)+')</small></button>'
     :(Tt.ext||0)<LG_EXTRA&&!window.JF_WEB?'<button class="btn tAd">▶ '+T('Reklam izle, +1 hak')+'</button>':'<button class="btn b2" disabled>'+T('Hakların bitti. Yeni tur: {t}').replace('{t}',weekLeft())+'</button>';
-  const P=openPanel('<div class="tHead">'+lgEmblem(tier,56)+'<div style="flex:1"><h2>'+lgTitle(tier)+'</h2><div class="sub">'+T('Tur ')+w+' · '+T('bitmesine ')+weekLeft()+(L.w1>=3?' · <b>'+T('Efsane')+'</b>':'')+'</div></div><button class="tHelp" aria-label="?">?</button></div>'+
+  const P=openPanel('<div class="tHead">'+lgEmblemLive(tier,56)+'<div style="flex:1"><h2>'+lgTitleLive(tier)+'</h2><div class="sub">'+T('Tur ')+w+' · '+T('bitmesine ')+weekLeft()+(L.w1>=3?' · <b>'+T('Efsane')+'</b>':'')+'</div></div><button class="tHelp" aria-label="?">?</button></div>'+
     '<div class="lgLad">'+LEAGUES.map((g,i)=>'<span class="'+(i===tier?'on':i<tier?'pass':'')+'">'+lgEmblem(i,26)+'<small>'+g.t.split(' ')[0]+'</small></span>').join('<i></i>')+'</div>'+
     '<div class="tRules">'+T('Her denemede yeni 5 sayfa. En kısa toplam süre kazanır, her çarpma +10 sn. En iyi süren sayılır.')+' '+(tier<4?T('İlk 3 bir üst lige çıkar'):T('İlk 3 yıldız kazanır'))+(tier>0?', '+T('son 5 bir alt lige düşer.'):'.')+'</div>'+
     '<div class="tMe">'+(Tt.best?'<span>'+T('En iyi süren')+' <b>'+fmtT(Tt.best)+'</b></span><span>'+T('Grupta')+' <b>'+B.rank+'.</b> / '+GROUP+'</span>':'<span>'+T('Bu tur henüz uçmadın.')+'</span><span>'+T('Uç ve grubuna yerleş!')+'</span>')+'</div>'+
@@ -2926,7 +2940,7 @@ function lgResultPop(R){const p=document.createElement('div');p.className='pop';
     document.body.appendChild(p);sPaper();p.querySelector('.btn').onclick=()=>{ac();p.remove();openTour()};p.querySelector('.lnk').onclick=()=>{ac();p.remove()};return}
   const head=R.up?T('YÜKSELDİN!'):R.dn?T('DÜŞTÜN'):R.star?T('YILDIZ KAZANDIN!'):T('LİGDE KALDIN');
   const msg=R.up?T('Bir üst ligdesin, rakipler daha hızlı!'):R.dn?T('Üzülme, yeni turda geri çıkarsın.'):R.nt===4?T('Profesyonel ligde ilk 3 yıldız kazanır.'):T('Bir sonraki turda ilk 3\'e gir, yüksel!');
-  p.innerHTML='<div class="note lgRes"><div class="lgBig">'+lgEmblem(R.nt,110)+'</div><div class="lbl">'+head+'</div><h3>'+lgTitle(R.nt)+'</h3><p>'+T('Geçen turda grubunda {n}. oldun.').replace('{n}','<b>'+R.r+'</b>')+' '+msg+'</p><div class="bts"><button class="btn">'+T('Devam')+'</button></div></div>';
+  p.innerHTML='<div class="note lgRes"><div class="lgBig">'+lgEmblemLive(R.nt,110,R.up||R.star?750:0)+'</div><div class="lbl">'+head+'</div><h3>'+lgTitleLive(R.nt)+'</h3><p>'+T('Geçen turda grubunda {n}. oldun.').replace('{n}','<b>'+R.r+'</b>')+' '+msg+'</p><div class="bts"><button class="btn">'+T('Devam')+'</button></div></div>';
   document.body.appendChild(p);const em=p.querySelector('.lgBig');
   if(R.up||R.star){sWin();confetti();em.animate([{transform:'translateY(40px) scale(.5) rotate(-20deg)',opacity:0,easing:'cubic-bezier(.2,.8,.3,1)'},{transform:'translateY(-10px) scale(1.15) rotate(6deg)',opacity:1,offset:.7,easing:'cubic-bezier(.45,0,.55,1)'},{transform:'none'}],{duration:700})}
   else if(R.dn){sLose();em.animate([{transform:'translateY(-30px)',opacity:0},{transform:'none',opacity:1}],{duration:500,easing:'cubic-bezier(.2,.8,.3,1)'})}else sPaper();
@@ -2949,7 +2963,7 @@ function lgIntro(done){const S3=[
     p.querySelector('.btn').onclick=()=>{ac();sPaper();if(i<2){i++;draw()}else{p.remove();done&&done()}}};draw()}
 function tourInvite(cont){const L=lgL(),w=weekNum();L.inv=w;ST.dInv=dayNum();saveST();try{ev('tour_inv',level)}catch(e){}
   const p=document.createElement('div'),tier=myTier();p.className='pop';
-  p.innerHTML='<div class="note"><div class="big">'+lgEmblem(tier,64)+'</div><div class="lbl">'+lgTitle(tier)+'</div><h3>'+(L.j?T('Yeni lig turu başladı!'):T('Lig açıldı!'))+'</h3><p>'+T('5 sayfa, en kısa süre kazanır. İlk 3 bir üst rütbeye çıkar.')+' '+T('Tur bitimine')+' '+weekLeft()+'.</p><div class="bts"><button class="btn">'+T('Şimdi uç')+'</button><button class="lnk">'+T('Sonra')+'</button></div></div>';
+  p.innerHTML='<div class="note"><div class="big">'+lgEmblemLive(tier,64)+'</div><div class="lbl">'+lgTitleLive(tier)+'</div><h3>'+(L.j?T('Yeni lig turu başladı!'):T('Lig açıldı!'))+'</h3><p>'+T('5 sayfa, en kısa süre kazanır. İlk 3 bir üst rütbeye çıkar.')+' '+T('Tur bitimine')+' '+weekLeft()+'.</p><div class="bts"><button class="btn">'+T('Şimdi uç')+'</button><button class="lnk">'+T('Sonra')+'</button></div></div>';
   document.body.appendChild(p);sPaper();p.firstChild.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.2,.8,.3,1)'});
   const close=()=>{p.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}).onfinish=()=>p.remove()};
   p.querySelector('.btn').onclick=()=>{ac();try{ev('tour_inv_go',level)}catch(e){}p.remove();if(homeOn)openTour();else{started=false;level=mainLv();showHome(true);setTimeout(openTour,900)}};
@@ -2960,6 +2974,14 @@ async function lgNotif(){const LN=plug('LocalNotifications'),L=ST.lg;if(!LN||!L|
     const n=[{id:10,title:'Jetfold',body:T('Yeni lig turu başladı! Geçen turun sonucu seni bekliyor.'),schedule:{at:nx},isExactNotification:false}];
     const T0=ST.tour;if(last>new Date()&&!(T0&&T0.w===w&&lgLeft(T0)<=0))n.push({id:11,title:'Jetfold',body:T('Lig turu yarın bitiyor. Sıralamanı korumak için bir kez daha uç!'),schedule:{at:last},isExactNotification:false});
     await LN.schedule({notifications:n})}catch(e){}}
+function lgEmblemLive(k,sz,delay){const s=_lgEmblemPlain(k,sz);if(k<1)return s;const id='lgc'+(++lgUid),d=delay?' style="animation-delay:'+delay+'ms"':'';
+  const clip='<defs><clipPath id="'+id+'"><path d="M32 4l24 9v20c0 17-11 28-24 35C19 61 8 50 8 33V13z"/></clipPath></defs>';
+  const sweep='<g clip-path="url(#'+id+')"><rect class="lgSw"'+d+' x="0" y="-6" width="16" height="84" fill="#fff" opacity=".55"/></g>';
+  const sp=(x,y,r,c)=>'<path class="lgSp '+c+'" d="M'+x+' '+(y-r)+'Q'+(x+r*.18)+' '+(y-r*.18)+' '+(x+r)+' '+y+'Q'+(x+r*.18)+' '+(y+r*.18)+' '+x+' '+(y+r)+'Q'+(x-r*.18)+' '+(y+r*.18)+' '+(x-r)+' '+y+'Q'+(x-r*.18)+' '+(y-r*.18)+' '+x+' '+(y-r)+'z" fill="#FFF7D6" stroke="#C99A1E" stroke-width="1"/>';
+  const extra=k>=3?sp(10,13,9,'a')+sp(55,25,7,'b'):'';
+  // the light passes over the shield but under the plane mark; sparkles sit on top
+  return s.replace('<svg ','<svg class="lgLive'+(k>=4?' lgBr':'')+'" ').replace('<polygon',clip+sweep+'<polygon').replace('</svg>',extra+'</svg>')}
+function lgTitleLive(k){const L=lgL();let s=LEAGUES[k].t;if(k===4&&L.stars){const n=Math.min(L.stars,5);s+=' <span class="lgStars">'+'<i>★</i>'.repeat(n)+(L.stars>5?'×'+L.stars:'')+'</span>'}return s}
 </script>
 <script>
 const LANGS=['tr','en','de','fr','es','pt','it','ru','ja','ko','id','hi'];;
@@ -3258,7 +3280,7 @@ let BADGES;try{BADGES=([
   {id:'kalp',t:T('Resim Çizen'),d:T('İlk resimli sayfayı bitirdin (14. bölüm).'),c:'#FFE0E8',ok:()=>ST.maxLv>=14},
   {id:'islak',t:T('Buz Pilotu'),d:T('Buzlu uçakları ilk kez çözdün (18. bölüm).'),c:'#D6EBFA',ok:()=>ST.maxLv>=18},
   {id:'gun',t:T('Her Gün Uçuş'),d:T('3 gün üst üste oynadın.'),c:'#FDE2C8',ok:()=>ST.days>=3},
-  {id:'lg_bronz',t:T('Amatör Ligi'),d:T('Amatör Ligi\'ne yükseldin.'),c:'#FBE3D0',ok:()=>false},{id:'lg_gumus',t:T('Tecrübeli Ligi'),d:T('Tecrübeli Ligi\'ne yükseldin.'),c:'#EEF1F6',ok:()=>false},
+  {id:'lg_bronz',t:T('Amatör Ligi'),d:T('Amatör Ligi\'ne yükseldin.'),c:'#FBE3D0',ok:()=>false,foil:1},{id:'lg_gumus',t:T('Tecrübeli Ligi'),d:T('Tecrübeli Ligi\'ne yükseldin.'),c:'#EEF1F6',ok:()=>false,foil:1},
   {id:'lg_altin',t:T('Usta Ligi'),d:T('Usta Ligi\'ne yükseldin.'),c:'#FFF1A8',ok:()=>false,foil:1},{id:'lg_elmas',t:T('Profesyonel Ligi'),d:T('Profesyonel Ligi\'ne yükseldin.'),c:'#DDF1FA',ok:()=>false,foil:1},
   {id:'destek',t:T('Destekçi Pilot'),d:T('Reklamsız oyunu alıp küçük stüdyomuza destek oldun. Teşekkürler!'),c:'#FFF1A8',ok:()=>!!ST.noAds},
   {id:'filo',t:T('Filo Komutanı'),d:T('Toplam 500 uçak uçurdun.'),c:'#E3F3D2',ok:()=>ST.planes>=500},
@@ -3675,6 +3697,8 @@ try{showHome=function(a){tourAbort();const r=_showHomeLg.apply(this,arguments);s
 }catch(e){__jfE(e)}
 try{setTimeout(()=>{try{lgCheck();lgNotif()}catch(e){}},4000);
 }catch(e){__jfE(e)}
+let lgUid=0;;
+const _lgEmblemPlain=lgEmblem;;
 try{drawSnd();
 }catch(e){__jfE(e)}
 try{if(window.JF_WEB)webStart();else if(firstRun())quickStart();else showHome(false);
