@@ -610,6 +610,7 @@ S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return s.
 document.addEventListener('touchmove',function(e){if(e.touches.length>1){e.preventDefault();return}var el=e.target;while(el&&el!==document.body&&el.nodeType===1){var cs=getComputedStyle(el);if((cs.overflowY==='auto'||cs.overflowY==='scroll'||cs.overflowX==='auto'||cs.overflowX==='scroll')&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1))return;el=el.parentNode}e.preventDefault()},{passive:false});
 ['gesturestart','gesturechange'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});
 var st=document.createElement('style');st.textContent='html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none}';document.head.appendChild(st);
+try{window.JF_NOHSW=localStorage.getItem('nohsw')==='1'}catch(e){}
 var F=window.fetch;window.fetch=function(u,o){if(String(u).indexOf('/api/jf-ev')>=0||String(u).indexOf('/git/')>=0)return Promise.resolve(new Response('',{status:204}));return F.apply(this,arguments)};
 if(!localStorage.getItem('jf_stats')){localStorage.setItem('jf_level','41');localStorage.setItem('jf_stats',JSON.stringify({name:'',no:1234,since:'2026-12-01',wins:40,perfect:10,hard:2,planes:500,cur:3,best:9,days:5,maxLv:40,badges:{},rated:true,rateAsked:1,acctAsked:1,seen:40,homeIntro:1,psInit:1,dInv:0}));localStorage.setItem('lgt_first','1')}
 })();
@@ -1099,7 +1100,7 @@ function sLose(){if(sfxPlay('lose'))return;const a=ac();if(!a||muted)return;[392
 function haptic(kind){if(typeof nvHaptic==='function'&&nvHaptic(kind))return;
   const pat={tap:12,crash:[35,45,35],tick:8,unlock:[10,30,10]}[kind]||10;
   try{if(navigator.vibrate&&navigator.vibrate(pat))return}catch(e){}
-  try{HSW&&HSW.click()}catch(e){}
+  try{if(HSW&&!window.JF_NOHSW){const X=scrollX,Y=scrollY;HSW.click();if(scrollX!==X||scrollY!==Y)scrollTo(X,Y)}}catch(e){}
 }
 function buzz(ms){haptic(ms>=30?'crash':'tick')}
 function sPageTurn(){const a=ac();if(!a||muted)return;pageTurnAt(a,a.destination,a.currentTime)}
@@ -3106,7 +3107,7 @@ try{try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e)
 const SFX={buf:{},ld:{},v:{launch:.6,crash:.55,tick:.4,worldwin:.7,paper:.5,lose:.6,win:.6}};;
 try{document.addEventListener('pointerdown',()=>{if(!SFX.buf.launch)sfxLoad()},true);
 }catch(e){__jfE(e)}
-let HSW;try{HSW=((()=>{try{const l=document.createElement('label');l.style.cssText='position:fixed;left:-99px;top:0;opacity:0;pointer-events:none';const c=document.createElement('input');c.type='checkbox';c.setAttribute('switch','');l.appendChild(c);document.body.appendChild(l);return l}catch(e){return null}})())}catch(e){__jfE(e,"HSW")}
+let HSW;try{HSW=((()=>{try{const l=document.createElement('label');l.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const c=document.createElement('input');c.type='checkbox';c.setAttribute('switch','');c.tabIndex=-1;c.addEventListener('focus',()=>{try{c.blur()}catch(e){}});l.appendChild(c);document.body.appendChild(l);return l}catch(e){return null}})())}catch(e){__jfE(e,"HSW")}
 let PB=null;;
 const MUS={cur:-1,src:null,g:null,buf:{},want:-1,duck:1};;
 let musicOn=true;;
@@ -3717,6 +3718,7 @@ function go(){if(typeof ST==='undefined'||typeof weekNum!=='function'){setTimeou
  mk('TEST · Turu bitir',function(){var L=ST.lg;if(!L||!L.j||!ST.tour||ST.tour.w!==weekNum()||!ST.tour.best){toast('Önce ligde bir deneme bitir.');return}ST.tour.w=weekNum()-1;L.lw=weekNum()-2;saveST();if(typeof homeOn!=='undefined'&&!homeOn){started=false;level=mainLv();showHome(true)}setTimeout(lgCheck,900)});
  mk('TEST · Tur kaçır',function(){var L=ST.lg;if(!L||!L.j){toast('Önce ligde bir deneme bitir.');return}ST.tour=null;L.lw=weekNum()-2;L.abs=0;saveST();lgCheck()});
  mk('TEST · Hakları yenile',function(){if(ST.tour){ST.tour.att=0;ST.tour.ext=0;saveST()}toast('Deneme hakların yenilendi.')});
+ mk('TEST · Titreşim: açık/kapalı',function(){window.JF_NOHSW=!window.JF_NOHSW;try{localStorage.setItem('nohsw',window.JF_NOHSW?'1':'0')}catch(e){}toast(window.JF_NOHSW?'Titreşim kapalı':'Titreşim açık')});
  mk('TEST · Sıfırla',function(){Object.keys(window.localStorage).forEach(function(k){if(k.indexOf('lgt_')===0)window.localStorage.removeItem(k.slice(4))});location.reload()});
  document.body.appendChild(b)}
 setTimeout(go,1500)})();
