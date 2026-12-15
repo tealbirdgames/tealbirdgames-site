@@ -16,8 +16,8 @@
 <link rel="apple-touch-icon" href="/pano/jetfold/simge-180.png">
 <link rel="manifest" href="/pano/jetfold/manifest.webmanifest">
 <link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
-<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261208a">
-<script src="/pano/jetfold/jetfold.js?v=20261208a" defer></script>
+<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261215b">
+<script src="/pano/jetfold/jetfold.js?v=20261215b" defer></script>
 </head>
 <body>
 <header class="ust">
@@ -54,61 +54,95 @@
       <h2 class="sayfa-baslik">Bugün</h2>
       <p class="note" id="okNot"></p>
     </div>
-    <div class="secim" role="group" aria-label="Aralık" id="aralik">
-      <button type="button" data-g="7" aria-pressed="false">7 gün</button>
-      <button type="button" data-g="14" aria-pressed="true">14 gün</button>
-      <button type="button" data-g="30" aria-pressed="false">30 gün</button>
+    <div class="arac-sag">
+      <button type="button" class="cip" id="inceleBtn" aria-pressed="false" title="Apple'ın inceleme cihazları (ABD, 1. bölümü hiç geçmeyen kurulumlar)">Apple inceleme cihazları gizli</button>
+      <div class="secim" role="group" aria-label="Aralık" id="aralik">
+        <button type="button" data-g="7" aria-pressed="false">7 gün</button>
+        <button type="button" data-g="14" aria-pressed="true">14 gün</button>
+        <button type="button" data-g="30" aria-pressed="false">30 gün</button>
+      </div>
     </div>
   </div>
 
-  <div class="kpis" id="kpis"></div>
+  <nav class="bolum-nav" aria-label="Bölümler">
+    <a href="#b-ozet">Özet</a><a href="#b-oyuncu">Oyuncular</a><a href="#b-bolum">Bölümler</a><a href="#b-lig">Lig</a><a href="#b-davet">Davetler ve paylaşım</a><a href="#b-reklam">Reklam</a><a href="#b-teknik">Teknik</a>
+  </nav>
 
-  <section class="card">
-    <div class="kart-ust"><div><h3>Günlük oyuncular</h3><p class="note">Mavi: o gün oynayan. Yeşil: o gün ilk kez gelen.</p></div>
-      <div class="lejant"><span><i class="l-eski"></i>Oynayan</span><span><i class="l-yeni"></i>Yeni</span></div></div>
-    <div id="grafik"></div>
-    <div class="scroll gl-tablo" id="gunTablo"></div>
+  <section id="b-ozet" class="bolum">
+    <div class="card ozet-kart"><p class="ozet-cumle" id="ozetCumle"></p></div>
+    <div class="kpis" id="kpis"></div>
   </section>
 
-  <div class="izgara iki-bir">
-    <section class="card">
-      <h3>Bölümler</h3>
-      <p class="note">Seçili aralıkta. Kazanma oranı = kazanılan ÷ (kazanılan + kaybedilen). Yarım = bölüm ortasında oyundan çıkan.</p>
-      <div class="scroll uzun" id="bolumTablo"></div>
-    </section>
-    <div class="sayfa">
-      <section class="card"><h3>En zor bölümler</h3><p class="note">En az 5 kez bitirilmiş, kazanma oranı en düşük.</p><div id="zorlar"></div></section>
+  <section id="b-oyuncu" class="bolum">
+    <h2 class="bolum-baslik">Oyuncular</h2>
+    <div class="card">
+      <div class="kart-ust"><div><h3>Günlük oyuncular</h3><p class="note">Her çubuk bir gün. Alttaki mavi kısım daha önce de oynamış olanlar, üstteki yeşil kısım o gün ilk kez gelenler.</p></div>
+        <div class="lejant"><span><i class="l-s1"></i>Daha önce gelen</span><span><i class="l-s3"></i>Yeni</span></div></div>
+      <div class="grafik-kutu" id="grafik"></div>
+      <details class="tablo-ac"><summary>Tablo olarak gör</summary><div class="scroll gl-tablo" id="gunTablo"></div></details>
+    </div>
+  </section>
+
+  <section id="b-bolum" class="bolum">
+    <h2 class="bolum-baslik">Bölümler</h2>
+    <div class="card">
+      <div class="kart-ust"><div><h3>Dünyalara göre ilerleme</h3><p class="note">Seçili aralıkta oynayanlar, şimdiye kadar hangi dünyaya kadar gitti. Açık çubuk: dünyaya girdi. Koyu çubuk: dünyayı bitirdi.</p></div>
+        <div class="lejant"><span><i class="l-gir"></i>Girdi</span><span><i class="l-bit"></i>Bitirdi</span></div></div>
+      <div id="dunyalar"></div>
+    </div>
+    <div class="card">
+      <div class="kart-ust"><div><h3>Zorluk haritası</h3><p class="note">300 bölüm, her satır bir dünya. Kare ne kadar koyuysa oyuncular orada o kadar çok kaybediyor. Kareye dokun: ayrıntı.</p></div>
+        <div class="lejant olcek" id="zorLejant"></div></div>
+      <div class="harita" id="harita"></div>
+      <div class="harita-detay note" id="haritaDetay">Bir kareye dokun.</div>
+    </div>
+    <div class="izgara">
+      <section class="card"><h3>En zor bölümler</h3><p class="note">En az 5 kez bitirilmiş, en çok kaybedilen.</p><div id="zorlar"></div></section>
       <section class="card"><h3>En çok yarım bırakılan</h3><p class="note">Oyuncunun bölüm ortasında oyunu kapattığı yerler.</p><div id="birakilan"></div></section>
-      <section class="card"><h3>Oyuncular nereye kadar geldi</h3><p class="note">Her oyuncunun bu aralıkta geçtiği en yüksek bölüm, 10'luk gruplar.</p><div id="vardi"></div></section>
     </div>
-  </div>
-
-  <section class="card">
-    <h3>Reklam ve satın alma</h3>
-    <p class="note">Seçili aralık. Gelir buradan görünmez; AdMob ve App Store Connect'te.</p>
-    <div class="kpis dort ic" id="rkKpis"></div>
-    <div id="odulTur" class="alt-not"></div>
+    <details class="card tablo-ac"><summary>Bütün bölümler tablo olarak</summary><p class="note">Kazanma oranı = kazanılan ÷ (kazanılan + kaybedilen). Yarım = bölüm ortasında oyundan çıkan.</p><div class="scroll uzun" id="bolumTablo"></div></details>
   </section>
 
-  <div class="izgara">
-    <section class="card"><h3>Stickerlar</h3><p class="note">Seçili aralıkta kazanılan stickerlar.</p><div class="scroll" id="sticker"></div></section>
-    <section class="card"><h3>Sürümler</h3><p class="note">Son 2 günde oynayanların en son sürümü. Güncel = sunucudaki güncelleme.</p><div id="surum"></div></section>
-  </div>
+  <section id="b-lig" class="bolum">
+    <h2 class="bolum-baslik">Lig</h2>
+    <div class="kpis" id="ligKpis"></div>
+    <div class="izgara">
+      <section class="card"><h3>Oyuncular hangi rütbede</h3><p class="note">Ligi bir kez bile oynamış herkesin şu anki rütbesi.</p><div id="rutbe"></div></section>
+      <section class="card"><h3>Tur sonuçları</h3><p class="note">Seçili aralıkta biten turlar: kaç kişi yükseldi, kaldı, düştü.</p><div id="ligSonuc"></div><h4 class="alt-not">Deneme süreleri (5 sayfa toplam)</h4><div id="ligSure"></div></section>
+    </div>
+  </section>
 
-  <div class="izgara">
-    <section class="card"><h3>Ülkeler</h3><p class="note">Seçili aralıkta oynayan. Ülke, bağlantıdan (Cloudflare) gelir.</p><div id="ulke"></div></section>
-    <section class="card"><h3>Cihazlar</h3><p class="note">İşletim sistemi sürümü.</p><div id="isletim"></div></section>
-  </div>
+  <section id="b-davet" class="bolum">
+    <h2 class="bolum-baslik">Davetler ve paylaşım</h2>
+    <div class="izgara">
+      <section class="card"><h3>Günün Sayfası daveti</h3><p class="note">Bölüm sonunda çıkan davetten sayfayı bitirmeye kadar (kişi).</p><div id="gsHuni"></div></section>
+      <section class="card"><h3>Lig daveti</h3><p class="note">Her turda bir kez çıkan davetten denemeyi bitirmeye kadar (kişi).</p><div id="ligHuni"></div></section>
+    </div>
+    <div class="kpis dort" id="paylasKpis"></div>
+  </section>
 
-  <div class="izgara">
-    <section class="card"><h3>Hata raporları</h3><p class="note">Oyunun açılırken ya da oynarken gönderdiği hatalar.</p><div id="hata"></div></section>
-    <section class="card"><h3>Siteden App Store'a</h3><p class="note">tealbirdgames.com'daki Jetfold düğmesine basanlar.</p><div id="tiklama"></div></section>
-  </div>
+  <section id="b-reklam" class="bolum">
+    <h2 class="bolum-baslik">Reklam ve satın alma</h2>
+    <div class="card">
+      <p class="note">Seçili aralık. Gelir buradan görünmez; AdMob ve App Store Connect'te.</p>
+      <div class="kpis dort ic" id="rkKpis"></div>
+      <div id="odulTur" class="alt-not"></div>
+    </div>
+  </section>
 
-  <section class="card"><h3>Veritabanı kullanımı</h3><p class="note">Cloudflare D1 ücretsiz sınırı, iki oyunun toplamı (yaklaşık). Her gün 03:00'te sıfırlanır.</p><div class="kpis dort ic" id="kullanim"></div></section>
+  <section id="b-teknik" class="bolum">
+    <h2 class="bolum-baslik">Teknik</h2>
+    <details class="card tablo-ac"><summary>Sürümler · <span id="surumOzet"></span></summary><p class="note">Son 2 günde oynayanların en son sürümü. Güncel = sunucudaki güncelleme.</p><div id="surum"></div></details>
+    <details class="card tablo-ac"><summary>Hatalar · <span id="hataOzet"></span></summary><p class="note">Oyunun açılırken ya da oynarken gönderdiği hatalar.</p><div id="hata"></div></details>
+    <details class="card tablo-ac"><summary>Ülkeler ve cihazlar</summary><div class="izgara"><div><h4>Ülkeler</h4><div id="ulke"></div></div><div><h4>İşletim sistemi</h4><div id="isletim"></div></div></div></details>
+    <details class="card tablo-ac"><summary>Siteden App Store'a · <span id="tkOzet"></span></summary><p class="note">tealbirdgames.com'daki Jetfold bağlantılarına basanlar.</p><div id="tiklama"></div></details>
+    <details class="card tablo-ac"><summary>Stickerlar</summary><p class="note">Seçili aralıkta kazanılan stickerlar.</p><div class="scroll" id="sticker"></div></details>
+    <details class="card tablo-ac"><summary>Veritabanı kullanımı</summary><p class="note">Cloudflare D1 ücretsiz sınırı, iki oyunun toplamı (yaklaşık). Her gün 03:00'te sıfırlanır.</p><div class="kpis dort ic" id="kullanim"></div></details>
+  </section>
 
   <p class="note alt-not">Bu sayılar oyunun anonim istatistiklerinden gelir: rastgele bir kurulum numarası, sürüm, cihaz ve bölüm olayları. Ad, e-posta, reklam kimliği yok. Avrupa (AB, İngiltere, İsviçre) oyuncuları yalnız Ayarlar'dan açarlarsa sayılır. Yeni oyuncu ve dönüş sayıları 8 Aralık 2026'dan itibaren tutuluyor.</p>
   <div class="alt"><button type="button" class="baglanti" id="cik">Bu cihazdan çık</button></div>
+  <div class="ipucu" id="ipucu" role="tooltip" hidden></div>
 </main>
 </body>
 </html>

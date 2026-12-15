@@ -1,4 +1,4 @@
-// JETFOLD — canlı pano (8 Ara 2026). Tek uç: GET /api/pano-jetfold?gun=7|14|30 (x-pano-anahtar). Yalnız okur.
+// JETFOLD — canlı pano (8 Ara 2026; v2 15 Ara: daha görsel ve anlaşılır). Tek uç: GET /api/pano-jetfold?gun=7|14|30 (x-pano-anahtar). Yalnız okur.
 'use strict';
 const DEPO = 'vy_pano_okuma_anahtari', ARALIK = 'jf_pano_aralik', BEKLE = 25000;
 const $ = (id) => document.getElementById(id);
@@ -9,13 +9,14 @@ const AY = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Ek
 const gunAd = (g) => { const p = g.split('-'); return +p[2] + ' ' + AY[+p[1] - 1]; };
 const saat = (ms) => new Date(ms).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 const dk = (sn) => (sn >= 3600 ? (sn / 3600).toFixed(1).replace('.', ',') + ' sa' : Math.round(sn / 60) + ' dk');
-const STICKER = { ilk: 'İlk Uçuş', on: 'On Sayfa', kus: 'Kusursuz Pilot', zor: 'Zorlu Rota', seri: 'Kesintisiz Uçuş', atas: 'Ataş Ustası', kalp: 'Resim Çizen', islak: 'Buz Pilotu', gun: 'Her Gün Uçuş', lg_bronz: 'Bronz Lig', lg_gumus: 'Gümüş Lig', lg_altin: 'Altın Lig', lg_elmas: 'Elmas Lig', destek: 'Destekçi Pilot', filo: 'Filo Komutanı', silgi: 'Silgi', cetvel: 'Cetvel', pergel: 'Pergel', zil: 'Teneffüs Zili', tebesir: 'Tebeşir', kalem: 'Kurşun Kalem', k_altin: 'Altın Kupa', k_gumus: 'Gümüş Kupa', k_bronz: 'Bronz Kupa', k_madalya: 'Turnuva Madalyası', k_katilim: 'Kupa Pilotu' };
+const STICKER = { ilk: 'İlk Uçuş', on: 'On Sayfa', kus: 'Kusursuz Pilot', zor: 'Zorlu Rota', seri: 'Kesintisiz Uçuş', atas: 'Ataş Ustası', kalp: 'Resim Çizen', islak: 'Buz Pilotu', gun: 'Her Gün Uçuş', lg_bronz: 'Amatör Ligi', lg_gumus: 'Tecrübeli Ligi', lg_altin: 'Usta Ligi', lg_elmas: 'Profesyonel Ligi', kombo: 'Seri Atış', k_altin: 'Altın Kupa', k_gumus: 'Gümüş Kupa', k_bronz: 'Bronz Kupa', k_katilim: 'Katılım Kupası', destek: 'Destekçi Pilot', filo: 'Filo Komutanı', silgi: 'Silgi', cetvel: 'Cetvel', pergel: 'Pergel', zil: 'Teneffüs Zili', tebesir: 'Tebeşir', kalem: 'Kurşun Kalem', k_altin: 'Altın Kupa', k_gumus: 'Gümüş Kupa', k_bronz: 'Bronz Kupa', k_madalya: 'Turnuva Madalyası', k_katilim: 'Kupa Pilotu' };
 const ODUL = { hint: 'İpucu', life: 'Can (devam)', heart: 'Can', skip: 'Bölüm atla' };
 let ulkeAd = null; try { ulkeAd = new Intl.DisplayNames(['tr'], { type: 'region' }); } catch (e) { /* eski tarayıcı */ }
 const bayrak = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🏳️');
 const ulke = (cc) => (cc ? bayrak(cc) + ' ' + esc((ulkeAd && (() => { try { return ulkeAd.of(cc); } catch (e) { return cc; } })()) || cc) : 'Bilinmiyor');
 
-let anahtar = null, aralik = 14, veri = null, kontrol = null, zaman = 0;
+let anahtar = null, aralik = 14, veri = null, kontrol = null, zaman = 0, incele = false;
+try { incele = localStorage.getItem('jf_pano_incele') === '1'; } catch (e) { /* */ }
 try { const a = Number(localStorage.getItem(ARALIK)); if ([7, 14, 30].includes(a)) aralik = a; } catch (e) { /* */ }
 
 /* ───── istek ───── */
@@ -25,7 +26,7 @@ async function getir(taze) {
   const sure = setTimeout(() => k.abort(), BEKLE);
   durum('yukleniyor');
   try {
-    const r = await fetch('/api/pano-jetfold?gun=' + aralik + (taze ? '&taze=1' : ''), { headers: { 'x-pano-anahtar': anahtar }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: k.signal });
+    const r = await fetch('/api/pano-jetfold?gun=' + aralik + (incele ? '&inceleme=1' : '') + (taze ? '&taze=1' : ''), { headers: { 'x-pano-anahtar': anahtar }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: k.signal });
     let j = null; try { j = await r.json(); } catch (e) { /* */ }
     if (k !== kontrol) return;
     if (r.status === 403) return cik('Anahtar yanlış.');
@@ -63,6 +64,7 @@ $('aralik').addEventListener('click', (e) => {
   aralik = +b.dataset.g; try { localStorage.setItem(ARALIK, String(aralik)); } catch (er) { /* */ }
   getir(false);
 });
+$('inceleBtn').addEventListener('click', () => { incele = !incele; try { localStorage.setItem('jf_pano_incele', incele ? '1' : '0'); } catch (er) { /* */ } getir(false); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && anahtar && Date.now() - zaman > 120000) getir(false); });
 setInterval(() => { if (document.visibilityState === 'visible' && anahtar) getir(false); }, 300000);
 
@@ -80,42 +82,161 @@ function cubuklar(satirlar, en) {      // [{ad, n, alt, vurgu}]
   return satirlar.map((s) => '<div class="cubuk' + (s.vurgu ? ' vurgu' : '') + '"><span class="ad">' + s.ad + '</span><span class="yol"><i style="width:' + Math.max(2, Math.round((s.n / m) * 100)) + '%"></i></span><span class="sag">' + (s.yazi || sayi(s.n)) + (s.alt ? '<small>' + s.alt + '</small>' : '') + '</span></div>').join('');
 }
 
-/* ───── çizim ───── */
+/* ───── pano v2 (15 Ara 2026): özet cümlesi, eğrili sayı kutuları, SVG günlük grafik, dünyalar, zorluk haritası, lig, davet hunileri ───── */
+const DUNYA = ['Okul sırası', 'Kütüphane masası', 'Ofis masası', 'Tren kompartımanı', 'Park bankı', 'Pencere önü', 'Sahil', 'Havalimanı', 'Uzay', 'Buzul'];
+const RUTBE = [{ t: 'Çaylak', c: '#FFFEF8', e: '#B9B2A2' }, { t: 'Amatör', c: '#E3A574', e: '#8E4E22' }, { t: 'Tecrübeli', c: '#D5DCE6', e: '#5C6B80' }, { t: 'Usta', c: '#F5D163', e: '#8C6A06' }, { t: 'Profesyonel', c: '#9FD8F2', e: '#2D6E9A' }];
+const amblem = (k) => '<svg viewBox="0 0 64 72" aria-hidden="true"><path d="M32 4l24 9v20c0 17-11 28-24 35C19 61 8 50 8 33V13z" fill="' + RUTBE[k].c + '" stroke="' + RUTBE[k].e + '" stroke-width="4" stroke-linejoin="round"/><polygon points="32,18 44,44 32,38 20,44" fill="#2B3A55"/></svg>';
+const sure = (sn) => (sn == null ? '–' : Math.floor(sn / 60) + ':' + String(Math.round(sn % 60)).padStart(2, '0'));
+const oranYaz = (a, b) => (b ? '%' + Math.round((a / b) * 100) : '–');
+
+/* ipucu (hover + dokunma) */
+const ip = () => $('ipucu');
+function ipGoster(html, x, y) { const t = ip(); t.innerHTML = html; t.hidden = false; const r = t.getBoundingClientRect(); let L = x + 12, T = y - r.height - 10; if (L + r.width > innerWidth - 8) L = x - r.width - 12; if (L < 8) L = 8; if (T < 8) T = y + 16; t.style.left = L + 'px'; t.style.top = T + 'px'; }
+function ipGizle() { ip().hidden = true; }
+document.addEventListener('scroll', ipGizle, { passive: true });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('[data-ip]')) ipGizle(); });
+function ipBagla(kok) {
+  kok.querySelectorAll('[data-ip]').forEach((el) => {
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') ipGoster(el.dataset.ip, e.clientX, e.clientY); });
+    el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') ipGoster(el.dataset.ip, e.clientX, e.clientY); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ipGizle(); });
+    el.addEventListener('click', (e) => { const r = el.getBoundingClientRect(); ipGoster(el.dataset.ip, r.left + r.width / 2, r.top); });
+  });
+}
+
+/* küçük eğri (son N gün) */
+function egri(seri) {
+  if (!seri || seri.length < 2 || !seri.some((x) => x)) return '';
+  const W = 100, H = 28, m = Math.max(1, ...seri), n = seri.length;
+  const p = seri.map((v, i) => [(i / (n - 1)) * W, H - 2 - (v / m) * (H - 6)]);
+  const d = p.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+  const s = p[n - 1];
+  return '<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="' + d + 'L' + W + ' ' + H + 'L0 ' + H + 'z"/><path class="c" d="' + d + '" vector-effect="non-scaling-stroke"/><circle cx="' + s[0] + '" cy="' + s[1] + '" r="3" vector-effect="non-scaling-stroke"/></svg>';
+}
+const kutu2 = (et, deger, alt, ne, seri, sinif) => '<div class="k ' + (sinif || '') + '"><span class="et">' + et + '</span><b>' + deger + '</b><div class="altsatir">' + (alt || '') + '</div>' + egri(seri) + (ne ? '<span class="ne">' + ne + '</span>' : '') + '</div>';
+
+/* günlük oyuncular: üst üste çubuk (eski = s1, yeni = s3), 3 ızgara çizgisi, bugün vurgulu */
+function gunGrafik(v) {
+  const L = v.gunler; if (!L.some((x) => x.oyuncu)) return bos('Henüz oynayan yok.');
+  const W = Math.max(320, Math.round(($('grafik').clientWidth || 720))), H = W < 500 ? 200 : 240, pl = 28, pr = 6, pt = 18, pb = 26, n = L.length, bw = (W - pl - pr) / n, gap = Math.max(2, Math.min(8, bw * 0.22));
+  const mx = Math.max(1, ...L.map((x) => x.oyuncu)), adimY = mx <= 4 ? 1 : mx <= 10 ? 2 : mx <= 25 ? 5 : mx <= 50 ? 10 : Math.ceil(mx / 4 / 10) * 10, ust = Math.ceil(mx / adimY) * adimY;
+  const y = (val) => pt + (H - pt - pb) * (1 - val / ust);
+  let g = '<g class="grid">'; for (let k = 0; k <= ust; k += adimY) g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(k) + '" y2="' + y(k) + '"/>'; g += '</g><g class="ax">';
+  for (let k = 0; k <= ust; k += adimY) g += '<text x="' + (pl - 6) + '" y="' + (y(k) + 4) + '" text-anchor="end">' + k + '</text>';
+  const etG = W < 500 ? 52 : 64, her = Math.max(1, Math.ceil(etG / bw));
+  L.forEach((x, i) => { if ((i % her === 0 && (n - 1 - i) * bw >= etG) || i === n - 1) g += '<text x="' + (pl + i * bw + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle"' + (x.gun === v.bugunGun ? ' class="bugun-et"' : '') + '>' + (x.gun === v.bugunGun ? 'Bugün' : gunAd(x.gun)) + '</text>'; });
+  g += '</g>';
+  L.forEach((x, i) => {
+    const x0 = pl + i * bw + gap / 2, w = bw - gap, eski = Math.max(0, x.oyuncu - x.yeni), yE = y(eski), yT = y(x.oyuncu), r = Math.min(4, w / 2);
+    const ipH = '<b>' + gunAd(x.gun) + (x.gun === v.bugunGun ? ' (bugün)' : '') + '</b><br>' + x.oyuncu + ' oyuncu · ' + x.yeni + ' yeni<br>' + sayi(x.kazanilan) + ' bölüm geçildi' + (x.oyuncu ? ' · kişi başı ' + dk(x.sn / x.oyuncu) : '') + (x.d1 != null && x.d1Kohort ? '<br>Ertesi gün dönen: ' + yuzde(x.d1) + ' (' + x.d1Kohort + ' yeniden)' : '');
+    g += '<g class="gun" data-ip="' + esc(ipH) + '"><rect class="hit" x="' + (pl + i * bw) + '" y="' + pt + '" width="' + bw + '" height="' + (H - pt - pb) + '" rx="4"/>';
+    if (eski) g += '<path class="s1" d="M' + x0 + ' ' + y(0) + 'V' + (yE + (x.yeni ? 0 : r)) + (x.yeni ? 'H' + (x0 + w) : 'Q' + x0 + ' ' + yE + ' ' + (x0 + r) + ' ' + yE + 'H' + (x0 + w - r) + 'Q' + (x0 + w) + ' ' + yE + ' ' + (x0 + w) + ' ' + (yE + r)) + 'V' + y(0) + 'z" style="fill:var(--s1)"/>';
+    if (x.yeni) { const yb = eski ? yE - 2 : y(0); g += '<path d="M' + x0 + ' ' + yb + 'V' + (yT + r) + 'Q' + x0 + ' ' + yT + ' ' + (x0 + r) + ' ' + yT + 'H' + (x0 + w - r) + 'Q' + (x0 + w) + ' ' + yT + ' ' + (x0 + w) + ' ' + (yT + r) + 'V' + yb + 'z" style="fill:var(--s3)"/>'; }
+    if (x.oyuncu && (n <= 16 || x.gun === v.bugunGun)) g += '<text class="deger" x="' + (x0 + w / 2) + '" y="' + (yT - 5) + '" text-anchor="middle">' + x.oyuncu + '</text>';
+    g += '</g>';
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Günlük oyuncu grafiği">' + g + '</svg>';
+}
+
+/* zorluk: kaybetme oranı → 5 basamak */
+const zorBas = (b) => { const t = b.kazanma + b.kaybetme; if (t < 3) return -1; const z = b.kaybetme / t; return z < 0.1 ? 0 : z < 0.25 ? 1 : z < 0.4 ? 2 : z < 0.6 ? 3 : 4; };
+function huni(adimlar) {
+  const m = Math.max(1, adimlar[0].n);
+  return '<div class="huni">' + adimlar.map((a, i) => '<div class="adim"><span>' + a.ad + '</span><span class="sag">' + sayi(a.n) + (i ? '<small>' + oranYaz(a.n, adimlar[i - 1].n) + '</small>' : '') + '</span><span class="yol"><i style="width:' + Math.max(a.n ? 3 : 0, Math.round((a.n / m) * 100)) + '%"></i></span></div>').join('') + '</div>';
+}
+
 function ciz() {
   const v = veri; if (!v) return;
   document.querySelectorAll('#aralik [data-g]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === v.aralik)));
-  const o = v.ozet, b = o.bugun || {}, d = o.dun;
+  const inc = v.inceleme || { gizli: true, n: 0 };
+  $('inceleBtn').setAttribute('aria-pressed', String(!!inc.gizli)); $('inceleBtn').textContent = inc.gizli ? 'Apple inceleme cihazları gizli' + (inc.n ? ' (' + inc.n + ')' : '') : 'Apple inceleme cihazları dahil';
+  const o = v.ozet, b = o.bugun || {}, d = o.dun, L = v.gunler;
   $('okNot').textContent = gunAd(v.bugunGun) + ' (İstanbul saati). Aralık: son ' + v.aralik + ' gün.';
 
-  const biten = (b.kazanilan || 0) + (b.kaybedilen || 0);
-  const kisiSure = b.oyuncu ? b.sn / b.oyuncu : 0;
+  /* özet cümlesi */
+  const zorBugun = (v.zorlar || [])[0], dunFark = d ? (b.oyuncu || 0) - (d.oyuncu || 0) : null;
+  let cumle = 'Bugün <b>' + sayi(b.oyuncu || 0) + ' kişi</b> oynadı' + (b.yeni ? ', <b>' + b.yeni + '</b>\'i yeni' : '') + '.';
+  if (dunFark != null) cumle += dunFark === 0 ? ' Dünle aynı.' : ' Dünden <b>' + Math.abs(dunFark) + ' kişi ' + (dunFark > 0 ? 'fazla' : 'az') + '</b>.';
+  if (o.canli) cumle += ' Şu an <b>' + o.canli + '</b> kişi oyunda.';
+  cumle += ' Son ' + v.aralik + ' günde <b>' + sayi(o.araOyuncu) + ' oyuncu</b> ' + sayi(o.kazanilan) + ' bölüm geçti.';
+  if (zorBugun) cumle += ' En çok <b>' + zorBugun.lv + '. bölümde</b> takılıyorlar (%' + Math.round((1 - zorBugun.kazanmaOran) * 100) + ' kaybediyor).';
+  const lg = v.ozel || {}; if (lg.tour_start) cumle += ' Ligde <b>' + lg.tour_start.k + ' kişi</b> deneme yaptı.';
+  $('ozetCumle').innerHTML = cumle;
+
+  const biten = (b.kazanilan || 0) + (b.kaybedilen || 0), kisiSure = b.oyuncu ? b.sn / b.oyuncu : 0;
   $('kpis').innerHTML = [
-    kutu('Şu an oynayan', sayi(o.canli), 'son 15 dakikada', 'ana'),
-    kutu('Bugün oynayan', sayi(b.oyuncu), fark(b.oyuncu || 0, d ? d.oyuncu : null)),
-    kutu('Bugün yeni oyuncu', sayi(b.yeni), fark(b.yeni || 0, d ? d.yeni : null), 'yesil'),
-    kutu('Bugün geçilen bölüm', sayi(b.kazanilan), biten ? yuzde(b.kazanilan / biten) + ' kazanma' : ''),
-    kutu('Oyuncu başı süre', b.oyuncu ? dk(kisiSure) : '–', 'bugün, ortalama'),
-    kutu('Ertesi gün dönen', yuzde(o.d1), o.d1Kohort ? sayi(o.d1Kohort) + ' yeni oyuncudan' : 'en az 2 gün veri gerekir'),
+    kutu2('Şu an oynayan', sayi(o.canli), 'son 15 dakikada', 'Oyunu şu an açık tutanlar.', null, 'ana'),
+    kutu2('Bugün oynayan', sayi(b.oyuncu), fark(b.oyuncu || 0, d ? d.oyuncu : null), 'Bugün oyunu en az bir kez açan kişi.', L.map((x) => x.oyuncu)),
+    kutu2('Bugün yeni oyuncu', sayi(b.yeni), fark(b.yeni || 0, d ? d.yeni : null), 'Oyunu ilk kez bugün açanlar.', L.map((x) => x.yeni), 'yesil'),
+    kutu2('Bugün geçilen bölüm', sayi(b.kazanilan), biten ? yuzde(b.kazanilan / biten) + ' kazanma' : '', 'Bitirilen sayfa sayısı.', L.map((x) => x.kazanilan)),
+    kutu2('Oyuncu başı süre', b.oyuncu ? dk(kisiSure) : '–', 'bugün, ortalama', 'Bir kişinin bugün oyunda geçirdiği süre.', L.map((x) => (x.oyuncu ? x.sn / x.oyuncu : 0))),
+    kutu2('Ertesi gün dönen', yuzde(o.d1), o.d1Kohort ? sayi(o.d1Kohort) + ' yeni oyuncudan' : 'en az 2 gün veri gerekir', 'Yeni gelenlerin kaçı ertesi gün tekrar oynadı.', null),
   ].join('');
 
-  // günlük grafik
-  const adim = window.innerWidth < 640 ? Math.ceil(v.gunler.length / 5) : v.gunler.length <= 14 ? 1 : 3;
-  const L = v.gunler, mx = Math.max(1, ...L.map((x) => x.oyuncu));
-  $('grafik').innerHTML = L.some((x) => x.oyuncu)
-    ? '<div class="bars">' + L.map((x) => '<div class="bar' + (x.gun === v.bugunGun ? ' bugun' : '') + '" title="' + gunAd(x.gun) + ': ' + x.oyuncu + ' oyuncu, ' + x.yeni + ' yeni"><em>' + (x.oyuncu || '') + '</em><span class="govde" style="height:' + Math.round((x.oyuncu / mx) * 100) + '%"><b style="height:' + (x.oyuncu ? Math.round((x.yeni / x.oyuncu) * 100) : 0) + '%;margin-top:auto"></b></span></div>').join('') + '</div><div class="axis">' + L.map((x, i) => '<span>' + ((L.length - 1 - i) % adim === 0 ? gunAd(x.gun) : '') + '</span>').join('') + '</div>'
-    : bos('Henüz oynayan yok. Güncellemeyi alan iPhone\'lar oyunu açtıkça burası dolacak.');
+  /* oyuncular */
+  $('grafik').innerHTML = gunGrafik(v); ipBagla($('grafik'));
   $('gunTablo').innerHTML = '<table><thead><tr><th>Gün</th><th>Oynayan</th><th>Yeni</th><th>Geçilen</th><th>Kaybedilen</th><th>Kişi başı</th><th>Geçiş rek.</th><th>Ödüllü</th><th>Satın alma</th><th>Ertesi gün</th></tr></thead><tbody>'
-    + L.slice().reverse().map((x) => '<tr><td>' + gunAd(x.gun) + '</td><td>' + sayi(x.oyuncu) + '</td><td>' + sayi(x.yeni) + '</td><td>' + sayi(x.kazanilan) + '</td><td>' + sayi(x.kaybedilen) + '</td><td>' + (x.oyuncu ? dk(x.sn / x.oyuncu) : '–') + '</td><td>' + sayi(x.gecis) + '</td><td>' + sayi(x.odullu) + '</td><td>' + sayi(x.satin) + '</td><td>' + (x.d1 == null ? '–' : yuzde(x.d1) + (x.d1Kesin ? '' : ' <small class="dur">sürüyor</small>')) + '</td></tr>').join('') + '</tbody></table>';
+    + L.slice().reverse().map((x) => '<tr><td>' + gunAd(x.gun) + '</td><td>' + sayi(x.oyuncu) + '</td><td>' + sayi(x.yeni) + '</td><td>' + sayi(x.kazanilan) + '</td><td>' + sayi(x.kaybedilen) + '</td><td>' + (x.oyuncu ? dk(x.sn / x.oyuncu) : '–') + '</td><td>' + sayi(x.gecis) + '</td><td>' + sayi(x.odullu) + '</td><td>' + sayi(x.satin) + '</td><td>' + (x.d1Kohort ? yuzde(x.d1) : '–') + '</td></tr>').join('') + '</tbody></table>';
 
-  // bölümler
-  const B = v.bolumler;
-  $('bolumTablo').innerHTML = B.length ? '<table><thead><tr><th>Bölüm</th><th>Oyuncu</th><th>Kazanma</th><th>Kaybetme</th><th>Yarım</th><th>Ort. süre</th><th>İpucu</th><th>Devam</th></tr></thead><tbody>'
-    + B.map((x) => '<tr><td>' + x.lv + '</td><td>' + sayi(x.oyuncu) + '</td><td><span class="oran ' + oranSinif(x.kazanmaOran) + '">' + yuzde(x.kazanmaOran) + '</span></td><td>' + sayi(x.kaybetme) + '</td><td>' + sayi(x.yarim) + '</td><td>' + (x.kazanma ? x.snKazan + ' sn' : '–') + '</td><td>' + sayi(x.ipucu) + '</td><td>' + (x.devamTeklif ? sayi(x.devamEvet) + '/' + sayi(x.devamTeklif) : '–') + '</td></tr>').join('') + '</tbody></table>' : bos();
+  /* dünyalar */
+  const DW = v.dunyalar || [], dm = Math.max(1, ...DW.map((x) => x.girdi));
+  $('dunyalar').innerHTML = DW.length ? DW.map((x) => '<div class="dunya' + (x.girdi ? '' : ' bos') + '"><span class="ad">' + (x.d + 1) + '. ' + DUNYA[x.d] + '<small>Bölüm ' + (x.d * 30 + 1) + '–' + (x.d * 30 + 30) + '</small></span><span class="yol"><i class="g" style="width:' + (x.girdi / dm) * 100 + '%"></i><i class="b" style="width:' + (x.bitirdi / dm) * 100 + '%"></i></span><span class="sag"><b>' + x.girdi + '</b> girdi · <b>' + x.bitirdi + '</b> bitirdi</span></div>').join('') : bos();
+
+  /* zorluk haritası */
+  const BL = new Map((v.bolumler || []).filter((x) => x.lv <= 300).map((x) => [x.lv, x]));
+  $('zorLejant').innerHTML = '<span>kolay</span><i class="h-kare v0"></i><i class="h-kare v1"></i><i class="h-kare v2"></i><i class="h-kare v3"></i><i class="h-kare v4"></i><span>zor</span><i class="h-kare yok" style="margin-left:8px"></i><span>az veri</span>';
+  let h = '';
+  for (let w = 0; w < 10; w++) {
+    h += '<div class="h-satir"><span class="ad">' + (w + 1) + '. ' + DUNYA[w] + '</span><div class="h-kareler">';
+    for (let i = 1; i <= 30; i++) {
+      const lv = w * 30 + i, x = BL.get(lv), z = x ? zorBas(x) : -1, t = x ? x.kazanma + x.kaybetme : 0;
+      const det = '<b>' + lv + '. bölüm</b> · ' + DUNYA[w] + '<br>' + (x ? (t ? '%' + Math.round((x.kaybetme / t) * 100) + ' kaybediyor · ' + t + ' bitiş · ' + x.oyuncu + ' oyuncu' : x.oyuncu + ' oyuncu başladı') + (x.kazanma ? '<br>Ortalama kazanma süresi ' + sure(x.snKazan) : '') + (x.ipucu ? ' · ' + x.ipucu + ' ipucu' : '') + (x.yarim ? ' · ' + x.yarim + ' yarım' : '') : 'Bu aralıkta oynanmadı.');
+      h += '<button type="button" class="h-kare ' + (z < 0 ? 'yok' : 'v' + z) + '" data-lv="' + lv + '" data-d="' + esc(det) + '" aria-label="' + lv + '. bölüm"></button>';
+    }
+    h += '</div></div>';
+  }
+  $('harita').innerHTML = h;
+  $('harita').querySelectorAll('.h-kare').forEach((k) => {
+    const sec = () => { $('harita').querySelectorAll('.h-kare.sec').forEach((e) => e.classList.remove('sec')); k.classList.add('sec'); $('haritaDetay').innerHTML = k.dataset.d; };
+    k.addEventListener('click', sec);
+    k.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') ipGoster(k.dataset.d, e.clientX, e.clientY); });
+    k.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ipGizle(); });
+  });
   $('zorlar').innerHTML = cubuklar(v.zorlar.map((x) => ({ ad: x.lv + '. bölüm', n: Math.round((1 - x.kazanmaOran) * 100), yazi: '%' + Math.round((1 - x.kazanmaOran) * 100), alt: 'kaybediyor · ' + sayi(x.kazanma + x.kaybetme) + ' kez' })), 100);
   $('birakilan').innerHTML = cubuklar(v.birakilan.map((x) => ({ ad: x.lv + '. bölüm', n: x.yarim, alt: 'kez' })));
-  $('vardi').innerHTML = cubuklar(v.vardi.map((x) => ({ ad: (x.dilim * 10 + 1) + '–' + (x.dilim * 10 + 10), n: x.n, alt: 'oyuncu' })));
+  const B = v.bolumler;
+  $('bolumTablo').innerHTML = B.length ? '<table><thead><tr><th>Bölüm</th><th>Oyuncu</th><th>Kazanma</th><th>Kaybetme</th><th>Yarım</th><th>Ort. süre</th><th>İpucu</th><th>Devam</th></tr></thead><tbody>'
+    + B.map((x) => '<tr><td>' + (x.lv >= 200000 ? 'Lig' : x.lv >= 100000 ? 'Günün Sayfası' : x.lv) + '</td><td>' + sayi(x.oyuncu) + '</td><td><span class="oran ' + oranSinif(x.kazanmaOran) + '">' + yuzde(x.kazanmaOran) + '</span></td><td>' + sayi(x.kaybetme) + '</td><td>' + sayi(x.yarim) + '</td><td>' + (x.kazanma ? x.snKazan + ' sn' : '–') + '</td><td>' + sayi(x.ipucu) + '</td><td>' + (x.devamTeklif ? x.devamEvet + '/' + x.devamTeklif : '–') + '</td></tr>').join('') + '</tbody></table>' : bos();
 
-  // reklam
+  /* lig */
+  const Z = v.ozel || {}, g0 = (k) => (Z[k] ? Z[k].k : 0), LG = v.lig || { rutbe: [0, 0, 0, 0, 0], sonuc: [], sure: [] };
+  $('ligKpis').innerHTML = [
+    kutu2('Lig daveti gören', sayi(g0('tour_inv')), 'kişi', 'Bölüm sonunda lig daveti çıkanlar.'),
+    kutu2('"Şimdi uç" diyen', sayi(g0('tour_inv_go')), g0('tour_inv') ? oranYaz(g0('tour_inv_go'), g0('tour_inv')) + ' davetten' : '', 'Davetten lige gidenler.'),
+    kutu2('Deneme başlatan', sayi(g0('tour_start')), Z.tour_start ? sayi(Z.tour_start.n) + ' deneme' : '', 'Ligde en az bir deneme yapan kişi.'),
+    kutu2('Deneme bitiren', sayi(g0('tour_done')), Z.tour_done ? 'ortalama ' + sure(Z.tour_done.ort) : '', '5 sayfayı sonuna kadar bitirenler.'),
+    kutu2('Reklamla hak alan', sayi(g0('tour_ad')), Z.tour_ad ? sayi(Z.tour_ad.n) + ' reklam' : '', '3 hakkı bitince reklam izleyip +1 hak alanlar.'),
+    kutu2('Tur sonucu alan', sayi(g0('tour_award')), '', 'Turu bitince sonucu otomatik gelenler.'),
+  ].join('');
+  const rm = Math.max(1, ...LG.rutbe);
+  $('rutbe').innerHTML = LG.rutbe.some((x) => x) ? LG.rutbe.map((n, k) => '<div class="rutbe-sat">' + amblem(k) + '<span>' + RUTBE[k].t + '</span><span class="yol"><i style="width:' + (n ? Math.max(3, (n / rm) * 100) : 0) + '%"></i></span><b>' + n + '</b></div>').join('') : bos('Henüz ligde oynayan yok.');
+  let yk = 0, kl = 0, ds = 0; for (const r of LG.sonuc) { if (r.yeni > r.eski) yk += r.n; else if (r.yeni < r.eski) ds += r.n; else kl += r.n; }
+  $('ligSonuc').innerHTML = yk + kl + ds ? '<div class="sonuc3"><div class="yuk"><b>▲ ' + yk + '</b><span>yükseldi</span></div><div><b>● ' + kl + '</b><span>kaldı</span></div><div class="dus"><b>▼ ' + ds + '</b><span>düştü</span></div></div>' : bos('Bu aralıkta biten tur yok. İlk tur 19 Aralık 00:00\'da bitiyor.');
+  $('ligSure').innerHTML = LG.sure.length ? cubuklar(LG.sure.sort((a, c) => a.tier - c.tier).map((x) => ({ ad: RUTBE[x.tier] ? RUTBE[x.tier].t : '?', n: x.ort, yazi: sure(x.ort), alt: 'ortalama · en iyi ' + sure(x.en) + ' · ' + x.n + ' deneme' }))) : bos('Henüz biten deneme yok.');
+
+  /* davetler ve paylaşım */
+  const GS = v.gunSayfa || { basla: { k: 0 }, bitir: { k: 0 } };
+  $('gsHuni').innerHTML = g0('daily_inv') ? huni([{ ad: 'Davet gösterildi', n: g0('daily_inv') }, { ad: '"Şimdi oyna" dedi', n: g0('daily_inv_go') }, { ad: 'Günün Sayfası\'nı bitirdi', n: Math.min(GS.bitir.k, g0('daily_inv_go')) }]) + '<p class="hnot">Aralıkta Günün Sayfası\'nı bitiren toplam: ' + GS.bitir.k + ' kişi (davetsiz gelenler dahil).</p>' : bos('Bu aralıkta davet gösterilmedi.');
+  $('ligHuni').innerHTML = g0('tour_inv') ? huni([{ ad: 'Davet gösterildi', n: g0('tour_inv') }, { ad: '"Şimdi uç" dedi', n: g0('tour_inv_go') }, { ad: 'Denemeyi bitirdi', n: Math.min(g0('tour_done'), g0('tour_inv_go')) }]) : bos('Bu aralıkta lig daveti gösterilmedi.');
+  const pk = (v.tiklama.kaynaklar || []).find((x) => x.kaynak === 'pasaport');
+  $('paylasKpis').innerHTML = [
+    kutu2('Günlük sonuç paylaşan', sayi(g0('share')), Z.share ? sayi(Z.share.n) + ' paylaşım' : '', 'Günün Sayfası sonucunu paylaşanlar.'),
+    kutu2('Pasaport paylaşan', sayi(g0('share_ps')), '', 'Dünya bitince damga notundan paylaşanlar.'),
+    kutu2('Pasaport linkinden gelen', sayi(pk ? pk.n : 0), 'App Store\'a tıklama', 'Paylaşılan linke basıp App Store\'a gidenler.'),
+    kutu2('Etkinlikten açan', sayi(g0('evt_open')), 'App Store etkinlik kartından', '"Dört Yeni Dünya" etkinlik kartından oyunu açanlar.'),
+  ].join('');
+
+  /* reklam */
   const aOy = o.araOyuncu || 0, devamT = o.devamEvet + o.devamHayir;
   $('rkKpis').innerHTML = [
     kutu('Geçiş reklamı', sayi(o.gecis), aOy ? (o.gecis / aOy).toFixed(1).replace('.', ',') + ' / oyuncu' : ''),
@@ -123,36 +244,39 @@ function ciz() {
     kutu('Reklamsız satın alma', sayi(o.satin), aOy ? yuzde(o.satin / aOy) + ' oyuncu' : ''),
     kutu('Devam teklifi kabul', devamT ? yuzde(o.devamEvet / devamT) : '–', devamT ? sayi(o.devamEvet) + ' / ' + sayi(devamT) : 'can bitince sorulan'),
   ].join('');
-  $('odulTur').innerHTML = v.odulTur.length ? '<h4>Ödüllü reklam neden izlendi</h4>' + cubuklar(v.odulTur.map((x) => ({ ad: esc(ODUL[x.s] || x.s || 'Diğer'), n: x.n }))) : '';
+  $('odulTur').innerHTML = v.odulTur.length ? '<h4>Ödüllü reklam neden izlendi</h4>' + cubuklar(v.odulTur.map((x) => ({ ad: esc(ODUL[x.s] || (x.s === 'tour' ? 'Lig: +1 hak' : x.s) || 'Diğer'), n: x.n }))) : '';
 
-  // sticker
+  /* teknik */
   $('sticker').innerHTML = cubuklar(v.stickerTur.map((x) => ({ ad: esc(STICKER[x.s] || x.s), n: x.k, alt: 'oyuncu' })));
-
-  // sürüm
   const sT = v.surum.reduce((a, x) => a + x.k, 0), guncelK = v.surum.filter((x) => x.v === v.guncel).reduce((a, x) => a + x.k, 0);
-  $('surum').innerHTML = (v.guncel && sT ? '<p class="secili-ozet">Güncel sürüm ' + esc(v.guncel) + ': oyuncuların ' + yuzde(guncelK / sT) + '\'si aldı</p>' : '')
-    + cubuklar(v.surum.map((x) => ({ ad: esc(x.v || '?') + ' <small class="dur">' + esc(x.pf === 'android' ? 'Android' : x.pf === 'ios' ? 'iOS' : x.pf || '') + '</small>' + (x.v === v.guncel ? '<span class="etiket yesil">güncel</span>' : ''), n: x.k, alt: 'oyuncu', vurgu: x.v === v.guncel })));
+  $('surumOzet').textContent = v.guncel && sT ? 'güncel ' + v.guncel + ': oyuncuların ' + yuzde(guncelK / sT) + '\'si' : '';
+  $('surum').innerHTML = cubuklar(v.surum.map((x) => ({ ad: esc(x.v || '?') + ' <small class="dur">' + esc(x.pf === 'android' ? 'Android' : x.pf === 'ios' ? 'iOS' : x.pf || '') + '</small>' + (x.v === v.guncel ? '<span class="etiket yesil">güncel</span>' : ''), n: x.k, alt: 'oyuncu', vurgu: x.v === v.guncel })));
   $('ulke').innerHTML = cubuklar(v.ulke.map((x) => ({ ad: ulke(x.cc), n: x.k })));
   $('isletim').innerHTML = cubuklar(v.isletim.map((x) => ({ ad: esc(x.os || 'Bilinmiyor'), n: x.k })));
-
-  // hata
   const H = v.hata;
-  $('hata').innerHTML = (H.surum.length ? '<p class="secili-ozet">Son 24 saatte ' + sayi(H.son24) + ' hata</p>' + cubuklar(H.surum.map((x) => ({ ad: esc(x.v || '?'), n: x.n, alt: 'hata' }))) : bos('Bu aralıkta hata raporu yok. 👍'))
+  $('hataOzet').textContent = 'son 24 saatte ' + sayi(H.son24);
+  $('hata').innerHTML = (H.surum.length ? cubuklar(H.surum.map((x) => ({ ad: esc(x.v || '?'), n: x.n, alt: 'hata' }))) : bos('Bu aralıkta hata raporu yok. 👍'))
     + H.bas.map((x) => '<div class="hata-sat"><code>' + esc(x.msg) + '</code><span class="dur">' + sayi(x.n) + ' kez · sürüm ' + esc(x.v) + ' · ' + esc(x.kind) + ' · son ' + gunAd(new Date(x.son + 3 * 3600000).toISOString().slice(0, 10)) + ' ' + saat(x.son) + '</span></div>').join('');
-
-  // tıklama
-  const T = v.tiklama, tT = T.gunler.reduce((a, x) => a + x.ios, 0), tm = Math.max(1, ...T.gunler.map((x) => x.ios));
-  $('tiklama').innerHTML = tT ? '<p class="secili-ozet">' + sayi(tT) + ' tıklama, son ' + v.aralik + ' gün</p><div class="minibars">' + T.gunler.map((x) => '<i class="' + (x.ios ? '' : 'sifir') + '" style="height:' + Math.round((x.ios / tm) * 100) + '%" title="' + gunAd(x.gun) + ': ' + x.ios + '"></i>').join('') + '</div><div class="axis"><span>' + gunAd(T.gunler[0].gun) + '</span><span style="text-align:right">' + gunAd(T.gunler[T.gunler.length - 1].gun) + '</span></div>'
-    + '<h4 class="alt-not">Nereden geldi</h4>' + cubuklar(T.kaynaklar.map((x) => ({ ad: esc(x.kaynak), n: x.n }))) : bos('Bu aralıkta tıklama yok.');
-
-  // kullanım
+  const T = v.tiklama, tT = T.gunler.reduce((a, x) => a + x.ios, 0);
+  $('tkOzet').textContent = sayi(tT) + ' tıklama';
+  $('tiklama').innerHTML = tT ? cubuklar(T.kaynaklar.map((x) => ({ ad: esc(x.kaynak), n: x.n }))) : bos('Bu aralıkta tıklama yok.');
   const K = v.kullanim;
   $('kullanim').innerHTML = K ? [
     kutu('Bugün okuma', sayi(K.bugun.okuma), yuzde(K.bugun.okuma / K.okumaSinir) + ' / ' + sayi(K.okumaSinir)),
     kutu('Bugün yazma', sayi(K.bugun.yazma), yuzde(K.bugun.yazma / K.yazmaSinir) + ' / ' + sayi(K.yazmaSinir)),
-    kutu('Dün okuma', sayi(K.dun.okuma), ''),
-    kutu('Dün yazma', sayi(K.dun.yazma), ''),
+    kutu('Dün okuma', sayi(K.dun.okuma), ''), kutu('Dün yazma', sayi(K.dun.yazma), ''),
   ].join('') : '';
+  navYerles();
+}
+
+/* bölüm sekmeleri: başlığın altına yapışır, görünen bölüm vurgulanır */
+function navYerles() { const n = document.querySelector('.bolum-nav'), u = document.querySelector('.ust'); if (n && u) n.style.top = u.offsetHeight + 'px'; }
+let rsz = 0; addEventListener('resize', () => { navYerles(); clearTimeout(rsz); rsz = setTimeout(() => { if (veri) { $('grafik').innerHTML = gunGrafik(veri); ipBagla($('grafik')); } }, 200); });
+const navLink = [...document.querySelectorAll('.bolum-nav a')];
+if (navLink[0]) navLink[0].classList.add('on');
+if ('IntersectionObserver' in window) {
+  const gor = new IntersectionObserver((es) => { es.forEach((e) => { if (e.isIntersecting) navLink.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }); }, { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('section.bolum').forEach((s) => gor.observe(s));
 }
 
 /* ───── başla ───── */
