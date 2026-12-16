@@ -1,4 +1,5 @@
-// JETFOLD — canlı pano (8 Ara 2026; v2 15 Ara: daha görsel ve anlaşılır). Tek uç: GET /api/pano-jetfold?gun=7|14|30 (x-pano-anahtar). Yalnız okur.
+// JETFOLD — canlı pano (8 Ara 2026; v2 15 Ara: daha görsel ve anlaşılır; v3 16 Ara: tarih aralığı, karşılaştırma, 7. gün, öneriler, oyuncu tablosu, güncel içerik, kaynaklar).
+// Uçlar: GET /api/pano-jetfold?gun=1|7|14|30 ya da ?bas=YYYY-AA-GG&son=YYYY-AA-GG (x-pano-anahtar); GET /api/pano-jetfold-kaynak. Yalnız okur.
 'use strict';
 const DEPO = 'vy_pano_okuma_anahtari', ARALIK = 'jf_pano_aralik', BEKLE = 25000;
 const $ = (id) => document.getElementById(id);
@@ -15,9 +16,16 @@ let ulkeAd = null; try { ulkeAd = new Intl.DisplayNames(['tr'], { type: 'region'
 const bayrak = (cc) => (cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map((c) => 127397 + c.charCodeAt(0))) : '🏳️');
 const ulke = (cc) => (cc ? bayrak(cc) + ' ' + esc((ulkeAd && (() => { try { return ulkeAd.of(cc); } catch (e) { return cc; } })()) || cc) : 'Bilinmiyor');
 
-let anahtar = null, aralik = 14, veri = null, kontrol = null, zaman = 0, incele = false;
+let anahtar = null, secim = '14', veri = null, kontrol = null, zaman = 0, incele = false, oySayi = 20;
 try { incele = localStorage.getItem('jf_pano_incele') === '1'; } catch (e) { /* */ }
-try { const a = Number(localStorage.getItem(ARALIK)); if ([7, 14, 30].includes(a)) aralik = a; } catch (e) { /* */ }
+try { const a = localStorage.getItem(ARALIK) || ''; if (/^(1|7|14|30|dun)$/.test(a) || /^ozel\|\d{4}-\d{2}-\d{2}\|\d{4}-\d{2}-\d{2}$/.test(a)) secim = a; } catch (e) { /* */ }
+const trBugun = () => new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+const gunKay = (g, n) => new Date(Date.parse(g + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+function sorgu() {
+  if (secim === 'dun') { const d = gunKay(trBugun(), -1); return 'bas=' + d + '&son=' + d + '&ad=dun'; }
+  if (secim.startsWith('ozel|')) { const p = secim.split('|'); return 'bas=' + p[1] + '&son=' + p[2]; }
+  return 'gun=' + secim;
+}
 
 /* ───── istek ───── */
 async function getir(taze) {
@@ -26,7 +34,7 @@ async function getir(taze) {
   const sure = setTimeout(() => k.abort(), BEKLE);
   durum('yukleniyor');
   try {
-    const r = await fetch('/api/pano-jetfold?gun=' + aralik + (incele ? '&inceleme=1' : '') + (taze ? '&taze=1' : ''), { headers: { 'x-pano-anahtar': anahtar }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: k.signal });
+    const r = await fetch('/api/pano-jetfold?' + sorgu() + (incele ? '&inceleme=1' : '') + (taze ? '&taze=1' : ''), { headers: { 'x-pano-anahtar': anahtar }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: k.signal });
     let j = null; try { j = await r.json(); } catch (e) { /* */ }
     if (k !== kontrol) return;
     if (r.status === 403) return cik('Anahtar yanlış.');
@@ -61,9 +69,23 @@ $('yenile').addEventListener('click', () => getir(true));
 $('tekrar').addEventListener('click', () => getir(false));
 $('aralik').addEventListener('click', (e) => {
   const b = e.target.closest('[data-g]'); if (!b) return;
-  aralik = +b.dataset.g; try { localStorage.setItem(ARALIK, String(aralik)); } catch (er) { /* */ }
-  getir(false);
+  if (b.dataset.g === 'ozel') {
+    const oz = $('ozelAralik'); oz.hidden = !oz.hidden; const bg = trBugun();
+    $('ozelBas').max = bg; $('ozelSon').max = bg;
+    if (!$('ozelSon').value) $('ozelSon').value = bg; if (!$('ozelBas').value) $('ozelBas').value = gunKay(bg, -6);
+    return;
+  }
+  $('ozelAralik').hidden = true;
+  secim = b.dataset.g; try { localStorage.setItem(ARALIK, secim); } catch (er) { /* */ }
+  oySayi = 20; getir(false);
 });
+$('ozelUygula').addEventListener('click', () => {
+  let a = $('ozelBas').value, z = $('ozelSon').value; if (!a || !z) return; if (a > z) [a, z] = [z, a];
+  secim = 'ozel|' + a + '|' + z; try { localStorage.setItem(ARALIK, secim); } catch (er) { /* */ } oySayi = 20; getir(false);
+});
+['oyAra', 'oyPf', 'oyYeni', 'oyEski', 'oySatin'].forEach((id) => $(id).addEventListener('input', () => { oySayi = 20; if (veri) oyTabloCiz(veri); }));
+$('oyDaha').addEventListener('click', () => { oySayi += 40; if (veri) oyTabloCiz(veri); });
+$('oyKart').addEventListener('click', (e) => { if (e.target === $('oyKart') || e.target.closest('.kapat')) $('oyKart').close(); });
 $('inceleBtn').addEventListener('click', () => { incele = !incele; try { localStorage.setItem('jf_pano_incele', incele ? '1' : '0'); } catch (er) { /* */ } getir(false); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && anahtar && Date.now() - zaman > 120000) getir(false); });
 setInterval(() => { if (document.visibilityState === 'visible' && anahtar) getir(false); }, 300000);
@@ -145,36 +167,105 @@ function huni(adimlar) {
   return '<div class="huni">' + adimlar.map((a, i) => '<div class="adim"><span>' + a.ad + '</span><span class="sag">' + sayi(a.n) + (i ? '<small>' + oranYaz(a.n, adimlar[i - 1].n) + '</small>' : '') + '</span><span class="yol"><i style="width:' + Math.max(a.n ? 3 : 0, Math.round((a.n / m) * 100)) + '%"></i></span></div>').join('') + '</div>';
 }
 
+/* v3: öneriler — eşikler Onur'un Knock Shot panosundaki gibi: yarıda bırakma %30 ve üstü sorun, %15–30 dikkat */
+const ONERI = { enAzOyuncu: 10, sorun: 0.30, dikkat: 0.15 };
+function oneriler(v) {
+  const out = [];
+  const B = (v.bolumler || []).filter((b) => b.lv > 0 && b.lv < 100000 && b.oyuncu > 0).map((b) => ({ ...b, bir: Math.max(0, b.oyuncu - b.kazanan), oran: Math.max(0, b.oyuncu - b.kazanan) / b.oyuncu }));
+  const yeter = B.filter((b) => b.oyuncu >= ONERI.enAzOyuncu).sort((a, b) => b.oran - a.oran || b.bir - a.bir);
+  const en = yeter[0];
+  if (en && en.oran >= ONERI.dikkat) out.push({ d: en.oran >= ONERI.sorun ? 'sorun' : 'dikkat', b: en.lv + '. bölümü dene. ' + en.oyuncu + ' kişiden ' + en.bir + '\'i geçemeden bıraktı (%' + Math.round(en.oran * 100) + ').', a: 'Yarıda bırakma %30 ve üstü sorun, %15–30 dikkat. En az ' + ONERI.enAzOyuncu + ' kişinin oynadığı bölümlere bakılır.' });
+  else if (!yeter.length) { const az = B.filter((b) => b.oyuncu >= 3).sort((a, b) => b.oran - a.oran)[0]; if (az && az.oran >= ONERI.sorun) out.push({ d: 'bilgi', b: 'Karar için erken: hiçbir bölümü ' + ONERI.enAzOyuncu + ' kişi oynamadı.', a: 'Şimdilik en çok bırakılan ' + az.lv + '. bölüm (' + az.oyuncu + ' kişiden ' + az.bir + ').' }); }
+  const I = v.icerik || {};
+  if (I.yeniIlkEski) out.push({ d: 'dikkat', b: 'Yeni gelen ' + I.yeni + ' oyuncunun ' + I.yeniIlkEski + '\'i ilk oturumu eski içerikle oynadı' + (I.yeniSonraGuncel != null ? ', ' + I.yeniSonraGuncel + '\'i sonra güncellendi' : '') + '.', a: 'Çözüm: mağaza sürümüne son içerik ve ilk açılışta güncel içeriği indirme (planlandı).' });
+  if (I.aktif && I.aktifGuncel < I.aktif) out.push({ d: 'bilgi', b: 'Son 2 günde oynayan ' + I.aktif + ' kişiden ' + (I.aktif - I.aktifGuncel) + '\'i hâlâ eski içerikte.', a: 'Oyunu kapatıp açınca güncel içerik gelir.' });
+  const H = v.hata || {}; if (H.son24 >= 10) out.push({ d: 'sorun', b: 'Son 24 saatte ' + H.son24 + ' hata raporu geldi.', a: 'Teknik → Hatalar bölümüne bak.' });
+  const o = v.ozet || {}; if (o.d1Kohort >= 20 && o.d1 != null && o.d1 < 0.2) out.push({ d: 'dikkat', b: 'Yeni gelenlerin ancak %' + Math.round(o.d1 * 100) + '\'i ertesi gün döndü.', a: 'İlk bölümler ve ilk oturum deneyimine bak.' });
+  if (!out.length) out.push({ d: 'iyi', b: 'Acil bir sorun görünmüyor.', a: 'Bölümler, hatalar ve dönüş normal.' });
+  const sira = { sorun: 0, dikkat: 1, bilgi: 2, iyi: 3 }; return out.sort((a, b) => sira[a.d] - sira[b.d]).slice(0, 4);
+}
+
+/* v3: oyuncu tablosu + kartı */
+const pfAd = (pf) => (pf === 'android' ? 'Android' : pf === 'ios' ? 'iOS' : pf === 'web' ? 'Web' : pf || '?');
+const surumHap = (x, g) => esc(x || '?') + (x && g ? (x === g ? '<span class="etiket yesil">güncel</span>' : '<span class="etiket eski">eski</span>') : '');
+const zamanOnce = (ms) => { const d = Math.max(0, Date.now() - ms) / 60000; return d < 1 ? 'şimdi' : d < 60 ? Math.round(d) + ' dk önce' : d < 1440 ? Math.round(d / 60) + ' sa önce' : Math.round(d / 1440) + ' gün önce'; };
+function oySuz(v) {
+  const q = $('oyAra').value.trim().toLowerCase(), pf = $('oyPf').value, yn = $('oyYeni').checked, es = $('oyEski').checked, sa = $('oySatin').checked;
+  return (v.oyuncular || []).filter((x) => (!q || x.k.toLowerCase().includes(q)) && (!pf || x.pf === pf) && (!yn || (x.ilk && x.ilk >= v.bas && x.ilk <= v.son)) && (!es || (v.guncel && x.v !== v.guncel)) && (!sa || x.iap > 0));
+}
+function oyTabloCiz(v) {
+  const L = oySuz(v), gor = L.slice(0, oySayi);
+  $('oyTablo').innerHTML = L.length ? '<table class="oy-tablo"><thead><tr><th>Oyuncu</th><th>Son görülme</th><th>Platform · sürüm</th><th>Ulaştığı bölüm</th><th>Gün</th><th>Reklam</th><th>Lig</th><th>Satın alma</th></tr></thead><tbody>'
+    + gor.map((x, i) => '<tr data-i="' + (v.oyuncular.indexOf(x)) + '" tabindex="0"><td><code>' + esc(x.k) + '</code> ' + bayrak(x.cc) + (x.ilk && x.ilk >= v.bas && x.ilk <= v.son ? '<span class="etiket yesil">yeni</span>' : '') + '</td><td>' + zamanOnce(x.st) + '</td><td>' + pfAd(x.pf) + ' · ' + surumHap(x.v, v.guncel) + '</td><td>' + (x.mx || '–') + '</td><td>' + x.gun + '</td><td>' + sayi((x.gi || 0) + (x.od || 0)) + '</td><td>' + (x.lig != null && RUTBE[x.lig] ? RUTBE[x.lig].t : '–') + '</td><td>' + (x.iap ? '✓' : '–') + '</td></tr>').join('') + '</tbody></table>'
+    : bos('Bu süzgece uyan oyuncu yok.');
+  $('oyDaha').hidden = L.length <= gor.length; $('oyDaha').textContent = 'Daha fazla göster (' + gor.length + '/' + L.length + ')';
+  $('oyTablo').querySelectorAll('tr[data-i]').forEach((tr) => { const ac = () => oyKartAc(v, v.oyuncular[+tr.dataset.i]); tr.addEventListener('click', ac); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') ac(); }); });
+}
+function oyKartAc(v, x) {
+  if (!x) return;
+  const g14 = new Set(x.g14 || []); let nokta = ''; for (let i = 0; i < 14; i++) { const g = gunKay(v.son, i - 13); nokta += '<i class="' + (g14.has(i) ? 'var' : '') + '" title="' + gunAd(g) + '"></i>'; }
+  const ilkEski = v.guncel && x.v0 && x.v0 !== v.guncel;
+  $('oyKartIc').innerHTML = '<div class="kart-bas"><div class="kart-kim"><div><h2><code>' + esc(x.k) + '</code> ' + bayrak(x.cc) + '</h2><span class="note">' + ulke(x.cc) + ' · ' + pfAd(x.pf) + ' · ' + esc(x.os || '') + '</span></div></div><button type="button" class="kapat" aria-label="Kapat">✕</button></div>'
+    + '<div class="kpis">' + [kutu('Ulaştığı bölüm', x.mx || '–', ''), kutu('Oynadığı gün', x.gun, 'seçili dönemde'), kutu('Geçilen bölüm', sayi(x.w), 'seçili dönemde'), kutu('Reklam', sayi((x.gi || 0) + (x.od || 0)), sayi(x.gi) + ' geçiş · ' + sayi(x.od) + ' ödüllü')].join('') + '</div>'
+    + '<h3>Kimlik ve geliş</h3><table class="kv"><tr><td>İlk geldiği gün</td><td>' + (x.ilk ? gunAd(x.ilk) : 'bilinmiyor') + '</td></tr><tr><td>Son görülme</td><td>' + zamanOnce(x.st) + '</td></tr><tr><td>Şu anki sürüm</td><td>' + surumHap(x.v, v.guncel) + '</td></tr><tr><td>İlk oturumdaki sürüm</td><td>' + esc(x.v0 || '?') + (ilkEski ? ' <span class="etiket eski">eski içerikle başladı</span>' : '') + '</td></tr><tr><td>Lig</td><td>' + (x.lig != null && RUTBE[x.lig] ? RUTBE[x.lig].t + ' · ' + x.lt + ' deneme' : 'oynamadı') + '</td></tr><tr><td>İpucu</td><td>' + sayi(x.ip) + '</td></tr><tr><td>Reklamsız satın alma</td><td>' + (x.iap ? 'aldı' : 'yok') + '</td></tr></table>'
+    + '<h3>Son 14 günde oynadığı günler</h3><div class="g14">' + nokta + '</div><p class="note">' + gunAd(gunKay(v.son, -13)) + ' → ' + gunAd(v.son) + '. Nereden geldiği (reklam/mağaza) oyunda tutulmuyor.</p>';
+  $('oyKart').showModal();
+}
+function icerikCiz(v) {
+  const I = v.icerik || {};
+  $('icerikKpis').innerHTML = [
+    kutu('Güncel içerikte', I.aktif ? I.aktifGuncel + ' / ' + I.aktif : '–', I.guncel ? 'son 2 günde oynayan · güncel ' + esc(I.guncel) : 'güncel sürüm bilinmiyor'),
+    kutu('Eski içerikte', I.aktif ? String(I.aktif - I.aktifGuncel) : '–', 'son 2 günde oynayan'),
+    kutu('İlk oturumu eski içerikle', I.yeni ? (I.yeniIlkEski || 0) + ' / ' + I.yeni : '–', 'bu dönem gelen yeni oyuncu'),
+    kutu('Sonra güncellenen', I.yeniIlkEski ? (I.yeniSonraGuncel || 0) + ' / ' + I.yeniIlkEski : '–', 'eski içerikle başlayıp güncele geçen'),
+  ].join('');
+  $('icerikIlk').innerHTML = (I.ilkSurum || []).length ? '<h4>Yeni oyuncuların ilk oturumdaki sürümü</h4>' + cubuklar(I.ilkSurum.map((x) => ({ ad: surumHap(x.v, I.guncel), n: x.n, alt: 'oyuncu', vurgu: x.v === I.guncel }))) : '';
+}
+
 function ciz() {
   const v = veri; if (!v) return;
-  document.querySelectorAll('#aralik [data-g]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === v.aralik)));
+  const sk = secim.startsWith('ozel|') ? 'ozel' : secim;
+  document.querySelectorAll('#aralik [data-g]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === sk)));
   const inc = v.inceleme || { gizli: true, n: 0 };
   $('inceleBtn').setAttribute('aria-pressed', String(!!inc.gizli)); $('inceleBtn').textContent = inc.gizli ? 'Apple inceleme cihazları gizli' + (inc.n ? ' (' + inc.n + ')' : '') : 'Apple inceleme cihazları dahil';
   const o = v.ozet, b = o.bugun || {}, d = o.dun, L = v.gunler;
-  $('okNot').textContent = gunAd(v.bugunGun) + ' (İstanbul saati). Aralık: son ' + v.aralik + ' gün.';
+  const tekGun = v.bas === v.son, donemAd = tekGun ? (v.son === v.bugunGun ? 'Bugün' : v.son === gunKay(v.bugunGun, -1) ? 'Dün' : gunAd(v.son)) : (v.son === v.bugunGun && v.aralikAd !== 'ozel' ? 'Son ' + v.aralik + ' gün' : gunAd(v.bas) + ' – ' + gunAd(v.son));
+  const onceAd = tekGun ? 'bir önceki güne' : 'önceki ' + v.aralik + ' güne';
+  $('okNot').textContent = (tekGun ? donemAd + ', ' + gunAd(v.son) : donemAd + ' (' + gunAd(v.bas) + ' – ' + gunAd(v.son) + ')') + ' · İstanbul saati. Karşılaştırma: ' + gunAd(v.karsi.bas) + (v.karsi.bas !== v.karsi.son ? ' – ' + gunAd(v.karsi.son) : '') + '.';
+  document.querySelector('.sayfa-baslik').textContent = donemAd;
 
-  /* özet cümlesi */
-  const zorBugun = (v.zorlar || [])[0], dunFark = d ? (b.oyuncu || 0) - (d.oyuncu || 0) : null;
-  let cumle = 'Bugün <b>' + sayi(b.oyuncu || 0) + ' kişi</b> oynadı' + (b.yeni ? ', <b>' + b.yeni + '</b>\'i yeni' : '') + '.';
-  if (dunFark != null) cumle += dunFark === 0 ? ' Dünle aynı.' : ' Dünden <b>' + Math.abs(dunFark) + ' kişi ' + (dunFark > 0 ? 'fazla' : 'az') + '</b>.';
+  /* özet cümlesi (v3: seçili dönem + önceki dönemle karşılaştırma) */
+  const KR = v.karsi || {}, araYeni = L.reduce((t, x) => t + (x.yeni || 0), 0), araReklam = (o.gecis || 0) + (o.odullu || 0);
+  const yuzdeFark = (a, b) => (KR.eksik && !b ? null : b ? (a - b) / b : a ? null : 0);
+  const farkYaz = (a, b) => { const f = yuzdeFark(a, b); if (f == null) return KR.eksik ? '<span class="fark ayni">önceki dönemde veri yok</span>' : ''; const r = Math.round(f * 100); return '<span class="fark ' + (r > 0 ? 'art' : r < 0 ? 'az' : 'ayni') + '">' + (r > 0 ? '+' : '') + '%' + r + '</span> ' + onceAd + ' göre'; };
+  const zorBugun = (v.zorlar || [])[0];
+  let cumle = donemAd + ' <b>' + sayi(o.araOyuncu) + ' kişi</b> oynadı' + (araYeni ? ', <b>' + araYeni + '</b>\'i yeni' : '') + '.';
+  const fO = yuzdeFark(o.araOyuncu, KR.oyuncu), fY = yuzdeFark(araYeni, KR.yeni);
+  if (fO != null) cumle += ' Oynayan ' + onceAd + ' göre <b>' + (fO >= 0 ? '+' : '') + '%' + Math.round(fO * 100) + '</b>' + (fY != null ? ', yeni oyuncu <b>' + (fY >= 0 ? '+' : '') + '%' + Math.round(fY * 100) + '</b>' : '') + '.';
+  else if (KR.eksik) cumle += ' Önceki dönemde veri olmadığı için karşılaştırma yok.';
   if (o.canli) cumle += ' Şu an <b>' + o.canli + '</b> kişi oyunda.';
-  cumle += ' Son ' + v.aralik + ' günde <b>' + sayi(o.araOyuncu) + ' oyuncu</b> ' + sayi(o.kazanilan) + ' bölüm geçti.';
+  cumle += ' ' + sayi(o.kazanilan) + ' bölüm geçildi.';
   if (zorBugun) cumle += ' En çok <b>' + zorBugun.lv + '. bölümde</b> takılıyorlar (%' + Math.round((1 - zorBugun.kazanmaOran) * 100) + ' kaybediyor).';
   const lg = v.ozel || {}; if (lg.tour_start) cumle += ' Ligde <b>' + lg.tour_start.k + ' kişi</b> deneme yaptı.';
   $('ozetCumle').innerHTML = cumle;
 
-  const biten = (b.kazanilan || 0) + (b.kaybedilen || 0), kisiSure = b.oyuncu ? b.sn / b.oyuncu : 0;
+  const oyGun = L.reduce((t, x) => t + (x.oyuncu || 0), 0), kisiSure = oyGun ? o.sn / oyGun : 0, D7 = v.d7 || { kohort: 0 };
   $('kpis').innerHTML = [
     kutu2('Şu an oynayan', sayi(o.canli), 'son 15 dakikada', 'Oyunu şu an açık tutanlar.', null, 'ana'),
-    kutu2('Bugün oynayan', sayi(b.oyuncu), fark(b.oyuncu || 0, d ? d.oyuncu : null), 'Bugün oyunu en az bir kez açan kişi.', L.map((x) => x.oyuncu)),
-    kutu2('Bugün yeni oyuncu', sayi(b.yeni), fark(b.yeni || 0, d ? d.yeni : null), 'Oyunu ilk kez bugün açanlar.', L.map((x) => x.yeni), 'yesil'),
-    kutu2('Bugün geçilen bölüm', sayi(b.kazanilan), biten ? yuzde(b.kazanilan / biten) + ' kazanma' : '', 'Bitirilen sayfa sayısı.', L.map((x) => x.kazanilan)),
-    kutu2('Oyuncu başı süre', b.oyuncu ? dk(kisiSure) : '–', 'bugün, ortalama', 'Bir kişinin bugün oyunda geçirdiği süre.', L.map((x) => (x.oyuncu ? x.sn / x.oyuncu : 0))),
-    kutu2('Ertesi gün dönen', yuzde(o.d1), o.d1Kohort ? sayi(o.d1Kohort) + ' yeni oyuncudan' : 'en az 2 gün veri gerekir', 'Yeni gelenlerin kaçı ertesi gün tekrar oynadı.', null),
+    kutu2('Oynayan', sayi(o.araOyuncu), farkYaz(o.araOyuncu, KR.oyuncu), 'Seçili dönemde oyunu en az bir kez açan kişi. Birden çok gün oynayan bir kez sayılır.', L.map((x) => x.oyuncu)),
+    kutu2('Yeni oyuncu', sayi(araYeni), farkYaz(araYeni, KR.yeni), 'Oyunu bu dönemde ilk kez açanlar.', L.map((x) => x.yeni), 'yesil'),
+    kutu2('Geçilen bölüm', sayi(o.kazanilan), farkYaz(o.kazanilan, KR.kazanilan), 'Bitirilen sayfa sayısı.', L.map((x) => x.kazanilan)),
+    kutu2('Oyuncu başı süre', oyGun ? dk(kisiSure) : '–', 'oynadığı gün başına', 'Bir kişinin bir günde oyunda geçirdiği ortalama süre.', L.map((x) => (x.oyuncu ? x.sn / x.oyuncu : 0))),
+    kutu2('Ertesi gün dönen', yuzde(o.d1), o.d1Kohort ? sayi(o.d1Kohort) + ' yeni oyuncudan' + (o.d1Kohort < 20 ? ' · karar için erken' : '') : 'en az 2 gün veri gerekir', 'Yeni gelenlerin kaçı ertesi gün tekrar oynadı.', null),
+    kutu2('7. gün dönen', D7.kohort ? yuzde(D7.donen / D7.kohort) : '–', D7.kohort ? D7.donen + ' / ' + D7.kohort + ' yeni oyuncu · ' + gunAd(D7.bas) + (D7.bas !== D7.son ? '–' + gunAd(D7.son) : '') + ' gelenler' + (D7.kohort < 20 ? ' · karar için erken' : '') : 'en az 8 gün veri gerekir', 'İlk geldiği günden tam 7 gün sonra yeniden oynayanlar. Son tamamlanan 7 günün gelenlerine bakılır.', null),
   ].join('');
+
+  /* bugün ne yapmalıyım? */
+  $('oneriler').innerHTML = oneriler(v).map((x) => '<li class="oneri-' + x.d + '"><span class="oneri-et">' + ({ sorun: 'Sorun', dikkat: 'Dikkat', iyi: 'İyi', bilgi: 'Bilgi' }[x.d]) + '</span><div><b>' + x.b + '</b>' + (x.a ? '<span>' + x.a + '</span>' : '') + '</div></li>').join('');
 
   /* oyuncular */
   $('grafik').innerHTML = gunGrafik(v); ipBagla($('grafik'));
+  oyTabloCiz(v); icerikCiz(v); if (typeof kaynakCiz === 'function') kaynakCiz();
   $('gunTablo').innerHTML = '<table><thead><tr><th>Gün</th><th>Oynayan</th><th>Yeni</th><th>Geçilen</th><th>Kaybedilen</th><th>Kişi başı</th><th>Geçiş rek.</th><th>Ödüllü</th><th>Satın alma</th><th>Ertesi gün</th></tr></thead><tbody>'
     + L.slice().reverse().map((x) => '<tr><td>' + gunAd(x.gun) + '</td><td>' + sayi(x.oyuncu) + '</td><td>' + sayi(x.yeni) + '</td><td>' + sayi(x.kazanilan) + '</td><td>' + sayi(x.kaybedilen) + '</td><td>' + (x.oyuncu ? dk(x.sn / x.oyuncu) : '–') + '</td><td>' + sayi(x.gecis) + '</td><td>' + sayi(x.odullu) + '</td><td>' + sayi(x.satin) + '</td><td>' + (x.d1Kohort ? yuzde(x.d1) : '–') + '</td></tr>').join('') + '</tbody></table>';
 

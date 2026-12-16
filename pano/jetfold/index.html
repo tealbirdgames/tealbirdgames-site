@@ -16,8 +16,8 @@
 <link rel="apple-touch-icon" href="/pano/jetfold/simge-180.png">
 <link rel="manifest" href="/pano/jetfold/manifest.webmanifest">
 <link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
-<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261215b">
-<script src="/pano/jetfold/jetfold.js?v=20261215b" defer></script>
+<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261216a">
+<script src="/pano/jetfold/jetfold.js?v=20261216a" defer></script>
 </head>
 <body>
 <header class="ust">
@@ -57,20 +57,29 @@
     <div class="arac-sag">
       <button type="button" class="cip" id="inceleBtn" aria-pressed="false" title="Apple'ın inceleme cihazları (ABD, 1. bölümü hiç geçmeyen kurulumlar)">Apple inceleme cihazları gizli</button>
       <div class="secim" role="group" aria-label="Aralık" id="aralik">
+        <button type="button" data-g="1" aria-pressed="false">Bugün</button>
+        <button type="button" data-g="dun" aria-pressed="false">Dün</button>
         <button type="button" data-g="7" aria-pressed="false">7 gün</button>
         <button type="button" data-g="14" aria-pressed="true">14 gün</button>
         <button type="button" data-g="30" aria-pressed="false">30 gün</button>
+        <button type="button" data-g="ozel" aria-pressed="false">Özel…</button>
+      </div>
+      <div class="ozel-aralik" id="ozelAralik" hidden>
+        <label>Başlangıç <input type="date" id="ozelBas" min="2026-12-08"></label>
+        <label>Bitiş <input type="date" id="ozelSon" min="2026-12-08"></label>
+        <button type="button" class="dugme kucuk" id="ozelUygula">Göster</button>
       </div>
     </div>
   </div>
 
   <nav class="bolum-nav" aria-label="Bölümler">
-    <a href="#b-ozet">Özet</a><a href="#b-oyuncu">Oyuncular</a><a href="#b-bolum">Bölümler</a><a href="#b-lig">Lig</a><a href="#b-davet">Davetler ve paylaşım</a><a href="#b-reklam">Reklam</a><a href="#b-teknik">Teknik</a>
+    <a href="#b-ozet">Özet</a><a href="#b-oyuncu">Oyuncular</a><a href="#b-bolum">Bölümler</a><a href="#b-lig">Lig</a><a href="#b-davet">Davetler ve paylaşım</a><a href="#b-reklam">Reklam</a><a href="#b-durum">Durum</a><a href="#b-teknik">Teknik</a>
   </nav>
 
   <section id="b-ozet" class="bolum">
     <div class="card ozet-kart"><p class="ozet-cumle" id="ozetCumle"></p></div>
     <div class="kpis" id="kpis"></div>
+    <div class="card oneri-kart"><div class="kart-ust"><div><h3>Bugün ne yapmalıyım?</h3><p class="note">Panonun verilerden çıkardığı en önemli işler, önce en acili.</p></div></div><ol class="oneriler" id="oneriler"></ol></div>
   </section>
 
   <section id="b-oyuncu" class="bolum">
@@ -80,6 +89,18 @@
         <div class="lejant"><span><i class="l-s1"></i>Daha önce gelen</span><span><i class="l-s3"></i>Yeni</span></div></div>
       <div class="grafik-kutu" id="grafik"></div>
       <details class="tablo-ac"><summary>Tablo olarak gör</summary><div class="scroll gl-tablo" id="gunTablo"></div></details>
+    </div>
+    <div class="card">
+      <div class="kart-ust"><div><h3>Oyuncu tablosu</h3><p class="note">Seçili dönemde oynayanlar, en son görülen üstte. Satıra dokun: oyuncu kartı. Kod, oyuncunun rastgele kurulum numarasının ilk 6 harfidir; ad ya da e-posta tutulmaz.</p></div></div>
+      <div class="oy-suzgec">
+        <input type="search" id="oyAra" placeholder="Kod ara" aria-label="Oyuncu kodu ara" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <select id="oyPf" aria-label="Platform"><option value="">Tüm platformlar</option><option value="ios">iOS</option><option value="android">Android</option></select>
+        <label class="sec-kutu"><input type="checkbox" id="oyYeni"> Yeni gelenler</label>
+        <label class="sec-kutu"><input type="checkbox" id="oyEski"> Eski içerikte</label>
+        <label class="sec-kutu"><input type="checkbox" id="oySatin"> Satın alan</label>
+      </div>
+      <div class="scroll" id="oyTablo"></div>
+      <div class="alt-dugme"><button type="button" class="dugme kucuk" id="oyDaha" hidden>Daha fazla göster</button></div>
     </div>
   </section>
 
@@ -130,6 +151,19 @@
     </div>
   </section>
 
+  <section id="b-durum" class="bolum">
+    <h2 class="bolum-baslik">Durum</h2>
+    <div class="card">
+      <div class="kart-ust"><div><h3>Güncel içerik</h3><p class="note">Oyuncular oyunun en son halini mi oynuyor? Mağazadan yeni indiren oyuncu ilk açılışta mağaza paketindeki eski içerikle başlar; güncel içerik bir sonraki açılışta gelir.</p></div></div>
+      <div class="kpis dort ic" id="icerikKpis"></div>
+      <div id="icerikIlk" class="alt-not"></div>
+    </div>
+    <div class="card" id="kaynakKart">
+      <div class="kart-ust"><div><h3>Kaynaklar</h3><p class="note">Reklam, gelir ve mağaza hesaplarının panoya bağlantısı. Bağlı olmayan kaynağın kartı boş kalır.</p></div></div>
+      <div id="kaynaklar"></div>
+    </div>
+  </section>
+
   <section id="b-teknik" class="bolum">
     <h2 class="bolum-baslik">Teknik</h2>
     <details class="card tablo-ac"><summary>Sürümler · <span id="surumOzet"></span></summary><p class="note">Son 2 günde oynayanların en son sürümü. Güncel = sunucudaki güncelleme.</p><div id="surum"></div></details>
@@ -143,6 +177,7 @@
   <p class="note alt-not">Bu sayılar oyunun anonim istatistiklerinden gelir: rastgele bir kurulum numarası, sürüm, cihaz ve bölüm olayları. Ad, e-posta, reklam kimliği yok. Avrupa (AB, İngiltere, İsviçre) oyuncuları yalnız Ayarlar'dan açarlarsa sayılır. Yeni oyuncu ve dönüş sayıları 8 Aralık 2026'dan itibaren tutuluyor.</p>
   <div class="alt"><button type="button" class="baglanti" id="cik">Bu cihazdan çık</button></div>
   <div class="ipucu" id="ipucu" role="tooltip" hidden></div>
+  <dialog id="oyKart" aria-label="Oyuncu kartı"><div class="ic" id="oyKartIc"></div></dialog>
 </main>
 </body>
 </html>

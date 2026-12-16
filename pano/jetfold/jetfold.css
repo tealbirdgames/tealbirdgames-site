@@ -106,3 +106,40 @@ details.card.tablo-ac[open]>summary{margin-bottom:10px}
 .izgara h4{margin:4px 0 6px}
 @media (prefers-reduced-motion:reduce){details.tablo-ac>summary::before{transition:none}}
 @media(max-width:560px){.dunya{grid-template-columns:minmax(0,1fr) auto}.dunya .yol{grid-column:1/-1;grid-row:2}.dunya .ad small{display:inline;margin-left:6px;white-space:nowrap}}
+
+/* v3 (16 Ara 2026): tarih aralığı, öneriler, oyuncu tablosu/kartı, güncel içerik, kaynaklar */
+.arac-sag{flex-wrap:wrap}
+.secim{flex-wrap:wrap}
+.ozel-aralik{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;width:100%;justify-content:flex-end}
+.ozel-aralik label{display:flex;flex-direction:column;font-size:12px;color:var(--soft);gap:2px}
+.ozel-aralik input{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 8px;font:inherit}
+.oneriler{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.oneriler li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--line2)}
+.oneriler li div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.oneriler li span:not(.oneri-et){font-size:12.5px;color:var(--soft)}
+.oneri-et{flex:none;font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;margin-top:1px;letter-spacing:.02em}
+.oneri-sorun .oneri-et{background:var(--redS);color:var(--red)}
+.oneri-dikkat .oneri-et{background:var(--ambS);color:var(--amb)}
+.oneri-bilgi .oneri-et{background:var(--accS);color:var(--acc)}
+.oneri-iyi .oneri-et{background:var(--grnS);color:var(--grn)}
+.oy-suzgec{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 10px}
+.oy-suzgec input[type=search],.oy-suzgec select{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:0 10px;font:inherit;font-size:14px}
+.oy-suzgec input[type=search]{width:140px}
+.oy-tablo tbody tr{cursor:pointer}
+.oy-tablo tbody tr:hover,.oy-tablo tbody tr:focus-visible{background:var(--line2);outline:none}
+.oy-tablo code,dialog h2 code{font-size:.95em;background:var(--line2);border-radius:6px;padding:1px 5px}
+.etiket.eski{background:var(--ambS);color:var(--amb)}
+.alt-dugme{display:flex;justify-content:center;margin-top:8px}
+table.kv{width:100%;border-collapse:collapse;font-size:14px}
+table.kv td{padding:6px 2px;border-bottom:1px solid var(--line2);text-align:left}
+table.kv td:first-child{color:var(--soft);width:45%}
+.g14{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin:4px 0 6px}
+.g14 i{display:block;aspect-ratio:1;border-radius:4px;background:var(--line2)}
+.g14 i.var{background:var(--acc)}
+.kaynak{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.kaynak:last-child{border-bottom:0}
+.kaynak small{display:block;color:var(--soft);font-size:12px}
+.kaynak .dur{font-size:12.5px}
+.nokta-b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mute)}
+.nokta-b.bagli{background:var(--grn)}.nokta-b.hata{background:var(--red)}
+.karne td.sayi,.karne th.sayi{text-align:right}
