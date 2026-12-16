@@ -13,7 +13,8 @@ import { semaKur } from '../_pano/sema.mjs';
 import { oynamaYaz, oynamaSil } from '../_pano/oynama.mjs';
 import { adGecmisYaz } from '../_pano/adgecmis.mjs';
 import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';
-import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
+import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';
+import { kaynakPano, KAYNAK_YOLU } from '../_pano/kaynak.mjs';      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
 const H = {
   'content-type': 'application/json; charset=utf-8',
@@ -218,6 +219,15 @@ async function isle({ request, env, params }) {
   if (!db) return bad('db yok', 500);
   const parts = Array.isArray(params.path) ? params.path : [params.path].filter(Boolean);
   const yol = '/api/' + parts.join('/');
+  if (yol === KAYNAK_YOLU) {      // Jetfold panosu dış kaynaklar: yalnız okur; anahtarlar gizli değişkenlerde
+    const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
+    const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });
+    try {
+      await semaKur(db);
+      const o = await kaynakPano({ yontem: request.method, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, { panoAnahtar: env.PANO_ANAHTAR || '', yoneticiAnahtar: '' }, env, Date.now());
+      return new Response(JSON.stringify(o.govde), { status: o.durum, headers: PH });
+    } catch (e) { return new Response(JSON.stringify({ ok: false, hata: 'sunucu', mesaj: 'Sunucu hatası.' }), { status: 500, headers: PH }); }
+  }
   if (yol === JF_PANO_YOLU) {      // Jetfold panosu: yalnız okur, aynı kökenden (CORS yok)
     const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
     const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });

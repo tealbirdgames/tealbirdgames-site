@@ -360,6 +360,69 @@ function ciz() {
   navYerles();
 }
 
+/* ───── v3 kaynaklar: Meta, TikTok, AdMob, App Store Connect, Google Play (GET /api/pano-jetfold-kaynak) ───── */
+let kaynak = null, kaynakAralik = '', kaynakKontrol = null;
+const para = (n, c) => (n == null ? '–' : Number(n).toLocaleString('tr-TR', { maximumFractionDigits: n >= 100 ? 0 : 2, minimumFractionDigits: n >= 100 ? 0 : 2 }) + ' ' + ({ TRY: '₺', USD: '$', EUR: '€' }[c || 'TRY'] || c));
+const KARNE = { iyi: 5 };      // kurulum başı ≤ 5 ₺ devam (Cem'in 16 Ara ölçütü ~3–5 ₺)
+async function kaynakGetir(taze) {
+  if (!veri || !anahtar) return;
+  const ar = veri.bas + '|' + veri.son; if (!taze && kaynak && kaynakAralik === ar) return kaynakCiz();
+  if (kaynakKontrol) kaynakKontrol.abort(); const k = new AbortController(); kaynakKontrol = k; const sure = setTimeout(() => k.abort(), 40000);
+  $('kaynaklar').innerHTML = '<p class="bos">Kaynaklar yükleniyor…</p>';
+  try {
+    const r = await fetch('/api/pano-jetfold-kaynak?bas=' + veri.bas + '&son=' + veri.son + (taze ? '&taze=kart' : ''), { headers: { 'x-pano-anahtar': anahtar }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: k.signal });
+    const j = await r.json(); if (!r.ok || !j.ok) throw new Error('cevap');
+    kaynak = j; kaynakAralik = ar;
+  } catch (e) { if (k !== kaynakKontrol) return; kaynak = null; $('kaynaklar').innerHTML = bos('Kaynaklar alınamadı. "Kaynakları yenile" ile tekrar dene.'); }
+  finally { clearTimeout(sure); if (k === kaynakKontrol) kaynakKontrol = null; }
+  kaynakCiz();
+}
+function kaynakCiz() {
+  if (!kaynak) { if (!kaynakKontrol) kaynakGetir(false); return; }
+  if (veri && kaynakAralik !== veri.bas + '|' + veri.son) return kaynakGetir(false);
+  const K = Object.fromEntries(kaynak.kaynaklar.map((x) => [x.id, x])), saatY = kaynak.hesap ? saat(kaynak.hesap) : '';
+  const durumY = (x) => (x.kullanilmiyor ? '<span class="nokta-b"></span>' + esc(x.kullanilmiyor) : !x.bagli ? '<span class="nokta-b"></span>Bağlı değil' + (x.eksik.length ? '<small>Eksik: ' + x.eksik.map(esc).join(', ') + '</small>' : '') : x.hata ? '<span class="nokta-b hata"></span>Hata<small>' + esc(x.hata) + '</small>' : '<span class="nokta-b bagli"></span>Bağlı');
+  $('kaynaklar').innerHTML = kaynak.kaynaklar.map((x) => '<div class="kaynak"><div><b>' + esc(x.ad) + '</b><small>' + esc(x.ne) + '</small></div><div class="dur">' + durumY(x) + '</div><div class="dur">' + (x.bagli && !x.hata ? 'son çekim ' + saatY : '') + '</div></div>').join('');
+  const bagliDegil = (x) => (x && x.bagli && !x.hata && x.veri ? null : '<p class="bos">' + (x && x.hata ? 'Alınamadı: ' + esc(x.hata) : esc((x && x.ad) || '') + ' bağlı değil. Durum → Kaynaklar.') + '</p>');
+
+  /* reklam karnesi */
+  const sat = []; let topH = 0, topK = 0, cur = 'TRY';
+  for (const id of ['meta', 'tiktok']) {
+    const x = K[id]; if (!x) continue;
+    if (!(x.bagli && !x.hata && x.veri)) { sat.push('<tr><td><b>' + esc(x.ad) + '</b></td><td colspan="6" class="dur">' + (x.hata ? 'Alınamadı: ' + esc(x.hata) : 'Bağlı değil') + '</td></tr>'); continue; }
+    const V = x.veri, h = V.kampanya.reduce((a, c) => a + c.harcama, 0), g = V.kampanya.reduce((a, c) => a + c.gosterim, 0), t = V.kampanya.reduce((a, c) => a + c.tiklama, 0), kr = V.kampanya.reduce((a, c) => a + c.kurulum, 0); cur = V.para || cur;
+    topH += h; topK += kr;
+    const kb = kr ? h / kr : null, karar = !h ? '<span class="dur">harcama yok</span>' : !kr ? '<span class="etiket eski">kurulum ölçülmedi</span>' : kb <= KARNE.iyi ? '<span class="etiket yesil">devam</span>' : '<span class="etiket eski">pahalı</span>';
+    sat.push('<tr><td><b>' + esc(x.ad) + '</b></td><td class="sayi">' + para(h, V.para) + '</td><td class="sayi">' + sayi(g) + '</td><td class="sayi">' + sayi(t) + '</td><td class="sayi">' + sayi(kr) + '</td><td class="sayi">' + (kb == null ? '–' : para(kb, V.para)) + '</td><td>' + karar + '</td></tr>');
+    for (const c of V.kampanya) sat.push('<tr class="alt-sat"><td>↳ ' + esc(c.ad) + '</td><td class="sayi">' + para(c.harcama, V.para) + '</td><td class="sayi">' + sayi(c.gosterim) + '</td><td class="sayi">' + sayi(c.tiklama) + '</td><td class="sayi">' + sayi(c.kurulum) + '</td><td class="sayi">' + (c.kurulum ? para(c.harcama / c.kurulum, V.para) : '–') + '</td><td></td></tr>');
+  }
+  $('karne').innerHTML = '<table class="karne"><thead><tr><th>Platform</th><th class="sayi">Harcama</th><th class="sayi">Gösterim</th><th class="sayi">Tıklama</th><th class="sayi">Kurulum</th><th class="sayi">Kurulum başı</th><th>Karar</th></tr></thead><tbody>' + sat.join('') + '</tbody></table><p class="note">Kurulum = reklam platformunun kendi saydığı (iOS\'ta gecikmeli). Karar ölçütü: kurulum başı ' + KARNE.iyi + ' ₺ ve altı "devam".</p>';
+  const yeniOy = veri ? veri.gunler.reduce((a, x) => a + (x.yeni || 0), 0) : 0;
+  $('karneCumle').innerHTML = topH ? 'Bu dönemde reklama <b>' + para(topH, cur) + '</b> harcandı, platformlar <b>' + sayi(topK) + ' kurulum</b> saydı' + (topK ? ' (kurulum başı <b>' + para(topH / topK, cur) + '</b>)' : '') + '. Aynı dönemde oyuna <b>' + sayi(yeniOy) + ' yeni oyuncu</b> geldi' + (yeniOy ? ' (yeni oyuncu başı ' + para(topH / yeniOy, cur) + ')' : '') + '.' : (K.meta && K.meta.bagli) || (K.tiktok && K.tiktok.bagli) ? 'Bu dönemde Jetfold kampanyalarında harcama yok.' : 'Reklam hesapları bağlı değil. Bağlanınca harcama ve kurulum başı maliyet burada görünür.';
+
+  /* gelir ve gider */
+  const A = K.admob, S = K.appstore, aOk = A && A.bagli && !A.hata && A.veri, sOk = S && S.bagli && !S.hata && S.veri;
+  const gRows = [];
+  gRows.push(kutu('Reklam geliri (AdMob)', aOk ? para(A.veri.gelir, A.veri.para) : '–', aOk ? sayi(A.veri.gosterim) + ' gösterim · tahmini' : (A && A.hata ? 'alınamadı' : 'bağlı değil')));
+  gRows.push(kutu('App Store satışı', sOk ? (S.veri.gelir ? para(S.veri.gelir, S.veri.para || 'USD') : '0') : '–', sOk ? sayi(S.veri.satin) + ' satın alma · net' : (S && S.hata ? 'alınamadı' : 'bağlı değil')));
+  gRows.push(kutu('Reklam harcaması', topH ? para(topH, cur) : '–', 'Meta + TikTok'));
+  const net = aOk && topH && (A.veri.para || 'TRY') === cur ? A.veri.gelir - topH : null;
+  gRows.push(kutu('Reklam geliri − harcama', net == null ? '–' : para(net, cur), net == null ? 'iki taraf da bağlı olunca' : 'App Store satışı hariç (farklı para birimi)'));
+  $('gelir').innerHTML = '<div class="kpis dort ic">' + gRows.join('') + '</div><p class="note">Kâr kesin bilinmez: gelir hangi reklamdan geldiğiyle eşleşmiyor. AdMob tutarı tahmini, App Store 1–2 gün geriden gelir.</p>';
+
+  /* nereden geldiler */
+  const tk = veri && veri.tiklama ? veri.tiklama.gunler.reduce((a, x) => a + x.ios, 0) : 0;
+  $('nereden').innerHTML = sOk ? '<div class="kpis dort ic">' + [kutu('İlk kez indirme', sayi(S.veri.indirme), 'App Store\'un saydığı'), kutu('Siteden App Store\'a', sayi(tk), 'tealbirdgames.com tıklaması')].join('') + '</div>'
+      + (S.veri.kaynak && S.veri.kaynak.length ? '<h4>İndirme kaynağı</h4>' + cubuklar(S.veri.kaynak.map((x) => ({ ad: esc(({ 'App Store search': 'App Store araması', 'App Store browse': 'App Store\'da gezinme', 'Web referrer': 'Web sitesi', 'App referrer': 'Başka bir uygulama', 'Unavailable': 'Bilinmiyor' })[x.ad] || x.ad), n: x.n }))) : '')
+      + '<p class="note">' + esc(S.veri.kaynakNot || '') + (S.veri.eksikGun && S.veri.eksikGun.length ? ' Raporu olmayan günler: ' + S.veri.eksikGun.map(gunAd).join(', ') + '.' : '') + ' ' + esc(S.veri.not || '') + '</p>'
+    : (bagliDegil(S) + '<p class="note">Şimdilik bildiğimiz: siteden App Store\'a ' + sayi(tk) + ' tıklama (Teknik bölümünde kaynaklarıyla).</p>');
+
+  /* Android vitals */
+  const P = K.play;
+  $('vitals').innerHTML = P && P.bagli && !P.hata && P.veri && (P.veri.cokme.length || P.veri.anr.length) ? '<h4>Android çökme ve donma</h4><div class="scroll"><table><thead><tr><th>Gün</th><th>Çökme oranı</th><th>Donma (ANR)</th><th>Kullanıcı</th></tr></thead><tbody>' + P.veri.cokme.map((c) => { const a = P.veri.anr.find((x) => x.gun === c.gun) || {}; return '<tr><td>' + gunAd(c.gun) + '</td><td>%' + (c.oran * 100).toFixed(2).replace('.', ',') + '</td><td>' + (a.oran != null ? '%' + (a.oran * 100).toFixed(2).replace('.', ',') : '–') + '</td><td>' + sayi(c.kullanici) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="note">' + esc(P.veri.not) + '</p>' : '';
+}
+$('kaynakYenile').addEventListener('click', () => kaynakGetir(true));
+
 /* bölüm sekmeleri: başlığın altına yapışır, görünen bölüm vurgulanır */
 function navYerles() { const n = document.querySelector('.bolum-nav'), u = document.querySelector('.ust'); if (n && u) n.style.top = u.offsetHeight + 'px'; }
 let rsz = 0; addEventListener('resize', () => { navYerles(); clearTimeout(rsz); rsz = setTimeout(() => { if (veri) { $('grafik').innerHTML = gunGrafik(veri); ipBagla($('grafik')); } }, 200); });

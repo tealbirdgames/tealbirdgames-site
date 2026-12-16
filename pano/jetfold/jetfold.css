@@ -143,3 +143,6 @@ table.kv td:first-child{color:var(--soft);width:45%}
 .nokta-b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--mute)}
 .nokta-b.bagli{background:var(--grn)}.nokta-b.hata{background:var(--red)}
 .karne td.sayi,.karne th.sayi{text-align:right}
+.karne-cumle{margin:2px 0 10px;font-size:15px}
+.karne tr.alt-sat td{color:var(--soft);font-size:13px}
+.karne td,.karne th{white-space:nowrap}

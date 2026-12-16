@@ -16,8 +16,8 @@
 <link rel="apple-touch-icon" href="/pano/jetfold/simge-180.png">
 <link rel="manifest" href="/pano/jetfold/manifest.webmanifest">
 <link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
-<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261216a">
-<script src="/pano/jetfold/jetfold.js?v=20261216a" defer></script>
+<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261216b">
+<script src="/pano/jetfold/jetfold.js?v=20261216b" defer></script>
 </head>
 <body>
 <header class="ust">
@@ -145,7 +145,16 @@
   <section id="b-reklam" class="bolum">
     <h2 class="bolum-baslik">Reklam ve satın alma</h2>
     <div class="card">
-      <p class="note">Seçili aralık. Gelir buradan görünmez; AdMob ve App Store Connect'te.</p>
+      <div class="kart-ust"><div><h3>Reklam karnesi</h3><p class="note">Seçili dönemde reklama ne harcandı, reklam platformları kaç kurulum saydı. Yalnız adında "Jetfold" geçen kampanyalar (Onur'un Knock Shot kampanyaları sayılmaz).</p></div></div>
+      <p class="karne-cumle" id="karneCumle"></p>
+      <div class="scroll" id="karne"></div>
+    </div>
+    <div class="izgara">
+      <section class="card"><h3>Gelir ve gider</h3><p class="note">Oyun içi reklam geliri (AdMob, tahmini) ve App Store satışları, reklam harcamasıyla yan yana.</p><div id="gelir"></div></section>
+      <section class="card"><h3>Nereden geldiler?</h3><p class="note">App Store'un kendi saydığı ilk kez indirmeler ve kaynağı. Mağaza verisi 1–2 gün geriden gelir.</p><div id="nereden"></div></section>
+    </div>
+    <div class="card">
+      <h3>Oyunun kendi saydığı reklam ve satın almalar</h3><p class="note">Seçili aralıkta oyunda gösterilen reklamlar ve reklamsız satın almalar.</p>
       <div class="kpis dort ic" id="rkKpis"></div>
       <div id="odulTur" class="alt-not"></div>
     </div>
@@ -161,6 +170,8 @@
     <div class="card" id="kaynakKart">
       <div class="kart-ust"><div><h3>Kaynaklar</h3><p class="note">Reklam, gelir ve mağaza hesaplarının panoya bağlantısı. Bağlı olmayan kaynağın kartı boş kalır.</p></div></div>
       <div id="kaynaklar"></div>
+      <div class="alt-dugme"><button type="button" class="dugme kucuk" id="kaynakYenile">Kaynakları yenile</button></div>
+      <div id="vitals"></div>
     </div>
   </section>
 
