@@ -337,6 +337,9 @@ function ciz() {
   ].join('');
   $('odulTur').innerHTML = v.odulTur.length ? '<h4>Ödüllü reklam neden izlendi</h4>' + cubuklar(v.odulTur.map((x) => ({ ad: esc(ODUL[x.s] || (x.s === 'tour' ? 'Lig: +1 hak' : x.s) || 'Diğer'), n: x.n }))) : '';
 
+  /* pul ve market (18 Ara 2026, OTA 1.0.34) */
+  pulCiz(v);
+
   /* teknik */
   $('sticker').innerHTML = cubuklar(v.stickerTur.map((x) => ({ ad: esc(STICKER[x.s] || x.s), n: x.k, alt: 'oyuncu' })));
   const sT = v.surum.reduce((a, x) => a + x.k, 0), guncelK = v.surum.filter((x) => x.v === v.guncel).reduce((a, x) => a + x.k, 0);
@@ -358,6 +361,30 @@ function ciz() {
     kutu('Dün okuma', sayi(K.dun.okuma), ''), kutu('Dün yazma', sayi(K.dun.yazma), ''),
   ].join('') : '';
   navYerles();
+}
+
+/* ───── pul ve market (18 Ara 2026): jf_ev pul / pul_use / skin ───── */
+const PULKAY = { win: 'Sayfa geçme', x2: '2 katına (ödüllü reklam)', chest: 'Günlük sandık', chest_ad: 'Sandık (reklamlı)', daily: 'Günün Sayfası', tour: 'Lig ödülü', stamp: 'Dünya damgası', replay: 'Tekrar oynanan sayfa' };
+const PULYER = { hint: 'İpucu', continue: 'Devam et', tour_try: 'Lig: +1 hak' };
+const KAPLAMA = { klasik: 'Klasik defter', gazete: 'Gazete', harita: 'Eski harita', kraft: 'Kraft kâğıdı', origami: 'Origami', gece: 'Yıldızlı gece', kar: 'Kar kâğıdı', altin: 'Siyah altın' };
+function pulCiz(v) {
+  const P = v.pul || { kazanc: [], harcama: [], takilan: [], sahip: 0, ortBakiye: null, enBakiye: 0 };
+  const top = (l) => l.reduce((a, x) => a + (x.top || 0), 0), kz = top(P.kazanc), hr = top(P.harcama);
+  const x2 = P.kazanc.find((x) => x.s === 'x2'), kap = P.harcama.filter((x) => /^skin_/.test(x.s)), kapK = kap.reduce((a, x) => a + x.k, 0);
+  const az = P.sahip > 0 && P.sahip < 30 ? ' · karar için erken (' + P.sahip + ' kişi)' : '';
+  $('pulKpis').innerHTML = [
+    kutu('Pul kazanan', sayi(P.sahip), 'oyuncu' + az),
+    kutu('Kazanılan pul', sayi(kz), P.sahip ? Math.round(kz / P.sahip) + ' / oyuncu' : ''),
+    kutu('Harcanan pul', sayi(hr), kz ? yuzde(hr / kz) + ' kazanılanın' : ''),
+    kutu('"2 katına" izleyen', sayi(x2 ? x2.k : 0), x2 ? sayi(x2.n) + ' ödüllü reklam' : 'ödüllü reklam'),
+    kutu('Kaplama alan', sayi(kapK), kap.length ? sayi(kap.reduce((a, x) => a + x.n, 0)) + ' alım' : 'pulla'),
+    kutu('Ortalama bakiye', P.ortBakiye == null ? '–' : sayi(P.ortBakiye), P.enBakiye ? 'en yüksek ' + sayi(P.enBakiye) : 'son görülen'),
+  ].join('');
+  $('pulKaz').innerHTML = P.kazanc.length ? cubuklar(P.kazanc.sort((a, b) => b.top - a.top).map((x) => ({ ad: esc(PULKAY[x.s] || x.s), n: x.top, alt: sayi(x.k) + ' kişi' }))) : bos('Bu aralıkta pul kazanılmadı ya da pul verisi henüz yok.');
+  const har = P.harcama.filter((x) => !/^skin_/.test(x.s));
+  $('pulHar').innerHTML = P.harcama.length ? cubuklar(har.concat(kap.length ? [{ s: 'kaplama', top: kap.reduce((a, x) => a + x.top, 0), k: kapK }] : []).sort((a, b) => b.top - a.top).map((x) => ({ ad: esc(x.s === 'kaplama' ? 'Kaplama alımı' : PULYER[x.s] || x.s), n: x.top, alt: sayi(x.k) + ' kişi' }))) : bos('Bu aralıkta pul harcanmadı.');
+  $('pulKap').innerHTML = kap.length ? cubuklar(kap.sort((a, b) => b.k - a.k).map((x) => { const id = x.s.slice(5); return { ad: esc(KAPLAMA[id] || id), n: x.k, alt: 'kişi' }; })) : bos('Henüz pulla kaplama alan yok.');
+  $('pulTak').innerHTML = P.takilan.length ? cubuklar(P.takilan.sort((a, b) => b.k - a.k).map((x) => ({ ad: esc(KAPLAMA[x.s] || x.s), n: x.k, alt: 'kişi' }))) : bos('Bu aralıkta kaplama değiştiren yok.');
 }
 
 /* ───── v3 kaynaklar: Meta, TikTok, AdMob, App Store Connect, Google Play (GET /api/pano-jetfold-kaynak) ───── */

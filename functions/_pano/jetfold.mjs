@@ -3,7 +3,7 @@
 // v3 (16 Ara 2026, Onur'un Knock Shot panosundan): tarih aralığı (bugün/dün/7/14/30/özel), önceki dönemle karşılaştırma, 7. gün dönüşü, oyuncu tablosu, güncel içerik.
 // Gün = İstanbul günü (kayıt anında sunucu yazar: jf_ev.g). Sonuç pano_sonuc'ta saklanır (sakla.mjs): 10 dk, "Yenile" ile 1 dk.
 import { panoYetki } from "./pano.mjs";
-import { sakli, saklaAd, kullanimUcu } from "./sakla.mjs";
+import { sakli, saklaAd, kullanimUcu, SAKLA } from "./sakla.mjs";
 
 export const JF_PANO_YOLU = "/api/pano-jetfold";
 export const JF = { araliklar: [1, 7, 14, 30], varsayilan: 14, veriBas: "2026-12-08", enUzun: 92, canliDk: 15, surumGun: 2, zorEnAz: 5, ulke: 12 };
@@ -148,6 +148,14 @@ export async function jetfoldHesap(db, R, simdi, guncel, inceleGoster) {
   const aktifT = surum.reduce((a, x) => a + x.k, 0), aktifG = surum.filter((x) => x.v === guncel).reduce((a, x) => a + x.k, 0);
   const icerik = { guncel, aktif: aktifT, aktifGuncel: aktifG, yeni: yeniO.length, yeniIlkEski: guncel ? yeniO.filter((o) => o.v0 && o.v0 !== guncel).length : null, yeniSonraGuncel: guncel ? yeniO.filter((o) => o.v0 && o.v0 !== guncel && o.v === guncel).length : null, ilkSurum: Object.entries(ilkSurum).map(([v, n]) => ({ v, n })).sort((a, b) => b.n - a.n) };
 
+  // 14) 18 Ara 2026: pul ve market (OTA 1.0.34+). pul: a = kazanılan, b = bakiye, s = kaynak · pul_use: a = harcanan, s = yer (skin_<id> = kaplama alımı) · skin: kaplama takıldı
+  const pulKaz = await oku(db, "SELECT s, COUNT(*) AS n, SUM(a) AS top, COUNT(DISTINCT u) AS k FROM jf_ev WHERE g >= ? AND g <= ? AND ev = 'pul'" + NX + " GROUP BY s", bas, son, hx);
+  const pulHar = await oku(db, "SELECT s, COUNT(*) AS n, SUM(a) AS top, COUNT(DISTINCT u) AS k FROM jf_ev WHERE g >= ? AND g <= ? AND ev = 'pul_use'" + NX + " GROUP BY s", bas, son, hx);
+  const pulTak = await oku(db, "SELECT s, COUNT(DISTINCT u) AS k FROM jf_ev WHERE g >= ? AND g <= ? AND ev = 'skin'" + NX + " GROUP BY s", bas, son, hx);
+  const pulBak = await oku(db, "SELECT COUNT(*) AS k, AVG(b) AS ort, MAX(b) AS en FROM (SELECT u, b, MAX(t) AS st FROM jf_ev WHERE g >= ? AND g <= ? AND ev IN ('pul','pul_use')" + NX + " GROUP BY u)", bas, son, hx);
+  const pul = { kazanc: pulKaz.map((r) => ({ s: r.s || "?", n: r.n, top: r.top || 0, k: r.k })), harcama: pulHar.map((r) => ({ s: r.s || "?", n: r.n, top: r.top || 0, k: r.k })),
+    takilan: pulTak.map((r) => ({ s: r.s || "?", k: r.k })), sahip: (pulBak[0] && pulBak[0].k) || 0, ortBakiye: pulBak[0] && pulBak[0].ort != null ? Math.round(pulBak[0].ort) : null, enBakiye: (pulBak[0] && pulBak[0].en) || 0 };
+
   const kullanim = (await kullanimUcu(db, simdi)).govde;
   return { durum: 200, govde: {
     ok: true, bugunGun: bugun, aralik: gunSay, bas, son, aralikAd: R.ad || null, guncel, karsi, d7, oyuncular, icerik,
@@ -170,6 +178,7 @@ export async function jetfoldHesap(db, R, simdi, guncel, inceleGoster) {
     gunSayfa: { basla: gs.lv_start || { n: 0, k: 0 }, bitir: gs.lv_win || { n: 0, k: 0 } },
     lig: { rutbe, sonuc: ligSonuc.map((r) => ({ eski: r.b, yeni: r.c, n: r.n })), sure: ligSure.map((r) => ({ tier: r.tier, n: r.n, ort: Math.round(r.ort || 0), en: r.en })) },
     inceleme: { gizli: !inceleGoster, n: incU.length },
+    pul,
   } };
 }
 
@@ -189,6 +198,13 @@ export async function jetfoldPano(istek, db, ayar, simdi) {
   }
   const taze = istek.sorgu.taze === "1" || istek.sorgu.taze === "kart" ? istek.sorgu.taze : null;
   const inc = istek.sorgu.inceleme === "1";
-  return sakli(db, await saklaAd("jf3|" + R.bas + "|" + R.son + (inc ? "|i" : ""), ayar.panoAnahtar), simdi, taze, () => jetfoldHesap(db, R, simdi, ayar.guncel, inc));
+  // 18 Ara 2026 (Onur'un pano raporu, 11. bölüm): biten günler değişmez → bugünü içermeyen aralık 24 saat saklanır ("Yenile" en sık saatte bir).
+  // Okuma koruması: günlük D1 okuması sınırın %80'ini geçtiyse yeni hesap yapılmaz, son saklanan sonuç gösterilir (Knock Shot'ta pano kotayı doldurup oyunun sıralamasını durdurmuştu).
+  const kapali = R.son < bugun, S = kapali ? { ...SAKLA, sn: 86400, tazeSn: 3600, kartSn: 3600 } : SAKLA;
+  let koru = false; try { const k = (await kullanimUcu(db, simdi)).govde; koru = k && k.okumaSinir && k.bugun.okuma >= k.okumaSinir * 0.8; } catch (e) { koru = false; }
+  const S2 = koru ? { ...S, sn: 1e12, tazeSn: 1e12, kartSn: 1e12 } : S;
+  const o = await sakli(db, await saklaAd("jf3|" + R.bas + "|" + R.son + (inc ? "|i" : ""), ayar.panoAnahtar), simdi, taze, () => jetfoldHesap(db, R, simdi, ayar.guncel, inc), S2);
+  if (o && o.govde && koru) o.govde = { ...o.govde, okumaKorumasi: true };
+  return o;
 }
 export { OLAY };

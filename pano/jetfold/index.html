@@ -16,8 +16,8 @@
 <link rel="apple-touch-icon" href="/pano/jetfold/simge-180.png">
 <link rel="manifest" href="/pano/jetfold/manifest.webmanifest">
 <link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
-<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261216b">
-<script src="/pano/jetfold/jetfold.js?v=20261216b" defer></script>
+<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261218a">
+<script src="/pano/jetfold/jetfold.js?v=20261218a" defer></script>
 </head>
 <body>
 <header class="ust">
@@ -73,7 +73,7 @@
   </div>
 
   <nav class="bolum-nav" aria-label="Bölümler">
-    <a href="#b-ozet">Özet</a><a href="#b-oyuncu">Oyuncular</a><a href="#b-bolum">Bölümler</a><a href="#b-lig">Lig</a><a href="#b-davet">Davetler ve paylaşım</a><a href="#b-reklam">Reklam</a><a href="#b-durum">Durum</a><a href="#b-teknik">Teknik</a>
+    <a href="#b-ozet">Özet</a><a href="#b-oyuncu">Oyuncular</a><a href="#b-bolum">Bölümler</a><a href="#b-lig">Lig</a><a href="#b-davet">Davetler ve paylaşım</a><a href="#b-pul">Pul ve Market</a><a href="#b-reklam">Reklam</a><a href="#b-durum">Durum</a><a href="#b-teknik">Teknik</a>
   </nav>
 
   <section id="b-ozet" class="bolum">
@@ -140,6 +140,20 @@
       <section class="card"><h3>Lig daveti</h3><p class="note">Her turda bir kez çıkan davetten denemeyi bitirmeye kadar (kişi).</p><div id="ligHuni"></div></section>
     </div>
     <div class="kpis dort" id="paylasKpis"></div>
+  </section>
+
+  <section id="b-pul" class="bolum">
+    <h2 class="bolum-baslik">Pul ve Market</h2>
+    <p class="note" id="pulNot">Pul ekonomisi 18 Aralık 2026'da (OTA 1.0.34) başladı. Ondan önceki günlerde pul verisi yoktur, 0 değildir.</p>
+    <div class="kpis dort" id="pulKpis"></div>
+    <div class="izgara">
+      <section class="card"><h3>Pul nereden kazanıldı</h3><p class="note">Seçili aralıkta kazanılan pullar, kaynağa göre. "2 katına çıkar" ödüllü reklamla gelen ek puldur.</p><div id="pulKaz"></div></section>
+      <section class="card"><h3>Pul nereye harcandı</h3><p class="note">İpucu, devam et, lig hakkı ve kaplama alımları.</p><div id="pulHar"></div></section>
+    </div>
+    <div class="izgara">
+      <section class="card"><h3>Kaplama alımları</h3><p class="note">Hangi kaplamayı kaç kişi pulla aldı (Gazete herkese hediye, burada sayılmaz).</p><div id="pulKap"></div></section>
+      <section class="card"><h3>Takılan kaplamalar</h3><p class="note">Aralıkta kaplama değiştiren oyuncuların seçtiği kaplama.</p><div id="pulTak"></div></section>
+    </div>
   </section>
 
   <section id="b-reklam" class="bolum">
