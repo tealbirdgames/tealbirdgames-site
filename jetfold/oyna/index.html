@@ -3409,7 +3409,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.34';
+try{window.JF_VER='1.0.35';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -4163,7 +4163,7 @@ let SKINS;try{SKINS=([
  {id:'kraft',n:'Kraft kâğıdı',p:250,col:{c:'url(#skKf2)',l:'url(#skKf)',t:'#D8BA8C',d:'#4A3018'}},
  {id:'origami',n:'Origami',p:300,col:{c:'url(#skOr2)',l:'url(#skOr)',t:'#D9606C',d:'#4A0E18'}},
  {id:'gece',n:T('Yıldızlı gece'),p:350,col:{c:'url(#skGc2)',l:'url(#skGc)',t:'#3A4A82',d:'#0C1430'}},
- {id:'kar',n:'Kar kâğıdı',p:400,until:Date.parse('2027-01-16T21:00:00Z'),col:{c:'url(#skKr2)',l:'url(#skKr)',t:'#FFFFFF',d:'#4B5563'}},
+ {id:'kar',n:'Kar kâğıdı',p:400,until:Date.parse('2027-01-16T21:00:00Z'),col:{c:'url(#skKr2)',l:'url(#skKr)',t:'#4C7A62',d:'#16301F'}},
  {id:'altin',n:'Siyah altın',p:600,col:{c:'url(#skAl2)',l:'url(#skAl)',t:'#4D443A',d:'#0E0C0A'}}])}catch(e){__jfE(e,"SKINS")}
 try{SKINS.forEach(s=>{if(s.col)s.col.pp=true});
 }catch(e){__jfE(e)}
@@ -4177,9 +4177,9 @@ try{(function(){const d=document.createElement('div');d.style.cssText='position:
   const kf=b=>'<rect width="20" height="20" fill="'+b+'"/><g stroke="rgba(74,48,24,.28)" stroke-width=".8" stroke-linecap="round"><path d="M2 4l4 1M11 2l3-1M15 8l4 1.5M3 12l3-1M9 15l5 1M16 17l2-2M7 8l2 2"/></g><g fill="rgba(255,240,215,.35)"><circle cx="13" cy="5" r=".7"/><circle cx="5" cy="16" r=".6"/><circle cx="18" cy="12" r=".5"/></g>';
   const al=b=>'<rect width="26" height="26" fill="'+b+'"/><path d="M4 3l4 1-1 3-4-1z" fill="#D9AE4E"/><path d="M17 12l3 .5-.5 2.5-3-.6z" fill="#E8C66A"/><path d="M8 19l2.5.4-.4 2-2.5-.5z" fill="#C99A3A"/><path d="M-2 22L22 -2M10 30L30 10" stroke="rgba(217,174,78,.35)" stroke-width=".7"/><circle cx="21" cy="21" r=".6" fill="#E8C66A"/><circle cx="13" cy="6" r=".5" fill="#E8C66A"/>';
   const gc=b=>'<rect width="22" height="22" fill="'+b+'"/><circle cx="5" cy="6" r="1.2" fill="#FFE9A8"/><circle cx="15" cy="13" r=".9" fill="#FFFFFF"/><circle cx="9" cy="18" r=".7" fill="#CFE0FF"/><path d="M17 2.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#FFE9A8"/>';
-  const kr=b=>'<rect width="24" height="24" fill="'+b+'"/><g stroke="#A9B2BD" stroke-width="1" stroke-linecap="round"><path d="M6 2.5v8M2.5 4.5l7 4M2.5 8.5l7-4"/><path d="M17 13.5v7M14 15.3l6 3.4M14 18.7l6-3.4"/></g>';
+  const kr=b=>'<rect width="24" height="24" fill="'+b+'"/><g stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity=".92"><path d="M6 2.5v8M2.5 4.5l7 4M2.5 8.5l7-4"/><path d="M17 13.5v7M14 15.3l6 3.4M14 18.7l6-3.4"/></g>';
   d.innerHTML='<svg width="0" height="0"><defs>'+P('skGz',24,18,gz('#EEEAE1'))+P('skGz2',24,18,gz('#E0DBCF'))+P('skHr',22,22,hr('#EBD8AE'))+P('skHr2',22,22,hr('#DDC596'))
-    +P('skOr',14,14,og('#B23345'))+P('skOr2',14,14,og('#962536'))+P('skKf',20,20,kf('#BD966A'))+P('skKf2',20,20,kf('#A98057'))+P('skGc',22,22,gc('#33437A'))+P('skGc2',22,22,gc('#243262'))+P('skKr',24,24,kr('#FAFAFB'))+P('skKr2',24,24,kr('#ECEEF1'))
+    +P('skOr',14,14,og('#B23345'))+P('skOr2',14,14,og('#962536'))+P('skKf',20,20,kf('#BD966A'))+P('skKf2',20,20,kf('#A98057'))+P('skGc',22,22,gc('#33437A'))+P('skGc2',22,22,gc('#243262'))+P('skKr',24,24,kr('#3A6B53'))+P('skKr2',24,24,kr('#2A563F'))
     +P('skAl',26,26,al('#34302B'))+P('skAl2',26,26,al('#23201D'))
     +'<linearGradient id="pulG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".55" stop-color="#F7BE3F"/><stop offset="1" stop-color="#E39A22"/></linearGradient>'
     +'<linearGradient id="pulS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FD6FA"/><stop offset="1" stop-color="#E8F6FF"/></linearGradient>'
