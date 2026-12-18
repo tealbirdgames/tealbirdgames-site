@@ -700,6 +700,14 @@ body.web #homeBtn,body.web #setBtn{display:none}
 /* 18 Dec 2026: the home ambience (train lights, fireflies, snow...) pauses while a panel covers it: unseen under the dark veil, but
    on big screens it made every frame repaint the whole veil (tablets dropped to ~35 fps with the Market or Settings open) */
 body.pnlOn #hAmb *{animation-play-state:paused!important}
+/* cover previews float (see pul.js "cover motion"): 3px, 2.4s, ease-in-out both ends, the second plane half a cycle behind */
+@keyframes mkFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.mkPrev .mkPl svg,.mkFp .mkFpl svg{animation:mkFloat 2.4s ease-in-out infinite}
+.mkPrev span:nth-of-type(2) svg,.mkFp span:nth-of-type(2) svg{animation-delay:-1.2s}
+@media (prefers-reduced-motion:reduce){.mkPrev .mkPl svg,.mkFp .mkFpl svg{animation:none}}
+/* the shadow sits on the floating svg itself, so the float moves an already drawn layer instead of redrawing the shadow each frame */
+.mkPrev .mkPl,.mkFp .mkFpl{filter:none}.mkPrev .mkPl svg{filter:drop-shadow(0 3px 2px rgba(20,15,10,.22));will-change:transform}.mkFp .mkFpl svg{filter:drop-shadow(0 4px 3px rgba(20,15,10,.3));will-change:transform}
+.mkBuyN .mkPrev.big .mkPl svg{filter:drop-shadow(0 4px 3px rgba(20,15,10,.25))}
 
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
@@ -1955,7 +1963,7 @@ function launch(g){if(HINT&&g.some(m=>HINT.ms.includes(m)))hintClear();S._gone=(
     m.cells.forEach((q,i)=>book(q[0]*S.N+q[1],t0+tAt(tot,flight,(n-1-i+.7)*step)));
     if(w0.out)w0.pts.forEach((q,j)=>{if(inB(q))book(q[0]*S.N+q[1],t0+tAt(tot,flight,(n+j+.7)*step))});
     m.el.style.zIndex=10;
-    const go=()=>{const gd=trail(m,P2,tot);m.el.classList.add('fly');
+    const go=()=>{const gd=trail(m,P2,tot);m.el.classList.add('fly');if(typeof coverBurst==='function')coverBurst(m,ptAt(P2,0));
     if(m.thl)m.thl.animate([{opacity:0},{opacity:.9}],{duration:110,fill:'forwards'});
     // dotted paper: beige trail dots looked like the page's own dots sliding around (4 Dec feedback) -> soft white puffs there
     let lastS=null,tn=0;const TK=trailOn(),DT=sheet.classList.contains('dt'),dc1=m.tw>=0?m.col.l:DT?'#FFFFFF':'#D9D0BC',dc2='#FFFFFF',pr=DT?step*.3:undefined;
@@ -1995,8 +2003,6 @@ function launch(g){if(HINT&&g.some(m=>HINT.ms.includes(m)))hintClear();S._gone=(
 }
 function hurtFlash(){let e=$('hurt');if(!e){e=document.createElement('div');e.id='hurt';document.body.appendChild(e)}
   e.animate([{opacity:0},{opacity:1,offset:.18},{opacity:.6,offset:.45},{opacity:0}],{duration:RM?420:760,easing:'ease-out'})}
-</script>
-<script>
 function crash(g,bl,soft){if(!soft&&S)S.cb=0;
   g.forEach(m=>{m.moving=true;if(soft)return;m.el.classList.add('crashed');if(m.tg)m.tg.classList.add('crashed');setTimeout(()=>{m.el.classList.remove('crashed');if(m.tg)m.tg.classList.remove('crashed')},RM?600:1100)});if(!soft){sThud();haptic('crash');hurtFlash()}
   let done=0;
@@ -2039,6 +2045,8 @@ function continueOffer(){const L=level,st=S;
   const ba=p.querySelector('.btn.ad');if(ba)ba.onclick=()=>{ac();rewarded(()=>{if(typeof LASTAD!=='undefined')LASTAD=Date.now();revive('continue_ad')},'life')};
   const bp=p.querySelector('.btn.pp');if(bp)bp.onclick=()=>{ac();if(pulSpend(ECO.cont[st.contPul||0],'continue'))revive('continue_pul')};
   p.querySelector('.lnk').onclick=()=>{ac();close();track('continue_no',{lv:L});ev('continue',L,0);over(false)}}
+</script>
+<script>
 function hintClear(){if(!HINT)return;HINT.nodes.forEach(n=>n.remove());HINT.ms.forEach(m=>m.el.classList.remove('hintOn'));clearInterval(HINT.iv);HINT=null;$('hintArrow').style.display='none'}
 function hintNose(m){const[r,c]=m.cells[0],M=fx.getScreenCTM(),w=wrap.getBoundingClientRect();if(!M)return[0,0];const pt=fx.createSVGPoint();pt.x=cxy(c);pt.y=cxy(r);const q=pt.matrixTransform(M);return[q.x-w.left,q.y-w.top]}
 function hintFocus(m,anim){if(Z<=1.04)return;const[sx,sy]=hintNose(m),wx=(sx-TX)/Z,wy=(sy-TY)/Z,w=wrap.clientWidth,h=wrap.clientHeight;
@@ -3297,13 +3305,13 @@ function skBar(p){const v=Math.min(100,Math.round(pulBal()/p*100));return'<span 
 function skinCard(s){const o=(ST.skins||{})[s.id],cur=(ST.skin||'klasik')===s.id,col=s.col||PAPER,live=skinLive(s),r=RAR[s.id],left=skLeft(s),can=pulBal()>=s.p;
   const act=cur?'<em class="aOn">✓ '+T('Takılı')+'</em>':o?'<em class="aTak">'+T('Tak')+'</em>':!live?'<em class="aNo">'+T('Satışta değil')+'</em>'
     :can?'<em class="aBuy">'+PULSVG+s.p+'</em>':'<em class="aNo">'+PULSVG+s.p+'</em>'+skBar(s.p);
-  return'<button class="mkSk'+(r!=null?' r'+r:'')+(cur?' cur':'')+(o?' own':'')+(!o&&!live?' off':'')+'" data-s="'+s.id+'"><span class="mkPrev">'+skPl(col,-18)+skPl(col,14)+'</span>'
+  return'<button class="mkSk'+(r!=null?' r'+r:'')+(cur?' cur':'')+(o?' own':'')+(!o&&!live?' off':'')+'" data-s="'+s.id+'"><span class="mkPrev">'+skPl(skAnimCol(s),-18)+skPl(skAnimCol(s),14)+'</span>'
     +(r!=null&&!o?'<i class="mkRar">'+T(RARN[r])+'</i>':'')+(left&&!o?'<i class="mkLim">❄ '+T('{n} gün').replace('{n}',left)+'</i>':'')
     +'<b>'+T(s.n)+'</b><span class="mkAct">'+act+'</span></button>'}
 function featSkin(){const o=ST.skins||{},c=SKINS.filter(s=>s.p>0&&!o[s.id]&&skinLive(s));if(!c.length)return null;return c.find(s=>s.until)||c.sort((a,b)=>b.p-a.p)[0]}
 function featCard(){const s=featSkin();if(!s)return'';const left=skLeft(s),can=pulBal()>=s.p,r=RAR[s.id]||0;
   return'<button class="mkFeat r'+r+'" data-s="'+s.id+'"><i class="mkShine" aria-hidden="true"></i><i class="mkRib">'+(left?'❄ '+T('Sezona özel'):'★ '+T(RARN[r]))+'</i>'
-    +'<span class="mkFp"><svg class="mkGlow" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="url(#mkGl)"/></svg>'+skPl(s.col,-16,'mkFpl')+skPl(s.col,12,'mkFpl')+'</span>'
+    +'<span class="mkFp"><svg class="mkGlow" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="url(#mkGl)"/></svg>'+skPl(skAnimCol(s),-16,'mkFpl')+skPl(skAnimCol(s),12,'mkFpl')+'</span>'
     +'<span class="mkFt"><small>'+T('Öne çıkan')+'</small><b>'+T(s.n)+'</b>'+(left?'<small class="mkLeft">'+T('Kış sezonu · {n} gün').replace('{n}',left)+'</small>':'')
     +(can?'<em class="aBuy big">'+T('Al')+' · '+PULSVG+s.p+'</em>':'<em class="aNo">'+PULSVG+pulBal()+' / '+s.p+'</em>'+skBar(s.p)+'<small class="mkNeed">'+T('{n} pul daha lazım.').replace('{n}',s.p-pulBal())+'</small>')+'</span></button>'}
 function openMarket(){const ch=chestReady(),ad=!window.JF_WEB&&!ST.noAds;
@@ -3329,7 +3337,7 @@ function openMarket(){const ch=chestReady(),ad=!window.JF_WEB&&!ST.noAds;
 }
 function skinBuy(s,done){const p=document.createElement('div');p.className='pop';
   const r=RAR[s.id];
-  p.innerHTML='<div class="note mkBuyN'+(r!=null?' r'+r:'')+'"><div class="mkPrev big">'+(r!=null?'<i class="mkRar">'+T(RARN[r])+'</i>':'')+skPl(s.col,-18)+skPl(s.col,14)+'</div><h3>'+T(s.n)+'</h3><p>'+T('Bu kaplamayı {n} pula alıp hemen takalım mı?').replace('{n}',s.p)+'</p>'
+  p.innerHTML='<div class="note mkBuyN'+(r!=null?' r'+r:'')+'"><div class="mkPrev big">'+(r!=null?'<i class="mkRar">'+T(RARN[r])+'</i>':'')+skPl(skAnimCol(s),-18)+skPl(skAnimCol(s),14)+'</div><h3>'+T(s.n)+'</h3><p>'+T('Bu kaplamayı {n} pula alıp hemen takalım mı?').replace('{n}',s.p)+'</p>'
     +'<div class="bts"><button class="btn pp">'+T('Al')+' · '+PULSVG+'<b>'+s.p+'</b></button><small class="pulNo">'+T('Sonra: {n} pul').replace('{n}',pulBal()-s.p)+'</small><button class="lnk">'+T('Vazgeç')+'</button></div></div>';
   document.body.appendChild(p);const close=()=>p.remove();
   p.querySelector('.btn').onclick=()=>{ac();if(!pulSpend(s.p,'skin_'+s.id)){close();return}ST.skins=ST.skins||{klasik:1};ST.skins[s.id]=dayKey(new Date());ST.skin=s.id;saveST();sPop();haptic('unlock');close();done&&done()};
@@ -3356,6 +3364,36 @@ function mkPop(el){if(!el||RM)return;el.animate([{transform:'scale(1)',easing:'c
 function mkShine(){const f=document.querySelector('.mkPanel .mkFeat'),sh=f&&f.querySelector('.mkShine');if(!sh||RM||document.hidden)return;
   sh.animate([{transform:'translateX(-60px) skewX(-20deg)'},{transform:'translateX('+(f.offsetWidth+20)+'px) skewX(-20deg)'}],{duration:700,easing:'cubic-bezier(.4,0,.2,1)'})}
 function mkShineLoop(p){if(RM)return;setTimeout(()=>{if(!p.isConnected)return;mkShine();const iv=setInterval(()=>{if(!p.isConnected){clearInterval(iv);return}mkShine()},5000)},380+300)}
+function skAnimCol(s){const c=s&&s.col;if(!c||RM||!SKA[s.id])return c||PAPER;const a=u=>typeof u==='string'&&u.indexOf('url(#')===0?u.replace(')','A)'):u;return Object.assign({},c,{c:a(c.c),l:a(c.l)})}
+function skAnimDefs(on){let d=document.getElementById('skAnimDefs');if(!on){if(d)d.remove();return}if(d||RM)return;
+  const P=(id,w,h,body)=>'<pattern id="'+id+'" width="'+w+'" height="'+h+'" patternUnits="userSpaceOnUse">'+body+'</pattern>',R=' repeatCount="indefinite"',E=' calcMode="spline" keyTimes="0;.5;1" keySplines=".42 0 .58 1;.42 0 .58 1"';
+  const hr=b=>'<rect width="22" height="22" fill="'+b+'"/><path d="M0 11H22M11 0V22" stroke="#C4A56A" stroke-width=".8"/><path d="M3 18q4-6 9-5t8-8" fill="none" stroke="#B5462E" stroke-width="1.1" stroke-dasharray="1.6 1.6"><animate attributeName="stroke-dashoffset" values="0;-3.2" dur="1.6s"'+R+'/></path><circle cx="17.5" cy="5" r="1.3" fill="none" stroke="#B5462E" stroke-width=".9"/>';
+  const dot=(x,y,r,bg)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#E8C27A"><animate attributeName="opacity" values=".45;1;.45" dur="1.8s" begin="'+bg+'s"'+E+R+'/></circle>';
+  const og=b=>'<rect width="14" height="14" fill="'+b+'"/><path d="M7 0L14 7L7 14L0 7Z" fill="none" stroke="rgba(255,235,225,.38)" stroke-width="1"/>'+dot(7,7,1.1,0)+dot(0,0,.8,-.9)+dot(14,14,.8,-.9);
+  const tw=(x,y,r,f,bg)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"><animate attributeName="opacity" values="1;.3;1" dur="2s" begin="'+bg+'s"'+E+R+'/></circle>';
+  const gc=b=>'<rect width="22" height="22" fill="'+b+'"/>'+tw(5,6,1.2,'#FFE9A8',0)+tw(15,13,.9,'#FFFFFF',-.7)+tw(9,18,.7,'#CFE0FF',-1.3)
+    +'<g transform="translate(17 4.8)"><path d="M0 -2.3l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z" fill="#FFE9A8"><animateTransform attributeName="transform" type="scale" values="1;1.3;1" dur="2s"'+E+R+'/></path></g>';
+  const fl='<g stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round" opacity=".92"><path d="M6 2.5v8M2.5 4.5l7 4M2.5 8.5l7-4"/><path d="M17 13.5v7M14 15.3l6 3.4M14 18.7l6-3.4"/></g>';
+  const kr=b=>'<rect width="24" height="24" fill="'+b+'"/><g><animateTransform attributeName="transform" type="translate" values="0 0;0 24" dur="4s"'+R+'/>'+fl+'<g transform="translate(0 -24)">'+fl+'</g></g>';
+  const al=b=>'<rect width="26" height="26" fill="'+b+'"/><path d="M4 3l4 1-1 3-4-1z" fill="#D9AE4E"/><path d="M17 12l3 .5-.5 2.5-3-.6z" fill="#E8C66A"/><path d="M8 19l2.5.4-.4 2-2.5-.5z" fill="#C99A3A"/><path d="M-2 22L22 -2M10 30L30 10" stroke="rgba(217,174,78,.35)" stroke-width=".7"/><circle cx="21" cy="21" r=".6" fill="#E8C66A"/><circle cx="13" cy="6" r=".5" fill="#E8C66A"/>'
+    +'<rect y="-8" width="7" height="42" fill="#FFE9A8" opacity=".55" transform="rotate(30 13 13)"><animate attributeName="x" values="-22;40;40" keyTimes="0;.24;1" calcMode="spline" keySplines=".42 0 .58 1;0 0 1 1" dur="2.5s"'+R+'/></rect>';
+  d=document.createElement('div');d.id='skAnimDefs';d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';d.setAttribute('aria-hidden','true');
+  d.innerHTML='<svg width="0" height="0"><defs>'+P('skHrA',22,22,hr('#EBD8AE'))+P('skHr2A',22,22,hr('#DDC596'))+P('skOrA',14,14,og('#B23345'))+P('skOr2A',14,14,og('#962536'))
+    +P('skGcA',22,22,gc('#33437A'))+P('skGc2A',22,22,gc('#243262'))+P('skKrA',24,24,kr('#3A6B53'))+P('skKr2A',24,24,kr('#2A563F'))+P('skAlA',26,26,al('#34302B'))+P('skAl2A',26,26,al('#23201D'))+'</defs></svg>';
+  document.body.appendChild(d);
+  // weak phones: the pattern motion is the costly part (6x slow CPU: 31 fps with it, 58 without), so it stops there and only the
+  // cheap float stays. Known weak hardware stops it at once; otherwise the first second after the panel lands is measured.
+  const sv=d.firstChild,stop=()=>{try{sv.pauseAnimations()}catch(e){}SKA_OFF=true};
+  if(SKA_OFF||(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)){stop();return}
+  // watched in one-second windows for as long as the window is open (scrolling to the grid puts more moving covers on screen)
+  setTimeout(()=>{let n=0,t0=performance.now(),low=0;const f=t=>{if(!d.isConnected||SKA_OFF)return;n++;if(t-t0>=1000){low=n*1000/(t-t0)<45?low+1:0;n=0;t0=t;if(low>=2){stop();return}}requestAnimationFrame(f)};requestAnimationFrame(f)},700)}
+function coverBurst(m,p){try{if(RM||!p||!skinnable(m))return;const k=(ST.skins||{})[ST.skin]&&SKB[ST.skin]?ST.skin:null;if(!k)return;const cols=SKB[k],r=step*.24;
+  const D=DIRS[m.d],back=Math.atan2(-D[0],-D[1]);
+  for(let i=0;i<3;i++){const g=document.createElementNS(NS,'path'),a=back+(i-1)*.9,x=p[0],y=p[1];g.setAttribute('class','cvb');
+    g.setAttribute('d',k==='kar'?`M${x} ${y-r}V${y+r}M${x-r*.87} ${y-r/2}L${x+r*.87} ${y+r/2}M${x-r*.87} ${y+r/2}L${x+r*.87} ${y-r/2}`:`M${x} ${y-r}L${x+r*.28} ${y-r*.28}L${x+r} ${y}L${x+r*.28} ${y+r*.28}L${x} ${y+r}L${x-r*.28} ${y+r*.28}L${x-r} ${y}L${x-r*.28} ${y-r*.28}Z`);
+    if(k==='kar'){g.setAttribute('stroke',cols[i]);g.setAttribute('stroke-width',(step*.06).toFixed(2));g.setAttribute('stroke-linecap','round');g.setAttribute('fill','none')}else{g.setAttribute('fill',cols[i]);g.setAttribute('stroke',SKE[k]);g.setAttribute('stroke-width',(step*.035).toFixed(2));g.setAttribute('stroke-linejoin','round')}
+    g.style.transformBox='fill-box';g.style.transformOrigin='50% 50%';fx.appendChild(g);const dx=Math.cos(a)*step*.7,dy=Math.sin(a)*step*.7;
+    g.animate([{opacity:0,transform:'translate(0,0) scale(.3)'},{opacity:1,transform:`translate(${dx*.4}px,${dy*.4}px) scale(1)`,offset:.3},{opacity:0,transform:`translate(${dx}px,${dy}px) scale(.6) rotate(60deg)`}],{duration:450,delay:i*40,easing:'cubic-bezier(0,0,.2,1)',fill:'forwards'}).onfinish=()=>g.remove()}}catch(e){}}
 </script>
 <script>
 const LANGS=['tr','en','de','fr','es','pt','it','ru','ja','ko','id','hi'];;
@@ -3371,7 +3409,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.35';
+try{window.JF_VER='1.0.36';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -4191,6 +4229,11 @@ try{setInterval(()=>{try{const pp=document.querySelector('#pulBtn .pbP');if(!pp|
 }catch(e){__jfE(e)}
 try{(function(){const f=()=>document.body.classList.toggle('pnlOn',!!document.querySelector('.pnl'));try{new MutationObserver(f).observe(document.body,{childList:true})}catch(e){}})();
 }catch(e){__jfE(e)}
+const SKA={harita:1,origami:1,gece:1,kar:1,altin:1};;
+var SKA_OFF=false;;
+try{(function(){const f=()=>{const need=!!document.querySelector('.mkPanel,.pop .mkBuyN,.pop .mkWel');skAnimDefs(need)};try{new MutationObserver(f).observe(document.body,{childList:true})}catch(e){}})();
+}catch(e){__jfE(e)}
+const SKB={gece:['#FFE9A8','#FFFFFF','#FFE9A8'],kar:['#2A563F','#4C7A62','#2A563F'],altin:['#F7C95A','#FFE9A8','#E0A63A']},SKE={gece:'#243262',altin:'#6B4A0E'};;
 try{drawSnd();
 }catch(e){__jfE(e)}
 try{if(window.JF_WEB)webStart();else if(firstRun())quickStart();else showHome(false);
