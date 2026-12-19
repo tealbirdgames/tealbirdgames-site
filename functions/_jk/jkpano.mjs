@@ -27,6 +27,7 @@ export const JF_DIS_AYAR = {
   ADMOB_YAYINCI: "pub-7883300633623925",      // Onur'un AdMob hesabı (Jetfold orada)
   ADMOB_UYGULAMALAR: "ca-app-pub-7883300633623925~8548343231,ca-app-pub-7883300633623925~4689989273",      // Jetfold iOS, Jetfold Android
   ASC_UYGULAMA_SKU: "jetfold-ios",
+  ASC_SATICI: "95205607",      // Tealbird ekibinin satıcı numarası (Knock Shot panosuyla aynı ekip)
   PLAY_PAKET: "com.tealbirdgames.jetfold"
 };
 const esit = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
