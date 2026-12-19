@@ -233,7 +233,8 @@ async function isle({ request, env, params }) {
     const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
     const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });
     try {
-      const o = await jfpIsle({ yontem: request.method, yol, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, env.JFPANO, { panoAnahtar: env.PANO_ANAHTAR || '', guncel: await jfGuncel(env, request.url) }, Date.now());
+      const o = await jfpIsle({ yontem: request.method, yol, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, env.JFPANO, { panoAnahtar: env.PANO_ANAHTAR || '', guncel: await jfGuncel(env, request.url), istek: request, env }, Date.now());
+      if (o.yanit) return o.yanit;
       return new Response(JSON.stringify(o.govde), { status: o.durum, headers: PH });
     } catch (e) { return new Response(JSON.stringify({ ok: false, hata: 'sunucu', mesaj: 'Sunucu hatası.' }), { status: 500, headers: PH }); }
   }

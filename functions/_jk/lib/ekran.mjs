@@ -245,9 +245,9 @@ const KANAL_AD = { google: "Google", tiktok: "TikTok", meta: "Meta", apple: "App
 const KANALLAR = ["tiktok", "google", "meta", "apple"];
 function admobGun(h, gun, kur) {
   const t = { odullu: 0, gecis: 0, bant: 0, diger: 0, tl: 0, android: 0, ios: 0 };
-  for (const x of (h.gelir || []).filter((x) => x.kaynak === "admob" && x.gun === gun && /^KS /.test(String(x.birim || "")))) {
+  for (const x of (h.gelir || []).filter((x) => x.kaynak === "admob" && x.gun === gun && /^Jetfold /.test(String(x.birim || "")))) {
     const v = tlYap(x.tutar, x.para, kur) || 0, tur = String(x.tur || String(x.birim).split(" · ")[1] || "").toLowerCase();
-    t.tl += v; if (/^KS iOS/i.test(x.birim)) t.ios += v; else t.android += v;      // PANO ADMOB BUGÜN 2: birim adı "KS iOS …" / "KS Android …"
+    t.tl += v; if (/^Jetfold iOS/i.test(x.birim)) t.ios += v; else t.android += v;      // PANO ADMOB BUGÜN 2: birim adı "KS iOS …" / "KS Android …"
     if (tur === "rewarded" || tur === "rewarded_interstitial") t.odullu += v; else if (tur === "interstitial") t.gecis += v; else if (tur === "banner") t.bant += v; else t.diger += v;
   }
   return t;

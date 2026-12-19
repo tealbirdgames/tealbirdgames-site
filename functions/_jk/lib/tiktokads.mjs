@@ -147,7 +147,7 @@ export async function tiktokBirak(db) {
 // Hesap ortak (Jetfold vb. başka oyunların kampanyaları da var). Panoya yalnız adı "Knock Shot"/"KS" ile başlayan
 // ya da aşağıda kimliği yazılı kampanyalar girer; gerisi çekimde de okumada da atlanır.
 export const KS_TIKTOK_KAMPANYA = new Set(["1884111727834257"]);      // 09.12 İngilizce ülkeler (otomatik adlı)
-export const bizimMi = (ad, id) => KS_TIKTOK_KAMPANYA.has(String(id ?? "")) || (/^\s*(knock\s*shot|ks)\b/i.test(String(ad ?? "")) && !/jetfold/i.test(String(ad ?? "")));
+export const bizimMi = (ad, id) => /^\s*(jetfold|jf)\b/i.test(String(ad ?? "")) && !/knock\s*shot/i.test(String(ad ?? ""));      // JETFOLD
 
 /* ───────── rapor ───────── */
 const sayi = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };

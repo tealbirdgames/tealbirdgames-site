@@ -35,7 +35,7 @@ export const SADE = {
 
 const gunMs = (g) => Date.parse(g + "T00:00:00Z");
 // PANO TASARIM 3: yalnız adı "Knock Shot" ya da "KS" ile BAŞLAYAN kampanyalar sayılır (bütün kanallarda; "KS2 TR Search" de sayılır). Adı bilinmeyen kampanya sayılmaz.
-export const ksAdi = (ad) => /^\s*(knock\s*shot|ks)/i.test(String(ad || ""));
+export const ksAdi = (ad) => /^\s*(jetfold|jf\b)/i.test(String(ad || ""));      // JETFOLD: yalnız adı "Jetfold"/"JF" ile başlayan kampanyalar
 export const gunEkle = (g, n) => new Date(gunMs(g) + n * 86400000).toISOString().slice(0, 10);
 export const gunTr = (ms, A = SADE) => new Date(ms + A.saatFark).toISOString().slice(0, 10);
 const yuvarla = (x, n = 2) => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 10 ** n) / 10 ** n);
@@ -189,7 +189,7 @@ function harcamalar(h, ar, kur, simdi, A = SADE) {
 }
 
 function gelirler(h, ar, kur, A) {
-  const ad = (h.gelir || []).filter((x) => x.kaynak === "admob" && /^KS /.test(String(x.birim || "")));
+  const ad = (h.gelir || []).filter((x) => x.kaynak === "admob" && /^Jetfold /.test(String(x.birim || "")));
   const tur = (x) => String(x.tur || String(x.birim).split(" · ")[1] || "").toLowerCase();
   const admobTl = topla(ad, (x) => tlYap(x.tutar, x.para, kur));
   const olagandisi = ad.filter((x) => { const t = tlYap(x.tutar, x.para, kur) || 0; return t >= A.olagandisi.enAzTl && t / Math.max(1, Number(x.gosterim) || 0) >= A.olagandisi.gosterimBasiTl; })

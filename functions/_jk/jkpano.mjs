@@ -11,7 +11,24 @@ EKRAN.olcumBas = { gecis: "2026-12-08", odullu: "2026-12-08", bant: "2099-01-01"
 
 export const JFP_ON = "/api/jfp/";
 export const JFP = { semaSurum: 1, bolumSayisi: 2000, kurulumHedefTl: 80 };
-const DIS = ["/api/pano-gelir", "/api/pano-googleads", "/api/pano-meta", "/api/pano-tiktok", "/api/pano-play", "/api/pano-kaynak", "/api/pano-reklam", "/api/pano-karne", "/api/pano-googleads-kurulum"];
+import * as disGelir from "./dis/pano-gelir.mjs";
+import * as disPlay from "./dis/pano-play.mjs";
+import * as disMeta from "./dis/pano-meta.mjs";
+import * as disGads from "./dis/pano-googleads.mjs";
+import * as disGadsKur from "./dis/pano-googleads-kurulum.mjs";
+import * as disTiktok from "./dis/pano-tiktok.mjs";
+import * as disKaynak from "./dis/pano-kaynak.mjs";
+import * as disKarne from "./dis/pano-karne.mjs";
+// Onur'un dış kaynak uçları (functions/_jk/dis, uyarla.py ile kopyalanır). Kendi yetki denetimleri var; veritabanı = JFPANO.
+const DIS = { "/api/pano-gelir": disGelir, "/api/pano-play": disPlay, "/api/pano-meta": disMeta, "/api/pano-googleads": disGads, "/api/pano-googleads-kurulum": disGadsKur,
+  "/api/pano-tiktok": disTiktok, "/api/pano-kaynak": disKaynak, "/api/pano-karne": disKarne };
+// Jetfold'un GİZLİ OLMAYAN kaynak ayarları (Cloudflare'de aynı adla değişken girilirse o geçerli). Gizli anahtarlar yalnız Cloudflare'de durur.
+export const JF_DIS_AYAR = {
+  ADMOB_YAYINCI: "pub-7883300633623925",      // Onur'un AdMob hesabı (Jetfold orada)
+  ADMOB_UYGULAMALAR: "ca-app-pub-7883300633623925~8548343231,ca-app-pub-7883300633623925~4689989273",      // Jetfold iOS, Jetfold Android
+  ASC_UYGULAMA_SKU: "jetfold-ios",
+  PLAY_PAKET: "com.tealbirdgames.jetfold"
+};
 const esit = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
 const yanit = (durum, govde) => ({ durum, govde });
 
@@ -33,7 +50,13 @@ export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
   const pano = String(ayar.panoAnahtar || "");
   if (pano.length < 24) return yanit(503, { ok: false, hata: "kapali", mesaj: "Pano kapalı: PANO_ANAHTAR tanımlı değil." });
   if (!esit((istek.baslik || {})["x-pano-anahtar"], pano)) return yanit(401, { ok: false, hata: "yetki", mesaj: "Anahtar geçersiz." });
-  if (DIS.includes(ic)) return yanit(404, { ok: false, hata: "bagli-degil", mesaj: "Bu kaynak Jetfold panosuna henüz bağlanmadı." });
+  if (DIS[ic]) {      // dış kaynak: Onur'un ucu, kendi Response'unu döndürür
+    if (!hedef || !ayar.istek || !ayar.env) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
+    await semaKur(hedef);
+    const ortam = { ...JF_DIS_AYAR, ...ayar.env, VERITABANI: hedef, PANO_ANAHTAR: pano, YONETICI_ANAHTAR: "" };
+    for (const k of Object.keys(JF_DIS_AYAR)) if (!String(ayar.env[k] || "").trim()) ortam[k] = JF_DIS_AYAR[k];
+    return { yanit: await DIS[ic].onRequest({ request: ayar.istek, env: ortam }) };
+  }
   if (!PANO_YOLLARI.includes(ic)) return yanit(404, { ok: false, hata: "yol", mesaj: "Uç yok." });
   if (!hedef) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
   await semaKur(hedef);
