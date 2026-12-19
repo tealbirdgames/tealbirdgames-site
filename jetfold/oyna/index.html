@@ -3966,8 +3966,7 @@ function canOut(go){const p=document.createElement('div');p.className='pop';cons
 function webPing(k){try{fetch('/git/jfweb?k='+encodeURIComponent(k),{keepalive:true,mode:'no-cors'}).catch(()=>{})}catch(e){}}
 function webAndroid(){return /Android/i.test(navigator.userAgent)}
 function webGet(src){ac();webPing('indir_'+src);
-  if(webAndroid()){toast(T('Jetfold şimdilik iPhone ve iPad\'de. Android sürümü çok yakında!'));return}
-  location.href='/git/jetfold?k=web_'+src}
+  location.href=(webAndroid()?'/git/jfandroid':'/git/jetfold')+'?k=web_'+src}
 function webDlBtn(src){return'<button class="btn wget" data-src="'+src+'">'+T('Uygulamayı indir')+'</button>'}
 function webWire(p){p.querySelectorAll('.wget').forEach(b=>b.onclick=e=>{e.stopPropagation();webGet(b.dataset.src)})}
 function webIntro(go){const p=document.createElement('div');p.className='pop';

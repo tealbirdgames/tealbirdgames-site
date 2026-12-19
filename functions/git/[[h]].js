@@ -10,6 +10,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const H = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' };
   if (hedef === 'ios') { say('ios'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.appStore + encodeURIComponent(kaynak) } }); }
   if (hedef === 'jetfold') { say('jf_ios'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.jetfold + encodeURIComponent(kaynak) } }); }
+  if (hedef === 'jfandroid') { say('jf_android'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.jfandroid + encodeURIComponent(kaynak) } }); }
   if (hedef === 'android') { say('android'); return new Response(null, { status: 302, headers: { ...H, location: TIKLAMA.android + encodeURIComponent(kaynak) } }); }
   // Jetfold web edition (tealbirdgames.com/jetfold/oyna, 12 Dec 2026): visits, finished pages, shares and app taps → 204
   if (hedef === 'jfweb') {
