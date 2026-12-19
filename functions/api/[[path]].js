@@ -14,7 +14,8 @@ import { oynamaYaz, oynamaSil } from '../_pano/oynama.mjs';
 import { adGecmisYaz } from '../_pano/adgecmis.mjs';
 import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';
 import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';
-import { kaynakPano, KAYNAK_YOLU } from '../_pano/kaynak.mjs';      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
+import { kaynakPano, KAYNAK_YOLU } from '../_pano/kaynak.mjs';
+import { jfpIsle, JFP_ON } from '../_jk/jkpano.mjs';      // JETFOLD PANO 2 (19 Ara 2026): Onur'un Knock Shot panosu Jetfold verisiyle (ayrı D1: JFPANO)      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
 const H = {
   'content-type': 'application/json; charset=utf-8',
@@ -225,6 +226,14 @@ async function isle({ request, env, params }) {
     try {
       await semaKur(db);
       const o = await kaynakPano({ yontem: request.method, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, { panoAnahtar: env.PANO_ANAHTAR || '', yoneticiAnahtar: '' }, env, Date.now());
+      return new Response(JSON.stringify(o.govde), { status: o.durum, headers: PH });
+    } catch (e) { return new Response(JSON.stringify({ ok: false, hata: 'sunucu', mesaj: 'Sunucu hatası.' }), { status: 500, headers: PH }); }
+  }
+  if (yol.startsWith(JFP_ON)) {      // JETFOLD PANO 2: /api/jfp/pano-* → Onur'un panoIsle'si; yalnız pano.mjs'in yazdığı önbellek ve köprü tabloları JFPANO'ya yazılır
+    const PH = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow' };
+    const baslik = {}; request.headers.forEach((v, k) => { baslik[k.toLowerCase()] = v; });
+    try {
+      const o = await jfpIsle({ yontem: request.method, yol, sorgu: Object.fromEntries(new URL(request.url).searchParams), baslik }, db, env.JFPANO, { panoAnahtar: env.PANO_ANAHTAR || '', guncel: await jfGuncel(env, request.url) }, Date.now());
       return new Response(JSON.stringify(o.govde), { status: o.durum, headers: PH });
     } catch (e) { return new Response(JSON.stringify({ ok: false, hata: 'sunucu', mesaj: 'Sunucu hatası.' }), { status: 500, headers: PH }); }
   }

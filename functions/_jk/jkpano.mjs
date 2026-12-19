@@ -1,0 +1,48 @@
+// JETFOLD PANO (19 Ara 2026): Onur'un Knock Shot panosu (functions/_jk/lib, DEĞİŞTİRİLMEDEN kopyalandı) Jetfold verisiyle.
+// Ön yüz /pano/jetfold/ (uyarla.py ile Onur'un genel.js'inden), uçlar /api/jfp/pano-*  →  Onur'un panoIsle'si, AYRI D1 (bağlama JFPANO).
+// Her istekte (en sık dakikada bir) kopru.mjs oyunun ham kaydından (DB > jf_ev) yeni satırları JFPANO'ya çevirir. Yetki: x-pano-anahtar = PANO_ANAHTAR.
+// Dış kaynaklar (AdMob, App Store, Google Play, Meta, Google Ads, Apple Ads, TikTok) henüz bağlanmadı: o uçlar "bağlı değil" döner, kartlar "rapor yok" yazar.
+import { panoIsle as onurPano, PANO_YOLLARI } from "./lib/pano.mjs";
+import { jkTazele } from "./kopru.mjs";
+import { SEMA_ONUR } from "./sema_onur.mjs";
+import { EKRAN } from "./lib/ekran.mjs";
+// Jetfold'un reklam sayaçları: geçiş ve ödüllü ilk günden (8 Ara) beri; bant gösterimi ve yükleme denemesi oyunda yok (2099 = "henüz sayılmıyor")
+EKRAN.olcumBas = { gecis: "2026-12-08", odullu: "2026-12-08", bant: "2099-01-01", yukleme: "2099-01-01" };
+
+export const JFP_ON = "/api/jfp/";
+export const JFP = { semaSurum: 1, bolumSayisi: 2000, kurulumHedefTl: 80 };
+const DIS = ["/api/pano-gelir", "/api/pano-googleads", "/api/pano-meta", "/api/pano-tiktok", "/api/pano-play", "/api/pano-kaynak", "/api/pano-reklam", "/api/pano-karne", "/api/pano-googleads-kurulum"];
+const esit = (a, b) => { a = String(a || ""); b = String(b || ""); if (a.length !== b.length || !a.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; };
+const yanit = (durum, govde) => ({ durum, govde });
+
+let semaHazir = 0;
+async function semaKur(hedef) {
+  if (semaHazir === JFP.semaSurum) return;
+  await hedef.prepare("CREATE TABLE IF NOT EXISTS jk_durum (ad TEXT PRIMARY KEY, deger INTEGER NOT NULL) WITHOUT ROWID").run();
+  const r = await hedef.prepare("SELECT deger FROM jk_durum WHERE ad = 'sema'").first();
+  if (!r || r.deger !== JFP.semaSurum) {
+    for (let i = 0; i < SEMA_ONUR.length; i += 40) await hedef.batch(SEMA_ONUR.slice(i, i + 40).map((s) => hedef.prepare(s)));
+    await hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('sema', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(JFP.semaSurum).run();
+  }
+  semaHazir = JFP.semaSurum;
+}
+
+// istek: { yontem, yol: "/api/jfp/pano-ekran", sorgu, baslik }  ·  kaynak: oyunun D1'i  ·  hedef: JFPANO  ·  ayar: { panoAnahtar, guncel }
+export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
+  const ic = "/api/" + String(istek.yol || "").slice(JFP_ON.length).replace(/\/+$/, "");
+  const pano = String(ayar.panoAnahtar || "");
+  if (pano.length < 24) return yanit(503, { ok: false, hata: "kapali", mesaj: "Pano kapalı: PANO_ANAHTAR tanımlı değil." });
+  if (!esit((istek.baslik || {})["x-pano-anahtar"], pano)) return yanit(401, { ok: false, hata: "yetki", mesaj: "Anahtar geçersiz." });
+  if (DIS.includes(ic)) return yanit(404, { ok: false, hata: "bagli-degil", mesaj: "Bu kaynak Jetfold panosuna henüz bağlanmadı." });
+  if (!PANO_YOLLARI.includes(ic)) return yanit(404, { ok: false, hata: "yol", mesaj: "Uç yok." });
+  if (!hedef) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
+  await semaKur(hedef);
+  let tazele = null;
+  try { tazele = await jkTazele(kaynak, hedef, simdi); } catch (e) { tazele = { hata: String((e && e.message) || e).slice(0, 120) }; }
+  const g = ayar.guncel ? [String(ayar.guncel)] : [];
+  const o = await onurPano({ yontem: istek.yontem, yol: ic, sorgu: istek.sorgu || {}, baslik: istek.baslik || {} }, hedef,
+    { panoAnahtar: pano, yoneticiAnahtar: "", bolumSayisi: JFP.bolumSayisi, hedef: JFP.kurulumHedefTl, saklamaGun: 180,
+      paket: async () => ({ guncelEtiketler: g, canli: g, denetim: g.length ? "tamam" : "yok", uyari: g.length ? "" : "Canlı içerik sürümü okunamadı." }) }, simdi);
+  if (o && o.govde && typeof o.govde === "object" && !Array.isArray(o.govde) && tazele && tazele.hata) o.govde = { ...o.govde, kopruHata: tazele.hata };
+  return o;
+}

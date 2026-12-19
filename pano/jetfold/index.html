@@ -3,206 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121b2e">
+<meta name="theme-color" content="#F6F5FB">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jetfold Pano">
 <meta name="format-detection" content="telephone=no">
-<title>Jetfold · Canlı Pano</title>
-<link rel="icon" type="image/png" href="/img/jf_favicon.png">
-<link rel="apple-touch-icon" href="/pano/jetfold/simge-180.png">
+<title>Jetfold · Pano</title>
 <link rel="manifest" href="/pano/jetfold/manifest.webmanifest">
-<link rel="stylesheet" href="/pano/pano.css?v=20261128k2">
-<link rel="stylesheet" href="/pano/jetfold/jetfold.css?v=20261218a">
-<script src="/pano/jetfold/jetfold.js?v=20261218a" defer></script>
+<link rel="icon" type="image/png" sizes="192x192" href="/pano/jetfold/simge-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/pano/jetfold/simge-180.png">
+<link rel="stylesheet" href="/pano/jetfold/genel.css?v=20261219f1">
+<script src="/pano/jetfold/genel-hesap.js?v=20261218h3" defer></script>
+<script src="/pano/jetfold/genel.js?v=20261219f1" defer></script>
 </head>
 <body>
-<header class="ust">
-  <div class="ust-ic">
-    <div class="marka">
-      <img src="/img/jf_icon.png" alt="" width="34" height="34">
-      <div><h1>Jetfold</h1><span class="marka-alt">Canlı pano</span></div>
-    </div>
-    <div class="oyun" role="group" aria-label="Oyun seç">
-      <a class="oyun-a" href="/pano/">Vapura Yetiş</a>
-      <button type="button" aria-pressed="true">Jetfold</button>
-    </div>
-    <div class="durum" id="durum" hidden><span class="durum-yazi"><span class="dot" id="nokta"></span><span id="durumYazi"></span></span><button type="button" class="dugme kucuk" id="yenile">Yenile</button></div>
-  </div>
-</header>
-
-<noscript><p class="tek card">Panoyu görmek için JavaScript açık olmalı.</p></noscript>
-<div class="uyari" id="uyari" role="alert" hidden><span id="uyariYazi"></span><button type="button" class="dugme kucuk" id="tekrar">Tekrar dene</button></div>
-
-<section class="card tek" id="giris" hidden>
-  <h2>Panoyu aç</h2>
-  <p class="note">Vapura panosuyla aynı anahtar. Anahtar yalnız bu cihazda kalır.</p>
-  <form id="girisForm" autocomplete="on">
-    <input type="password" id="anahtar" placeholder="Pano anahtarı" aria-label="Pano anahtarı" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" required>
-    <label class="sec-kutu"><input type="checkbox" id="hatirla" checked> Bu cihazda hatırla</label>
-    <button type="submit" class="dugme ana" id="baglan">Bağlan</button>
-  </form>
-  <p class="giris-mesaj" id="girisMesaj" role="alert"></p>
-</section>
-
-<main id="pano" hidden>
-  <div class="arac">
-    <div>
-      <h2 class="sayfa-baslik">Bugün</h2>
-      <p class="note" id="okNot"></p>
-    </div>
-    <div class="arac-sag">
-      <button type="button" class="cip" id="inceleBtn" aria-pressed="false" title="Apple'ın inceleme cihazları (ABD, 1. bölümü hiç geçmeyen kurulumlar)">Apple inceleme cihazları gizli</button>
-      <div class="secim" role="group" aria-label="Aralık" id="aralik">
-        <button type="button" data-g="1" aria-pressed="false">Bugün</button>
-        <button type="button" data-g="dun" aria-pressed="false">Dün</button>
-        <button type="button" data-g="7" aria-pressed="false">7 gün</button>
-        <button type="button" data-g="14" aria-pressed="true">14 gün</button>
-        <button type="button" data-g="30" aria-pressed="false">30 gün</button>
-        <button type="button" data-g="ozel" aria-pressed="false">Özel…</button>
-      </div>
-      <div class="ozel-aralik" id="ozelAralik" hidden>
-        <label>Başlangıç <input type="date" id="ozelBas" min="2026-12-08"></label>
-        <label>Bitiş <input type="date" id="ozelSon" min="2026-12-08"></label>
-        <button type="button" class="dugme kucuk" id="ozelUygula">Göster</button>
-      </div>
-    </div>
-  </div>
-
-  <nav class="bolum-nav" aria-label="Bölümler">
-    <a href="#b-ozet">Özet</a><a href="#b-oyuncu">Oyuncular</a><a href="#b-bolum">Bölümler</a><a href="#b-lig">Lig</a><a href="#b-davet">Davetler ve paylaşım</a><a href="#b-pul">Pul ve Market</a><a href="#b-reklam">Reklam</a><a href="#b-durum">Durum</a><a href="#b-teknik">Teknik</a>
-  </nav>
-
-  <section id="b-ozet" class="bolum">
-    <div class="card ozet-kart"><p class="ozet-cumle" id="ozetCumle"></p></div>
-    <div class="kpis" id="kpis"></div>
-    <div class="card oneri-kart"><div class="kart-ust"><div><h3>Bugün ne yapmalıyım?</h3><p class="note">Panonun verilerden çıkardığı en önemli işler, önce en acili.</p></div></div><ol class="oneriler" id="oneriler"></ol></div>
-  </section>
-
-  <section id="b-oyuncu" class="bolum">
-    <h2 class="bolum-baslik">Oyuncular</h2>
-    <div class="card">
-      <div class="kart-ust"><div><h3>Günlük oyuncular</h3><p class="note">Her çubuk bir gün. Alttaki mavi kısım daha önce de oynamış olanlar, üstteki yeşil kısım o gün ilk kez gelenler.</p></div>
-        <div class="lejant"><span><i class="l-s1"></i>Daha önce gelen</span><span><i class="l-s3"></i>Yeni</span></div></div>
-      <div class="grafik-kutu" id="grafik"></div>
-      <details class="tablo-ac"><summary>Tablo olarak gör</summary><div class="scroll gl-tablo" id="gunTablo"></div></details>
-    </div>
-    <div class="card">
-      <div class="kart-ust"><div><h3>Oyuncu tablosu</h3><p class="note">Seçili dönemde oynayanlar, en son görülen üstte. Satıra dokun: oyuncu kartı. Kod, oyuncunun rastgele kurulum numarasının ilk 6 harfidir; ad ya da e-posta tutulmaz.</p></div></div>
-      <div class="oy-suzgec">
-        <input type="search" id="oyAra" placeholder="Kod ara" aria-label="Oyuncu kodu ara" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <select id="oyPf" aria-label="Platform"><option value="">Tüm platformlar</option><option value="ios">iOS</option><option value="android">Android</option></select>
-        <label class="sec-kutu"><input type="checkbox" id="oyYeni"> Yeni gelenler</label>
-        <label class="sec-kutu"><input type="checkbox" id="oyEski"> Eski içerikte</label>
-        <label class="sec-kutu"><input type="checkbox" id="oySatin"> Satın alan</label>
-      </div>
-      <div class="scroll" id="oyTablo"></div>
-      <div class="alt-dugme"><button type="button" class="dugme kucuk" id="oyDaha" hidden>Daha fazla göster</button></div>
-    </div>
-  </section>
-
-  <section id="b-bolum" class="bolum">
-    <h2 class="bolum-baslik">Bölümler</h2>
-    <div class="card">
-      <div class="kart-ust"><div><h3>Dünyalara göre ilerleme</h3><p class="note">Seçili aralıkta oynayanlar, şimdiye kadar hangi dünyaya kadar gitti. Açık çubuk: dünyaya girdi. Koyu çubuk: dünyayı bitirdi.</p></div>
-        <div class="lejant"><span><i class="l-gir"></i>Girdi</span><span><i class="l-bit"></i>Bitirdi</span></div></div>
-      <div id="dunyalar"></div>
-    </div>
-    <div class="card">
-      <div class="kart-ust"><div><h3>Zorluk haritası</h3><p class="note">300 bölüm, her satır bir dünya. Kare ne kadar koyuysa oyuncular orada o kadar çok kaybediyor. Kareye dokun: ayrıntı.</p></div>
-        <div class="lejant olcek" id="zorLejant"></div></div>
-      <div class="harita" id="harita"></div>
-      <div class="harita-detay note" id="haritaDetay">Bir kareye dokun.</div>
-    </div>
-    <div class="izgara">
-      <section class="card"><h3>En zor bölümler</h3><p class="note">En az 5 kez bitirilmiş, en çok kaybedilen.</p><div id="zorlar"></div></section>
-      <section class="card"><h3>En çok yarım bırakılan</h3><p class="note">Oyuncunun bölüm ortasında oyunu kapattığı yerler.</p><div id="birakilan"></div></section>
-    </div>
-    <details class="card tablo-ac"><summary>Bütün bölümler tablo olarak</summary><p class="note">Kazanma oranı = kazanılan ÷ (kazanılan + kaybedilen). Yarım = bölüm ortasında oyundan çıkan.</p><div class="scroll uzun" id="bolumTablo"></div></details>
-  </section>
-
-  <section id="b-lig" class="bolum">
-    <h2 class="bolum-baslik">Lig</h2>
-    <div class="kpis" id="ligKpis"></div>
-    <div class="izgara">
-      <section class="card"><h3>Oyuncular hangi rütbede</h3><p class="note">Ligi bir kez bile oynamış herkesin şu anki rütbesi.</p><div id="rutbe"></div></section>
-      <section class="card"><h3>Tur sonuçları</h3><p class="note">Seçili aralıkta biten turlar: kaç kişi yükseldi, kaldı, düştü.</p><div id="ligSonuc"></div><h4 class="alt-not">Deneme süreleri (5 sayfa toplam)</h4><div id="ligSure"></div></section>
-    </div>
-  </section>
-
-  <section id="b-davet" class="bolum">
-    <h2 class="bolum-baslik">Davetler ve paylaşım</h2>
-    <div class="izgara">
-      <section class="card"><h3>Günün Sayfası daveti</h3><p class="note">Bölüm sonunda çıkan davetten sayfayı bitirmeye kadar (kişi).</p><div id="gsHuni"></div></section>
-      <section class="card"><h3>Lig daveti</h3><p class="note">Her turda bir kez çıkan davetten denemeyi bitirmeye kadar (kişi).</p><div id="ligHuni"></div></section>
-    </div>
-    <div class="kpis dort" id="paylasKpis"></div>
-  </section>
-
-  <section id="b-pul" class="bolum">
-    <h2 class="bolum-baslik">Pul ve Market</h2>
-    <p class="note" id="pulNot">Pul ekonomisi 18 Aralık 2026'da (OTA 1.0.34) başladı. Ondan önceki günlerde pul verisi yoktur, 0 değildir.</p>
-    <div class="kpis dort" id="pulKpis"></div>
-    <div class="izgara">
-      <section class="card"><h3>Pul nereden kazanıldı</h3><p class="note">Seçili aralıkta kazanılan pullar, kaynağa göre. "2 katına çıkar" ödüllü reklamla gelen ek puldur.</p><div id="pulKaz"></div></section>
-      <section class="card"><h3>Pul nereye harcandı</h3><p class="note">İpucu, devam et, lig hakkı ve kaplama alımları.</p><div id="pulHar"></div></section>
-    </div>
-    <div class="izgara">
-      <section class="card"><h3>Kaplama alımları</h3><p class="note">Hangi kaplamayı kaç kişi pulla aldı (Gazete herkese hediye, burada sayılmaz).</p><div id="pulKap"></div></section>
-      <section class="card"><h3>Takılan kaplamalar</h3><p class="note">Aralıkta kaplama değiştiren oyuncuların seçtiği kaplama.</p><div id="pulTak"></div></section>
-    </div>
-  </section>
-
-  <section id="b-reklam" class="bolum">
-    <h2 class="bolum-baslik">Reklam ve satın alma</h2>
-    <div class="card">
-      <div class="kart-ust"><div><h3>Reklam karnesi</h3><p class="note">Seçili dönemde reklama ne harcandı, reklam platformları kaç kurulum saydı. Yalnız adında "Jetfold" geçen kampanyalar (Onur'un Knock Shot kampanyaları sayılmaz).</p></div></div>
-      <p class="karne-cumle" id="karneCumle"></p>
-      <div class="scroll" id="karne"></div>
-    </div>
-    <div class="izgara">
-      <section class="card"><h3>Gelir ve gider</h3><p class="note">Oyun içi reklam geliri (AdMob, tahmini) ve App Store satışları, reklam harcamasıyla yan yana.</p><div id="gelir"></div></section>
-      <section class="card"><h3>Nereden geldiler?</h3><p class="note">App Store'un kendi saydığı ilk kez indirmeler ve kaynağı. Mağaza verisi 1–2 gün geriden gelir.</p><div id="nereden"></div></section>
-    </div>
-    <div class="card">
-      <h3>Oyunun kendi saydığı reklam ve satın almalar</h3><p class="note">Seçili aralıkta oyunda gösterilen reklamlar ve reklamsız satın almalar.</p>
-      <div class="kpis dort ic" id="rkKpis"></div>
-      <div id="odulTur" class="alt-not"></div>
-    </div>
-  </section>
-
-  <section id="b-durum" class="bolum">
-    <h2 class="bolum-baslik">Durum</h2>
-    <div class="card">
-      <div class="kart-ust"><div><h3>Güncel içerik</h3><p class="note">Oyuncular oyunun en son halini mi oynuyor? Mağazadan yeni indiren oyuncu ilk açılışta mağaza paketindeki eski içerikle başlar; güncel içerik bir sonraki açılışta gelir.</p></div></div>
-      <div class="kpis dort ic" id="icerikKpis"></div>
-      <div id="icerikIlk" class="alt-not"></div>
-    </div>
-    <div class="card" id="kaynakKart">
-      <div class="kart-ust"><div><h3>Kaynaklar</h3><p class="note">Reklam, gelir ve mağaza hesaplarının panoya bağlantısı. Bağlı olmayan kaynağın kartı boş kalır.</p></div></div>
-      <div id="kaynaklar"></div>
-      <div class="alt-dugme"><button type="button" class="dugme kucuk" id="kaynakYenile">Kaynakları yenile</button></div>
-      <div id="vitals"></div>
-    </div>
-  </section>
-
-  <section id="b-teknik" class="bolum">
-    <h2 class="bolum-baslik">Teknik</h2>
-    <details class="card tablo-ac"><summary>Sürümler · <span id="surumOzet"></span></summary><p class="note">Son 2 günde oynayanların en son sürümü. Güncel = sunucudaki güncelleme.</p><div id="surum"></div></details>
-    <details class="card tablo-ac"><summary>Hatalar · <span id="hataOzet"></span></summary><p class="note">Oyunun açılırken ya da oynarken gönderdiği hatalar.</p><div id="hata"></div></details>
-    <details class="card tablo-ac"><summary>Ülkeler ve cihazlar</summary><div class="izgara"><div><h4>Ülkeler</h4><div id="ulke"></div></div><div><h4>İşletim sistemi</h4><div id="isletim"></div></div></div></details>
-    <details class="card tablo-ac"><summary>Siteden App Store'a · <span id="tkOzet"></span></summary><p class="note">tealbirdgames.com'daki Jetfold bağlantılarına basanlar.</p><div id="tiklama"></div></details>
-    <details class="card tablo-ac"><summary>Stickerlar</summary><p class="note">Seçili aralıkta kazanılan stickerlar.</p><div class="scroll" id="sticker"></div></details>
-    <details class="card tablo-ac"><summary>Veritabanı kullanımı</summary><p class="note">Cloudflare D1 ücretsiz sınırı, iki oyunun toplamı (yaklaşık). Her gün 03:00'te sıfırlanır.</p><div class="kpis dort ic" id="kullanim"></div></details>
-  </section>
-
-  <p class="note alt-not">Bu sayılar oyunun anonim istatistiklerinden gelir: rastgele bir kurulum numarası, sürüm, cihaz ve bölüm olayları. Ad, e-posta, reklam kimliği yok. Avrupa (AB, İngiltere, İsviçre) oyuncuları yalnız Ayarlar'dan açarlarsa sayılır. Yeni oyuncu ve dönüş sayıları 8 Aralık 2026'dan itibaren tutuluyor.</p>
-  <div class="alt"><button type="button" class="baglanti" id="cik">Bu cihazdan çık</button></div>
-  <div class="ipucu" id="ipucu" role="tooltip" hidden></div>
-  <dialog id="oyKart" aria-label="Oyuncu kartı"><div class="ic" id="oyKartIc"></div></dialog>
-</main>
+<!-- PANO TASARIM 3 (17.12.2026): yeni ana ekran. Eski sade özet: /pano/sade.html · eski ayrıntılı ekranlar: /pano/ayrinti.html (Menü › Ayrıntılar) -->
+<div id="uygulama"><noscript>Pano için JavaScript gerekir.</noscript></div>
 </body>
 </html>
