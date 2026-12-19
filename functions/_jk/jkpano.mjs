@@ -25,7 +25,7 @@ const DIS = { "/api/pano-gelir": disGelir, "/api/pano-play": disPlay, "/api/pano
 // Jetfold'un GİZLİ OLMAYAN kaynak ayarları (Cloudflare'de aynı adla değişken girilirse o geçerli). Gizli anahtarlar yalnız Cloudflare'de durur.
 export const JF_DIS_AYAR = {
   ADMOB_YAYINCI: "pub-7883300633623925",      // Onur'un AdMob hesabı (Jetfold orada)
-  ADMOB_UYGULAMALAR: "ca-app-pub-7883300633623925~8548343231,ca-app-pub-7883300633623925~4689989273",      // Jetfold iOS, Jetfold Android
+  ADMOB_UYGULAMALAR: "ca-app-pub-7883300633623925~8548343231,ca-app-pub-7883300633623925~4688989273",      // Jetfold iOS, Jetfold Android
   ASC_UYGULAMA_SKU: "jetfold-ios",
   ASC_SATICI: "95205607",      // Tealbird ekibinin satıcı numarası (Knock Shot panosuyla aynı ekip)
   PLAY_PAKET: "com.tealbirdgames.jetfold"
