@@ -1063,7 +1063,8 @@ function iapPackDone(k,t){const tid=t&&(t.transactionId||t.id)||'';ST.iapTx=ST.i
   track('purchase',{item:k});ev('iap',typeof level!=='undefined'?level:0,P?1:0,null,null,k);
   if(k==='reklamsiz_hazine'){ST.noAds=true;saveST();bannerUpd()}
   if(typeof packGrant==='function')packGrant(k,P&&P.ok)}
-function iapPackPrice(k){try{if(!IOS()||!_iapInited)return'';const S=iapStore(),p=S&&S.store.get(SKU_PACK[k],iapPF(S));return p&&p.canPurchase!==false&&p.pricing&&p.pricing.price||''}catch(e){return''}}
+function iapPackPrice(k){try{if(!NATIVE()||!_iapInited)return''; // 19 Dec 19:03 (Cem): Android at the iPhone level - a pack shows once its store gives a price
+  const S=iapStore(),p=S&&S.store.get(SKU_PACK[k],iapPF(S));return p&&p.canPurchase!==false&&p.pricing&&p.pricing.price||''}catch(e){return''}}
 function iapPackBuy(k,ok,fail){const S=iapStore();if(!S||!_iapInited){fail&&fail();return}const p=S.store.get(SKU_PACK[k],iapPF(S)),o=p&&p.getOffer();if(!o){fail&&fail();return}
   _packPend={k,ok};track('iap_start',{item:k});o.order().then(r=>{if(r&&r.isError){_packPend=null;fail&&fail(r.code===S.ErrorCode.PAYMENT_CANCELLED)}}).catch(()=>{_packPend=null;fail&&fail()})}
 function iapStore(){const c=window.CdvPurchase;return c&&c.store&&typeof c.store.register==='function'?c:null}
@@ -1071,8 +1072,8 @@ function iapPF(S){return IOS()?S.Platform.APPLE_APPSTORE:S.Platform.GOOGLE_PLAY}
 function iapBoot(){if(!NATIVE())return;let n=0;const go=()=>{if(_iapInited)return;if(iapStore()){iapInit();if(_iapInited)return}if(++n<120)setTimeout(go,500)};document.addEventListener('deviceready',go,{once:true});go()}
 function iapInit(){const S=iapStore();if(!S||_iapInited)return;_iapInited=true;try{const st=S.store;
   const reg=[{id:SKU_NOADS,type:S.ProductType.NON_CONSUMABLE,platform:iapPF(S)}];
-  // stamp packs: iPhone only for now (Android frozen until Google's production approval, Cem 19 Dec)
-  if(IOS())Object.values(SKU_PACK).forEach(id=>reg.push({id,type:id===SKU_NH?S.ProductType.NON_CONSUMABLE:S.ProductType.CONSUMABLE,platform:iapPF(S)}));
+  // stamp packs on both stores (19 Dec 19:03: Android live on Google Play, brought to the iPhone level)
+  Object.values(SKU_PACK).forEach(id=>reg.push({id,type:id===SKU_NH?S.ProductType.NON_CONSUMABLE:S.ProductType.CONSUMABLE,platform:iapPF(S)}));
   st.register(reg);
   st.when().approved(t=>t.verify()).verified(r=>r.finish()).finished(t=>{const ids=(t.products||[]).map(x=>x.id);
       if(ids.includes(SKU_NOADS)){const P=_iapPend;_iapPend=null;track('purchase',{item:'noads'});ev('iap',typeof level!=='undefined'?level:0,P?1:0,null,null,'noads');if(P)P();else{ST.noAds=true;saveST();bannerUpd()}}
@@ -4002,7 +4003,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.41';
+try{window.JF_VER='1.0.42';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -4739,7 +4740,7 @@ try{try{const c=JSON.parse(localStorage.getItem('jf_eco')||'null');if(c)Object.a
 }catch(e){__jfE(e)}
 try{(function(){if(!(typeof NATIVE==='function'&&NATIVE())&&!/tealbirdgames\.com$/.test(location.hostname))return;
   try{fetch('https://tealbirdgames.com/ota/jetfold-eco.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d||typeof d!=='object')return;const o={};
-    if(d.ios&&typeof d.ios==='object'&&typeof IOS==='function'&&IOS())d=Object.assign({},d,d.ios); // 19 Dec: iPhone-only tuning while Android is frozen
+    if(d.ios&&typeof d.ios==='object'&&typeof NATIVE==='function'&&NATIVE())d=Object.assign({},d,d.ios); // the 'ios' section = phone tuning (iPhone + Android since 19 Dec 19:03)
     for(const k in ECO){if(k in d&&typeof d[k]===typeof ECO[k])o[k]=d[k]}Object.assign(ECO,o);try{localStorage.setItem('jf_eco',JSON.stringify(o))}catch(e){}}).catch(()=>{})}catch(e){}})();
 }catch(e){__jfE(e)}
 let PULIN;try{PULIN=((function(){const a=3,b=29,n=7,st=(b-a)/n,r=1.2,f=v=>+v.toFixed(2);let d='M'+a+' '+a;
@@ -5012,7 +5013,7 @@ try{homeFill=function(){const r=_homeFillOff.apply(this,arguments);try{setTimeou
 }catch(e){__jfE(e)}
 try{ECO.can=Object.assign({on:1,max:5,min:30,from:20,pul:100},ECO.can||{});
 }catch(e){__jfE(e)}
-const canOn=()=>!!(ECO.can&&ECO.can.on)&&typeof IOS==='function'&&IOS()&&mainLv()>=ECO.can.from;;
+const canOn=()=>!!(ECO.can&&ECO.can.on)&&typeof NATIVE==='function'&&NATIVE()&&mainLv()>=ECO.can.from;;
 const canP=()=>ECO.can.min*60e3;;
 const canInf=()=>(ST.canInf||0)>Date.now();;
 const mmss=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};;
