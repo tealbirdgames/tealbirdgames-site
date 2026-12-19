@@ -303,6 +303,31 @@ async function isle({ request, env, params }) {
       try { await db.prepare('DELETE FROM jf_oy WHERE u = ?').bind(b.u).run(); } catch (e) { /* tablo henüz yok */ }
       return jc({ ok: true });
     }
+    // Jetfold: gift codes (19 Dec 2026, Cem). Codes live in D1 jf_kod; one use per install (jf_kodk); 10 tries per install per hour (jf_kodd).
+    // Reward: stamps (pul) and/or a cover id (kap). No personal data: only the random install id.
+    if (parts[0] === 'jf-kod' && parts.length === 1 && request.method === 'POST') {
+      const ct = Number(request.headers.get('content-length') || 0); if (ct > 2000) return jcb('büyük', 413);
+      const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
+      if (!b || !okPid(b.u) || typeof b.k !== 'string') return jcb('geçersiz');
+      const k = b.k.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
+      if (k.length < 4) return jc({ ok: false, hata: 'yok' });
+      await db.batch([
+        db.prepare('CREATE TABLE IF NOT EXISTS jf_kod (k TEXT PRIMARY KEY, pul INTEGER NOT NULL DEFAULT 0, kap TEXT, bas INTEGER, bit INTEGER, sinir INTEGER, n INTEGER NOT NULL DEFAULT 0, aciklama TEXT) WITHOUT ROWID'),
+        db.prepare('CREATE TABLE IF NOT EXISTS jf_kodk (k TEXT NOT NULL, u TEXT NOT NULL, t INTEGER, PRIMARY KEY (k, u)) WITHOUT ROWID'),
+        db.prepare('CREATE TABLE IF NOT EXISTS jf_kodd (u TEXT, t INTEGER)'),
+      ]);
+      const now = Date.now();
+      const tr = await db.prepare('SELECT COUNT(*) AS n FROM jf_kodd WHERE u = ? AND t > ?').bind(b.u, now - 3600000).first();
+      if (tr && tr.n >= 10) return jc({ ok: false, hata: 'cok' });
+      await db.prepare('INSERT INTO jf_kodd (u, t) VALUES (?, ?)').bind(b.u, now).run();
+      if (Math.random() < 0.02) await db.prepare('DELETE FROM jf_kodd WHERE t < ?').bind(now - 86400000).run();
+      const r = await db.prepare('SELECT k, pul, kap, bas, bit, sinir, n FROM jf_kod WHERE k = ?').bind(k).first();
+      if (!r || (r.bas && now < r.bas) || (r.bit && now > r.bit) || (r.sinir && r.n >= r.sinir)) return jc({ ok: false, hata: 'yok' });
+      const ins = await db.prepare('INSERT OR IGNORE INTO jf_kodk (k, u, t) VALUES (?, ?, ?)').bind(k, b.u, now).run();
+      if (!ins || !ins.meta || !ins.meta.changes) return jc({ ok: false, hata: 'kullanildi' });
+      await db.prepare('UPDATE jf_kod SET n = n + 1 WHERE k = ?').bind(k).run();
+      return jc({ ok: true, k, pul: int(r.pul, 0, 100000) || 0, kap: typeof r.kap === 'string' ? r.kap.slice(0, 20) : null });
+    }
     if (parts[0] === 'lb') return await lbRoute(db, request, parts);
     if ((parts[0] === 'oynama' || parts[0] === 'oynama-sil') && parts.length === 1 && request.method === 'POST') {
       const ct = Number(request.headers.get('content-length') || 0); if (ct > 16000) return bad('büyük', 413);
