@@ -43,6 +43,6 @@ export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
   const o = await onurPano({ yontem: istek.yontem, yol: ic, sorgu: istek.sorgu || {}, baslik: istek.baslik || {} }, hedef,
     { panoAnahtar: pano, yoneticiAnahtar: "", bolumSayisi: JFP.bolumSayisi, hedef: JFP.kurulumHedefTl, saklamaGun: 180,
       paket: async () => ({ guncelEtiketler: g, canli: g, denetim: g.length ? "tamam" : "yok", uyari: g.length ? "" : "Canlı içerik sürümü okunamadı." }) }, simdi);
-  if (o && o.govde && typeof o.govde === "object" && !Array.isArray(o.govde) && tazele && tazele.hata) o.govde = { ...o.govde, kopruHata: tazele.hata };
+  if (o && o.govde && typeof o.govde === "object" && !Array.isArray(o.govde) && tazele && (tazele.hata || (istek.sorgu || {}).kopru === "1")) o.govde = { ...o.govde, kopru: tazele };
   return o;
 }
