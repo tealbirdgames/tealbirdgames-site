@@ -93,6 +93,9 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
       ek.push(hedef.prepare("DELETE FROM jk_bekle WHERE u = ?").bind(u));
     }
     satir.sort((a, b) => a.r - b.r);
+    // geç gelen satır: Onur'un günlük özetleri (pano_gun_ozet, kesin=1) o günden itibaren yeniden hesaplanır (KS'de bunu oynama_paket tetikleyicisi yapar; bizde oynama'ya doğrudan yazılıyor)
+    const enEski = satir.reduce((m, r) => (m === null || r.g < m ? r.g : m), null);
+    if (enEski) ek.push(hedef.prepare("UPDATE pano_gun_ozet SET kesin = 0 WHERE kesin = 1 AND gun >= ?").bind(enEski));
     await yaz(hedef, [...deyimler(hedef, satir), ...ek, hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('son', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(ust)]);
     son = ust; islenen += l.length;
     if (l.length < K.parti) break;
