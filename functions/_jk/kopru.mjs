@@ -69,7 +69,7 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
   for (const s of SEMA_KOPRU) await hedef.prepare(s).run();
   const dur = Object.fromEntries((await tum(hedef, "SELECT ad, deger FROM jk_durum")).map((r) => [r.ad, r.deger]));
   if (dur.zaman && simdi - dur.zaman < K.araSn * 1000) return { islenen: 0, son: dur.son || 0, atlandi: true };
-  let son = dur.son || 0, islenen = 0;
+  let son = dur.son || 0, islenen = 0, birikme = false;
   for (let i = 0; i < K.enCokParti; i++) {
     const l = await tum(kaynak, "SELECT rowid AS r, t, g, u, v, pf, cc, ev, lv, a, b, c, s FROM jf_ev WHERE rowid > ? ORDER BY rowid LIMIT ?", son, K.parti);
     if (!l.length) break;
@@ -96,11 +96,12 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
     await yaz(hedef, [...deyimler(hedef, satir), ...ek, hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('son', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(ust)]);
     son = ust; islenen += l.length;
     if (l.length < K.parti) break;
+    if (i === K.enCokParti - 1) birikme = true;      // daha satır var: bir sonraki istek beklemeden sürdürür
   }
   if (islenen) await hedef.batch([
     hedef.prepare("DELETE FROM skor_bolum"),
     hedef.prepare("INSERT INTO skor_bolum (bolum, sayi) SELECT bolum, COUNT(*) FROM skor GROUP BY bolum")]);
-  await hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('zaman', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(simdi).run();
+  if (!birikme) await hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('zaman', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(simdi).run();
   const bk = (await tum(hedef, "SELECT COUNT(*) AS n FROM jk_bekle"))[0];
-  return { islenen, son, bekleyen: bk ? bk.n : 0 };
+  return { islenen, son, birikme, bekleyen: bk ? bk.n : 0 };
 }
