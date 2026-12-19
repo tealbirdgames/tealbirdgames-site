@@ -31,6 +31,10 @@ YAMA = {
     "ekran.mjs": [
         ('x.kaynak === "admob" && x.gun === gun && /^KS /.test(String(x.birim || ""))', 'x.kaynak === "admob" && x.gun === gun && /^Jetfold /.test(String(x.birim || ""))', "ekran AdMob birimi"),
         ("if (/^KS iOS/i.test(x.birim))", "if (/^Jetfold iOS/i.test(x.birim))", "ekran AdMob iOS"),
+        # Jetfold: satın alma sayacı (iap) ilk günden (8 Ara) beri var; adım sayaçları (ürüne bakma, ödeme başladı…) ve "Neden vazgeçtin?" sorusu oyunda yok
+        ('export const SATIN_SAYAC_BAS = "2026-12-17";', 'export const SATIN_SAYAC_BAS = "2026-12-08";      // JETFOLD: iap sayacı\nexport const JF_SATIN_ADIM = false;      // JETFOLD: adım sayaçları ve neden sorusu oyunda yok → "henüz ölçülmüyor"', "satın alma başlangıcı"),
+        ("adimlar: olcer ? { olculuyor: true", "adimlar: (olcer && JF_SATIN_ADIM) ? { olculuyor: true", "satın alma adımları"),
+        ("async function urunBakisOku(db, ar) { return ar.bit < SATIN_SAYAC_BAS ? null :", "async function urunBakisOku(db, ar) { return !JF_SATIN_ADIM || ar.bit < SATIN_SAYAC_BAS ? null :", "ürüne bakış"),
     ],
     "tiktokads.mjs": [
         ('export const bizimMi = (ad, id) => KS_TIKTOK_KAMPANYA.has(String(id ?? "")) || (/^\\s*(knock\\s*shot|ks)\\b/i.test(String(ad ?? "")) && !/jetfold/i.test(String(ad ?? "")));',
@@ -75,6 +79,26 @@ g = zorunlu(g, "' Bant sayacının başlangıcı ' + esc(gunAy(d.reklam.olcumBas
             "(d.reklam.olcumBas.bant >= '2090' ? ' Bant gösterimi Jetfold’da henüz sayılmıyor' + ' (' : ' Bant sayacının başlangıcı ' + esc(gunAy(d.reklam.olcumBas.bant)) + ' (') + esc(H.gunlerYazi(dis.bant)) + ' ölçülmüyord", "bant notu", 1)
 g = zorunlu(g, "'Reklam yükleme sayacının başlangıcı ' + esc(gunAy(d.reklam.olcumBas.yukleme)) + '; bu aralıkta '",
             "(d.reklam.olcumBas.yukleme >= '2090' ? 'Reklam yükleme denemeleri Jetfold’da henüz sayılmıyor; ' : 'Reklam yükleme sayacının başlangıcı ' + esc(gunAy(d.reklam.olcumBas.yukleme)) + '; ') + 'bu aralıkta '", "yükleme notu", 1)
+# satın alma adımları / ürüne bakış: Jetfold bu sayaçları göndermiyor (sunucu JF_SATIN_ADIM=false); iap sayacı 8 Aralık'tan beri
+g = zorunlu(g, "olcmuyor('bu tarihte sayılmıyordu') + '</div><p class=\"alt\">Bu sayaç 17 Aralık 2026’da başladı.</p>'",
+            "olcmuyor('henüz sayılmıyor') + '</div><p class=\"alt\">Jetfold bu adımları henüz göndermiyor; satın alınan ürünler ayrıca sayılıyor.</p>'", "adım notu", 2)
+g = zorunlu(g, "Oyuncu bazında satın alma sayacı 17 Aralık 2026’da başladı", "Oyuncu bazında satın alma sayacı 8 Aralık 2026’da başladı", "iap başlangıç notu", 1)
+# "Neden almadılar?" kartı: Knock Shot'a özel not yerine Jetfold notu
+g = zorunlu(g, "Ödemeden vazgeçen oyuncuya bir kez “Neden vazgeçtin?” diye sorulur. 19 Aralık’taki paketle (13SURUM31) başladı.",
+            "Jetfold’da “Neden vazgeçtin?” sorusu henüz sorulmuyor.", "neden notu", 1)
+# Gelir kartı çizimi: Knock Shot'ın topu yerine kâğıt uçak ve pullar (aynı ölçü ve sınıf)
+m = re.search(r"const CIZIM = '<svg class=\"cizim\".*?</svg>';", g, re.S)
+if not m:
+    sys.exit("UYARLAMA DURDU: CIZIM bulunamadı.")
+UCAK_CIZIM = ('<svg class="cizim" viewBox="0 0 300 160" aria-hidden="true">'
+  '<ellipse cx="150" cy="138" rx="120" ry="11" fill="#6C4CF1" opacity=".12"/>'
+  '<path d="M28 118 C 80 60, 130 40, 186 58" fill="none" stroke="#6C4CF1" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".55"/>'
+  '<g transform="translate(176 22) rotate(12)"><polygon points="78,26 0,0 26,34" fill="#FFFFFF" stroke="#3B2A8F" stroke-width="3" stroke-linejoin="round"/>'
+  '<polygon points="78,26 26,34 34,62" fill="#E4DCFF" stroke="#3B2A8F" stroke-width="3" stroke-linejoin="round"/><path d="M26 34 78 26" stroke="#3B2A8F" stroke-width="2.4"/></g>'
+  '<g transform="translate(40 92) rotate(-8)"><rect width="34" height="34" rx="3" fill="#F7BE3F" stroke="#C98A1A" stroke-width="2.5" stroke-dasharray="3 2.5"/><rect x="7" y="7" width="20" height="20" rx="2" fill="#FFF3CC"/></g>'
+  '<g transform="translate(86 104) rotate(7)"><rect width="26" height="26" rx="3" fill="#7DC7A8" stroke="#3E8F6E" stroke-width="2.5" stroke-dasharray="3 2.5"/><rect x="5" y="5" width="16" height="16" rx="2" fill="#E6F7EF"/></g>'
+  '<g transform="translate(118 112) rotate(-4)"><rect width="22" height="22" rx="3" fill="#F49AA9" stroke="#C25468" stroke-width="2.5" stroke-dasharray="3 2.5"/></g></svg>')
+g = g[:m.start()] + "const CIZIM = '" + UCAK_CIZIM + "';" + g[m.end():]
 (hedef / "genel.js").write_text(g, encoding="utf-8")
 for ad in ("genel-hesap.js", "genel.css"):
     (hedef / ad).write_text((kaynak / ad).read_text(encoding="utf-8"), encoding="utf-8")

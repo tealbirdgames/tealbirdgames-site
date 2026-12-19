@@ -453,7 +453,8 @@ function reklamHesap(h, ar, A = EKRAN) {
 
 /* ───────── satın almalar ───────── */
 // PANO TAM 5: satın alma ve adım sayaçları 17.12.2026'da canlıya çıktı; aralık o günü kapsıyorsa "0" gerçek sıfırdır
-export const SATIN_SAYAC_BAS = "2026-12-17";
+export const SATIN_SAYAC_BAS = "2026-12-08";      // JETFOLD: iap sayacı
+export const JF_SATIN_ADIM = false;      // JETFOLD: adım sayaçları ve neden sorusu oyunda yok → "henüz ölçülmüyor"
 const SATIN_ADIM = { magaza_acildi: "magaza", urun_bakildi: "bakildi", satin_basla: "basladi", satin_iptal: "iptal", satin_bekliyor: "bekliyor", satin_hata: "hata", satin_bitti: "bitti" };
 function satinHesap(h, ar, para) {
   const olcer = ar.bit >= SATIN_SAYAC_BAS, adim = { magaza: 0, bakildi: 0, basladi: 0, iptal: 0, bekliyor: 0, hata: 0, bitti: 0 };
@@ -471,7 +472,7 @@ function satinHesap(h, ar, para) {
   return {
     sayac: { olculuyor: olcer || (h.satin || []).length > 0, adet: topla(cur, (r) => r.n), oncekiAdet: topla(onc, (r) => r.n),
       urunler: [...cur.reduce((m, r) => m.set(r.urun, (m.get(r.urun) || 0) + Number(r.n)), new Map())].map(([urun, adet]) => ({ urun, adet })).sort((a, b) => b.adet - a.adet) },
-    adimlar: olcer ? { olculuyor: true, bas: SATIN_SAYAC_BAS, ...adim } : { olculuyor: false, not: "henüz ölçülmüyor" },
+    adimlar: (olcer && JF_SATIN_ADIM) ? { olculuyor: true, bas: SATIN_SAYAC_BAS, ...adim } : { olculuyor: false, not: "henüz ölçülmüyor" },
     teklif: teklif(ar.gunler), oncekiTeklif: teklif(ar.onceki.gunler),
     urunler: [...[...urun.values()].map((x) => ({ ...x, tl: yuv(x.tl) })), ...((para.gelir.magaza.yaklasik || {}).urunler || []).map((x) => ({ ...x, tl: yuv(x.tl), yaklasik: true })), ...pl.map((x) => ({ ...x, tl: yuv(x.tl) }))].sort((a, b) => b.tl - a.tl)
   };
@@ -703,7 +704,7 @@ async function nedenKisi(db, ar, opak) {
   const o = []; for (const r of await oku(db, NEDEN_SQL, ar.bas, ar.bit)) o.push({ k: await opak(r.id), ad: r.ad ?? null, kod: r.kod == null ? null : String(r.kod).padStart(4, "0"), bolum: r.bolum ?? null, gun: r.gun, cevap: r.cevap ? r.cevap.slice(3) : null, urunler: [...new Set(String(r.urunler || "").split(",").filter(Boolean).map((x) => x.replace(/^[a-z]+_/, "")))] });
   return o;
 }
-async function urunBakisOku(db, ar) { return ar.bit < SATIN_SAYAC_BAS ? null : urunBakis(await oku(db, URUN_BAKIS_SQL, ar.bas, ar.bit), await oku(db, VZ_SQL, ar.bas, ar.bit)); }
+async function urunBakisOku(db, ar) { return !JF_SATIN_ADIM || ar.bit < SATIN_SAYAC_BAS ? null : urunBakis(await oku(db, URUN_BAKIS_SQL, ar.bas, ar.bit), await oku(db, VZ_SQL, ar.bas, ar.bit)); }
 async function acilisEk(db, ar) {
   const a = await acilisOzet(db, ar.bas, ar.bit), r = ar.n <= 7 ? await oku(db, "SELECT olay AS o, SUM(say) AS n, COUNT(DISTINCT id) AS k FROM reklam_sayac WHERE gun >= ? AND gun <= ? AND olay IN ('oturum_basla', 'bildirim_dokunma') GROUP BY olay", ar.bas, ar.bit) : [];
   const al = (o) => { const x = r.find((y) => y.o === o); return x ? { say: Number(x.n) || 0, kisi: Number(x.k) || 0 } : null; };
