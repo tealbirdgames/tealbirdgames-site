@@ -946,6 +946,17 @@ body.pnlOn #hAmb *{animation-play-state:paused!important}
 .grD.g7:has(.grKv){background:linear-gradient(160deg,#FFF4D6,#F6E2B0);border-color:#D9A63A}
 .aGift{font-size:11px}
 
+/* 19 Dec 2026: end-of-page "2x" ticket (pul.js pulEnd) — taped paper slip under the board */
+#pulEnd{position:fixed;left:50%;top:42%;z-index:30;display:flex;align-items:center;gap:12px;width:min(340px,calc(100vw - 28px));padding:14px 12px 12px 16px;background:var(--paper,#FFFEF8);background-image:repeating-linear-gradient(transparent 0 23px,rgba(120,160,200,.18) 23px 24px);border-radius:4px;box-shadow:0 10px 22px rgba(20,15,10,.32);color:#2B3A55}
+#pulEnd .peTape{position:absolute;top:-10px;left:50%;width:70px;height:20px;margin-left:-35px;background:rgba(255,240,170,.88);transform:rotate(-3deg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#pulEnd .peL{display:flex;align-items:center;gap:5px;font:700 24px Fredoka,sans-serif;white-space:nowrap}
+#pulEnd .peL .pulI{width:30px;height:30px}
+#pulEnd .peL small{font:18px "Patrick Hand",cursive;color:#7A6A55}
+#pulEnd .peR{flex:1;display:flex;flex-direction:column;align-items:stretch;gap:4px}
+#pulEnd .peX{border:0;border-radius:999px;background:#2F9E6B;color:#fff;font:700 16px Fredoka,sans-serif;padding:9px 12px;min-height:42px;cursor:pointer;box-shadow:0 3px 0 #23784F}
+#pulEnd .peGo{border:0;background:none;color:#7A6A55;font:17px "Patrick Hand",cursive;padding:4px;min-height:32px;cursor:pointer}
+#pulEnd button:disabled{opacity:.55}
+
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
 </head>
@@ -1041,13 +1052,13 @@ async function nativeInter(done){const A=plug('AdMob'),hs=[];let fin=false;
     // Android: if the ad closes but its "dismissed" event never arrives, the app coming back to the front ends it (9 Dec 2026)
     try{const Ap=plug('App');if(Ap&&window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='android'){hs.push(await Ap.addListener('resume',()=>setTimeout(end,1500)));setTimeout(end,45000)}}catch(e){}
     adOpen=true;adHush(true);AD.inter.ok=0;track('ad_inter',{});ev('ad_inter',typeof level!=='undefined'?level:0);await A.showInterstitial()}catch(e){end()}}
-async function nativeReward(done){const A=plug('AdMob'),hs=[];let got=false,fin=false;
+async function nativeReward(done,fail){const A=plug('AdMob'),hs=[];let got=false,fin=false;
   const end=()=>{if(fin)return;fin=true;adOpen=false;adHush(false);adClosedAt=performance.now();hs.forEach(h=>{try{h.remove()}catch(e){}});AD.reward.ok=0;setTimeout(()=>adLoad('reward'),800)};
   try{await adInit();if(!adFresh('reward')){toast(T('Reklam hazırlanıyor…'));if(!(await adLoad('reward')))throw 0}
     hs.push(await A.addListener('onRewardedVideoAdReward',()=>{got=true}));
-    hs.push(await A.addListener('onRewardedVideoAdDismissed',()=>{end();if(got){track('ad_reward',{});done&&done()}else toast(T('Ödül için reklamı sonuna kadar izlemelisin.'))}));
-    hs.push(await A.addListener('onRewardedVideoAdFailedToShow',()=>{end();toast(T('Reklam şu an açılamadı, biraz sonra tekrar dene.'))}));
-    adOpen=true;adHush(true);await A.showRewardVideoAd()}catch(e){end();toast(T('Reklam şu an açılamadı, biraz sonra tekrar dene.'))}}
+    hs.push(await A.addListener('onRewardedVideoAdDismissed',()=>{end();if(got){track('ad_reward',{});done&&done()}else{toast(T('Ödül için reklamı sonuna kadar izlemelisin.'));fail&&fail()}}));
+    hs.push(await A.addListener('onRewardedVideoAdFailedToShow',()=>{end();toast(T('Reklam şu an açılamadı, biraz sonra tekrar dene.'));fail&&fail()}));
+    adOpen=true;adHush(true);await A.showRewardVideoAd()}catch(e){end();toast(T('Reklam şu an açılamadı, biraz sonra tekrar dene.'));fail&&fail()}}
 function iapPackDone(k,t){const tid=t&&(t.transactionId||t.id)||'';ST.iapTx=ST.iapTx||[];
   if(tid&&ST.iapTx.includes(tid)){_packPend=null;return} // the same store transaction never pays twice
   if(tid){ST.iapTx.push(tid);if(ST.iapTx.length>60)ST.iapTx=ST.iapTx.slice(-60)}saveST();
@@ -2360,7 +2371,7 @@ function over(win){midClear();
   if(win&&!isDaily(level)&&!isTour(level))winGuard(level);
   // first release: 6 worlds (180 pages); later worlds arrive by live update
   if(win&&level>=MAXL&&level<DAILY0){resetCam(true);praise();if(S)S._ws='end';setTimeout(()=>{save();if(!document.querySelector('.pop'))endOfWorlds()},1500);return}
-  if(win){resetCam(true);praise();const nx=level+1,t0=performance.now();const L=level;whenReady(nx,()=>setTimeout(()=>{if(S)S._ws='ready';const q=takeEndQ(),go0=()=>{if(S)S._ws='turn';pageTurn(nx)},go=()=>{if(S)S._ws='net';netOk()?go0():netBlock(go0)},next=()=>{if(S)S._ws='ad';adDue(L)?interstitial(go):go()};if(S)S._ws=q?'endq':'next';q?playEndQ(q,()=>{if(q.wantRate||q.wantAcct){afterTurnQ(q);setTimeout(()=>whenClosed(next),700)}else if(q.wantDaily||q.wantTour||q.wantNf)afterTurnQ(q,next);else next()}):next()},Math.max(0,1350-(performance.now()-t0))));return}
+  if(win){resetCam(true);praise();const nx=level+1,t0=performance.now();const L=level;whenReady(nx,()=>setTimeout(()=>{if(S)S._ws='ready';const q=takeEndQ(),go0=()=>{if(S)S._ws='turn';pageTurn(nx)},go=()=>{if(S)S._ws='net';netOk()?go0():netBlock(go0)},next=()=>{if(S)S._ws='x2';const ad=()=>{if(S)S._ws='ad';adDue(L)?interstitial(go):go()};typeof pulEnd==='function'?pulEnd(L,ad):ad()};if(S)S._ws=q?'endq':'next';q?playEndQ(q,()=>{if(q.wantRate||q.wantAcct){afterTurnQ(q);setTimeout(()=>whenClosed(next),700)}else if(q.wantDaily||q.wantTour||q.wantNf)afterTurnQ(q,next);else next()}):next()},Math.max(0,1350-(performance.now()-t0))));return}
   showCard(win)
 }
 function whenClosed(fn){if(document.querySelector('.pop,.pnl'))setTimeout(()=>whenClosed(fn),300);else fn()}
@@ -3241,7 +3252,7 @@ function adShell(title,sub,secs,btn,cb){
   const o2=p.querySelector('.adOff2');if(o2)o2.onclick=()=>{ac();noAdsPop(()=>{if(ST.noAds){clearInterval(tk);done()}})};
 }
 function interstitial(cb){if(typeof LASTAD!=='undefined')LASTAD=Date.now();if(window.JF_WEB){cb&&cb();return}if(NATIVE()){nativeInter(cb);return}adShell(T('Tam ekran reklam'),T('Gerçek oyunda burada AdMob tam ekran reklamı çıkar. Kapatınca oyun kaldığı yerden devam eder.'),5,T('Devam'),cb)}
-function rewarded(cb,kind){if(window.JF_WEB){sPop();cb&&cb();return}if(NATIVE()){nativeReward(()=>{sPop();ev('ad_reward',level,null,null,null,kind||'hint');cb&&cb()});return}const life=kind==='life';adShell(T('Ödüllü reklam'),life?T('Reklamı sonuna kadar izleyen oyuncu 1 canla kaldığı yerden devam eder.'):T('Reklamı sonuna kadar izleyen oyuncu +1 ipucu kazanır.'),5,life?T('+1 can al'):T('+1 ipucu al'),()=>{sPop();cb&&cb()})}
+function rewarded(cb,kind,fail){if(window.JF_WEB){sPop();cb&&cb();return}if(NATIVE()){nativeReward(()=>{sPop();ev('ad_reward',level,null,null,null,kind||'hint');cb&&cb()},fail);return}const life=kind==='life';adShell(T('Ödüllü reklam'),life?T('Reklamı sonuna kadar izleyen oyuncu 1 canla kaldığı yerden devam eder.'):T('Reklamı sonuna kadar izleyen oyuncu +1 ipucu kazanır.'),5,life?T('+1 can al'):T('+1 ipucu al'),()=>{sPop();cb&&cb()})}
 function waitAd(fn){const w=adOpen?400:Math.max(0,2300-(performance.now()-adClosedAt));if(adOpen||w>0)setTimeout(()=>waitAd(fn),Math.max(400,w));else fn()}
 function noAdsPop(after){
   const p=document.createElement('div');p.className='pop';
@@ -3579,6 +3590,22 @@ function pulChip(n,opt){opt=opt||{};const old=$('pulChip');if(old)old.remove();c
   let gone=false;const out=()=>{if(gone)return;gone=true;c.animate([{opacity:1},{opacity:0}],{duration:RM?1:200,fill:'forwards'}).onfinish=()=>c.remove()};const tm=setTimeout(out,stay);
   const bx=c.querySelector('.pcX');if(bx)bx.onclick=()=>{ac();clearTimeout(tm);bx.disabled=true;rewarded(()=>{LASTAD=Date.now();pulAdd(n,'x2');const b=c.querySelector('.pc1 b');if(b)b.textContent='+'+(n*2);bx.remove();
     c.querySelector('.pc1').animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.6},{transform:'scale(1)'}],{duration:RM?1:220,easing:'cubic-bezier(0,0,.2,1)'});setTimeout(out,1800)},'x2')}}
+function pulEnd(L,done){const q=PULQ;let fin=false;const go=()=>{if(fin)return;fin=true;done()};
+  if(!q||q.lv!==L||Date.now()-q.t>60000){go();return}PULQ=null;
+  const x2=q.n>=3&&typeof adsOn==='function'&&adsOn()&&NATIVE()&&!window.JF_WEB&&!ST.noAds&&!(typeof adDue==='function'&&adDue(L));
+  if(!x2){pulChip(q.n,{});go();return}
+  const old=$('pulEnd');if(old)old.remove();const c=document.createElement('div');c.id='pulEnd';
+  c.innerHTML='<i class="peTape" aria-hidden="true"></i><span class="peL">'+PULSVG+'<b>+'+q.n+'</b><small>'+T('pul')+'</small></span>'
+    +'<span class="peR"><button class="peX">▶ '+T('2 katına çıkar')+'</button><button class="peGo">'+T('Devam')+'</button></span>';
+  document.body.appendChild(c);ev('ikikat_teklif',L,q.n);
+  c.animate([{transform:'translate(-50%,calc(-50% + 16px)) rotate(-1deg)',opacity:0},{transform:'translate(-50%,-50%) rotate(-1deg)',opacity:1}],{duration:RM?1:240,easing:'cubic-bezier(0,0,.2,1)',fill:'both'});
+  let gone=false;const out=()=>{if(gone)return;gone=true;clearTimeout(tm);c.animate([{opacity:1},{opacity:0}],{duration:RM?1:200,fill:'forwards'}).onfinish=()=>{c.remove();go()}};
+  const tm=setTimeout(out,4000);
+  c.querySelector('.peGo').onclick=()=>{ac();out()};
+  const bx=c.querySelector('.peX');bx.onclick=()=>{ac();clearTimeout(tm);bx.disabled=true;c.querySelector('.peGo').disabled=true;
+    rewarded(()=>{LASTAD=Date.now();pulAdd(q.n,'x2');const b=c.querySelector('.peL b');if(b)b.textContent='+'+(q.n*2);bx.remove();
+      c.querySelector('.peL').animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.6},{transform:'scale(1)'}],{duration:RM?1:220,easing:'cubic-bezier(0,0,.2,1)'});setTimeout(out,1800)},
+      'x2',()=>out())}}
 function pulChipShow(){const q=PULQ;if(!q||level!==q.lv+1||Date.now()-q.t>60000)return;PULQ=null;setTimeout(()=>pulChip(q.n,{x2:q.n>=3}),700)}
 function chestOpen(mode,el,done){mode=mode===true?1:mode||0;const give=(n,src,bonus,after)=>{const from=pulBal();if(!RM)PULHOLD++;pulAdd(n,src);pulDot();if(RM){after&&setTimeout(after,900);return}rewardScene({kind:'chest',n,from,bonus,done:()=>{PULHOLD=Math.max(0,PULHOLD-1);pulCount();after&&setTimeout(after,250)}})},close=()=>{ST.chest=dayKey(new Date());saveST();done&&done()};
   if(!mode){give(ECO.chest,'chest');close();return}
@@ -4000,7 +4027,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.43';
+try{window.JF_VER='1.0.44';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
