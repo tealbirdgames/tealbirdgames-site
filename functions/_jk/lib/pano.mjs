@@ -32,6 +32,7 @@ import { SADE, SADE_YOLU, sadeAralik, sadeHam, sadeHesapla, gunTr as sadeGunTr }
 import { EKRAN_YOLU, EKRAN, ekranIsle } from "./ekran.mjs";      // PANO TASARIM 3: yeni panonun veri ucu (yalnız okur)
 import { paketDurumu } from "./paket_durum.mjs";
 import { oyuncuGetiriTek } from "./getiri.mjs";      // PANO REKLAM GETİRİ 1
+import { eksikEkle } from "./reklam_say.mjs";      // REKLAM SAYIM 1
 import { gunOzetleri, cihazOzet, ilkGunDizini, ozetBaglam, TUR_OY, TUR_RK, bolumTekSatirlari, gunModSatirlari, oyuncuGruplari, kisiOzetGrup, reklamSatirlari, korumaBilgi } from "./pano_ozet.mjs";      // PANO D1 AZALT 1: günlük özet + %80 koruma      // PANO D1 1 EK: oyuncunun canlı paketi (güncel / eski / bilinmiyor)      // PANO D1 1: bugünkü veritabanı kullanımı (yaklaşık)      // REKLAM KAYDI 1: oyundaki reklamlar (yalnız okur)      // PANO GELENLER 1: Apple Ads günlük özeti (yalnız okur; çekimi yönetici ucu / günlük bakım yapar)
 
 export const PANO = {
@@ -520,10 +521,10 @@ async function panoIsle0(istek, db, ayar, simdi = Date.now(), A = PANO) {
     if (!ar) return hata(400, "aralik", "aralik: bugun | dun | 7 | 30");
     const g = await panoIsle({ ...istek, yol: "/api/pano-gun", sorgu: {} }, db, ayar, simdi, A).catch(() => null);
     const grafik = g && g.durum === 200 && g.govde && Array.isArray(g.govde.grafik) ? g.govde.grafik : null;
-    const rk = reklamSatirlari(await gunOzetleri(db, TUR_RK, ar.baslangic, ar.bitis, ox));      // PANO D1 AZALT 1: reklam sayaçları günlük özetten
+    const rk = await eksikEkle(db, reklamSatirlari(await gunOzetleri(db, TUR_RK, ar.baslangic, ar.bitis, ox)), ar.baslangic, ar.bitis);      // PANO D1 AZALT 1: reklam sayaçları günlük özetten
     return cevap(200, { ...sadeHesapla(await sadeHam(db, ar, undefined, { reklam: rk.sadeReklam }), ar, { kur: ayar.kur || SADE.kur, simdi, grafik }), bugun, zaman: simdi, ...(g && g.govde && g.govde.hesaplandi ? { grafikHesaplandi: g.govde.hesaplandi } : {}) });
   }      // PANO D1 1: bugünkü veritabanı kullanımı (canlı, 1 satır)
-  if (yol === EKRAN_YOLU) return await ekranIsle(db, s, { simdi, kur: ayar.kur || SADE.kur, hedef: ayar.hedef || EKRAN.kurulumHedefTl, bolumSayisi: ayar.bolumSayisi || 135,      // PANO TASARIM 3
+  if (yol === EKRAN_YOLU) return await ekranIsle(db, s, { simdi, kur: ayar.kur || SADE.kur, kurBilgi: ayar.kurBilgi || null, coz: (k) => opakCoz(k, ayar.panoAnahtar), hedef: ayar.hedef || EKRAN.kurulumHedefTl, bolumSayisi: ayar.bolumSayisi || 135,      // PANO TASARIM 3
     bilgi: await paketBilgiAl(ayar), opak: (id) => opakYap(id, ayar.panoAnahtar), ox, koruma: korAktif,
     sakla: async (anahtar, tazeSn, uret) => damgala(await sakli(db, "h1|" + anahtar, simdi, taze, uret, tazeSn ? { ...S, tazeSn } : S), S) });
   if (yol === "/api/pano-canli") return await canliUcu(db, ayar, simdi);

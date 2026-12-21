@@ -10,7 +10,7 @@
 export const REKLAM_OYUN = {
   istekEnCokSatir: 40,       // bir pakette en çok sayaç satırı
   satirEnCokSayi: 100,       // bir satırın sayısı (aynı gün, aynı olay ve yer)
-  oyuncuGunluk: 400,         // oyuncu başına sunucu günü (UTC) başına en çok olay (sayıların toplamı)
+  oyuncuGunluk: 3000,        // oyuncu başına sunucu günü (UTC) başına en çok olay (sayıların toplamı)
   toplamGunluk: 1000000,     // bütün oyuncular, gün başına (sel koruması)
   gunGeri: 14, gunIleri: 1,  // satır günü sunucu gününden en çok bu kadar geride / ileride (çevrim dışı kuyruk; oynama ile aynı)
   bakimDilim: 500,           // saklama bakımında bir seferde en çok

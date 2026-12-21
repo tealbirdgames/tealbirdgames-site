@@ -12,10 +12,10 @@
 // RAPOR KAPSAMI: her kaynağın raporu her gün için ayrı izlenir. Raporu gelmemiş gün 0 SAYILMAZ: toplamdan dışarıda kalır ve "rapor yok" listesine girer.
 //   Karşılaştırma (önceki döneme göre %) YALNIZ iki dönemde de raporu olan eş günlerden yapılır; eş gün eksikse hangi günlerin karşılaştırıldığı yazılır.
 // PARA: harcama ve gelir kanal/kampanya hesapları lib/sade.mjs'ten (aynı kurallar: yalnız "Knock Shot"/"KS" adlı kampanyalar, Google'da betik verisi
-//   taze değilse GA4 "oyunu açan", AdMob'da yalnız "KS " birimleri ve olağan dışı tek satır, $ → TL sabit kur SADE_USD_TL / 51,50).
+//   taze değilse GA4 "oyunu açan", AdMob'da yalnız "KS " birimleri ve olağan dışı tek satır; döviz → TL TCMB güncel döviz satış, lib/kur.mjs).
 // SATIN ALMA SAYAÇLARI (satin_sayac) canlıda henüz boş: adım hunisi "henüz ölçülmüyor" döner, sayı uydurulmaz. Mağaza geliri mağaza raporlarından.
 import { kampanyaKirilim } from "./kampanya_kirilim.mjs";      // PANO TAM 1
-import { sadeHam, sadeHesapla, gunEkle, gunTr, tlYap, ulkeAd, SADE } from "./sade.mjs";
+import { ORAN_BAS, playNet, sadeHam, sadeHesapla, gunEkle, gunTr, tlYap, ulkeAd, SADE } from "./sade.mjs";
 import { ARALIK_SQL, aralikBag } from "./pano.mjs";
 import { OYNADI_SQL } from "./huni.mjs";
 import { cihazlar, magazaSurumu, paketDagilim, reklamPaketleri } from "./surum_bilgi.mjs";
@@ -30,7 +30,8 @@ import { takipler } from "./pano_takip.mjs";      // PANO TAKİP 1
 import { altinlar } from "./oyuncu_iz.mjs";      // ALTIN 1
 import { simdiOynayan, anListe } from "./canli_an.mjs";      // CANLI AN 1
 export { kampanyaAdCoz };
-import { getiriHesapla, GETIRI, fiyatlarSakli, olcumTl } from "./getiri.mjs";
+import { getiriHesapla, GETIRI, olcumTl } from "./getiri.mjs";
+import { eksikEkle, gosterimler } from "./reklam_say.mjs"; import { netTl, urunKisa } from "./satis_bekleyen.mjs";
 import { gunOzetleri, oyuncuGunleri, cihazOzet, TUR_OY, TUR_RK, aktifSatirlari, kohortGunSatirlari, kohortBolumSatirlari, reklamSatirlari, toplamKayitli } from "./pano_ozet.mjs";      // PANO D1 AZALT 1
 
 export const EKRAN_YOLU = "/api/pano-ekran";
@@ -52,7 +53,7 @@ export const EKRAN = {
   kartSn: 120,                // oyuncu kartları
   canliKartSn: 25,            // CANLI AN 1: "şu an oynayanlar" kartları
   anSn: 3,                    // CANLI AN 1: hafif canlı liste (pano açıkken 5 sn'de bir)
-  tabloSn: 60, tabloEnCok: 1000,      // PANO LİSTE 1: aralıkta oynayan / kaydolan bütün oyuncular
+  tabloSn: 60, tabloEnCok: 2000,      // PANO LİSTE 1: aralıkta oynayan / kaydolan bütün oyuncular
   toplamSn: 300,              // toplam kayıtlı oyuncu (PANO DÜZELT 2: sıralama tanımı, ~800 satır + bugünün satırları; şerit dahil tek ortak saklama)
   kayitEnCok: 400
 };
@@ -88,6 +89,12 @@ export function ekranAralik(s, bugun, A = EKRAN) {
   else return { hata: hata(400, "aralik", "aralik: bugun | dun | 7 | 30 ya da bas + bit") };
   const gunler = gunListe(bas, bit), n = gunler.length, obit = gunEkle(bas, -1), obas = gunEkle(bas, -n);
   return { tur, bas, bit, gunler, n, bugunDahil: bit === bugun, onceki: { bas: obas, bit: obit, gunler: gunListe(obas, obit), n } };
+}
+/* PANO KAPANIS 1 (P9): bugün bitmediği için önceki dönemin TAM günüyle kıyaslanmaz. Kıyas günleri: bitmiş günler ve önceki dönemdeki eşleri.
+   → { cur: [gün…], onc: [gün…], haric: bugün atlandı mı } ; seçili aralık yalnız bugünse null ("karşılaştırma gün bitince"). */
+export function kiyasGunleri(ar, bugun) {
+  const i = ar.gunler.map((g, j) => (g < bugun ? j : -1)).filter((j) => j >= 0);
+  return i.length ? { cur: i.map((j) => ar.gunler[j]), onc: i.map((j) => ar.onceki.gunler[j]), haric: i.length < ar.gunler.length } : null;
 }
 
 /* ───────── ham veri (yalnız SELECT) ───────── */
@@ -151,7 +158,7 @@ export async function ekranHam(db, ar, bugun, X = null) {
 
 async function ekranHamOzet(db, ar, bugun, X) {
   const lo = ar.onceki.bas, hi = ar.bit;
-  const rk = reklamSatirlari(await gunOzetleri(db, TUR_RK, lo, hi, X));
+  const rk = await eksikEkle(db, reklamSatirlari(await gunOzetleri(db, TUR_RK, lo, hi, X)), lo, hi);      // REKLAM SAYIM 1
   const h = await sadeHam(db, { baslangic: lo, bitis: hi }, undefined, { reklam: rk.sadeReklam });
   h.appleSon = ((await oku(db, "SELECT MAX(gun) AS son FROM appleads_gun"))[0] || {}).son || null;
   h.tiktokIlk = await oku(db, "SELECT ilk FROM tiktok_durum WHERE ad = 'cek'");
@@ -186,7 +193,7 @@ export function kapsamlar(h, simdi) {
   const bugun = h.bugun, utcGun = (ms) => new Date(Number(ms)).toISOString().slice(0, 10);
   const gm = (h.gadsMeta || [])[0] || null, betik = sadeGoogleBetik(h, simdi);
   const gs = (h.google || [])[0], g = gs ? jsonAl(gs.veri) : null, ms = (h.meta || [])[0], m = ms ? jsonAl(ms.veri) : null;
-  const td = (h.tiktokDurum || [])[0], tIlk = (h.tiktokIlk || [])[0] && h.tiktokIlk[0].ilk, tSon = td && td.basari ? utcGun(td.basari) : null;
+  const td = (h.tiktokDurum || [])[0], tIlk = (h.tiktokIlk || [])[0] && h.tiktokIlk[0].ilk, tSon = td && td.basari ? utcGun(td.basari + 3 * 3600000) : null;
   const ps = (h.playMeta || []).find((x) => x.kaynak === "sales"), psSon = ps && ps.son_cekim ? gunTr(Number(ps.son_cekim)) : null;
   const takvim = new Set((h.takvim || []).map((x) => x.kaynak + "|" + x.gun));
   const son = Object.fromEntries((h.playSon || []).map((x) => [x.k, x.son || null]));
@@ -224,20 +231,20 @@ function gunlukSade(h, gunler, kur, simdi) {
 // kaynaklar: [{ ad, deger(gun) → sayı, kapsam(gun) → bool }]. cur[i] ile onc[i] eş gündür (aynı sıra).
 // deger/onceki: dönemin RAPORLU günlerinin toplamı (raporsuz gün 0 sayılmaz, "eksik"te yazılır).
 // es: karşılaştırma toplamı — her kaynak kendi eş günlerinde (ikisinde de raporlu). Değeri iki dönemde hep 0 olan kaynak eksik sayılmaz.
-export function karsilastir(cur, onc, kaynaklar) {
+export function karsilastir(cur, onc, kaynaklar, bugun = null) {      // bugun verilirse o gün (bitmedi) "es" karşılaştırmasına girmez; toplamda kalır
   const n = cur.length, durgunAtla = (k) => k.durgun && ![...cur, ...onc].some((g) => k.kapsam(g) && (Number(k.deger(g)) || 0) !== 0);
   const bak = kaynaklar.filter((k) => !durgunAtla(k));     // durgun: durdurulmuş kaynak; hiç değeri yoksa eksik yazılmaz
   const raporlu = (gl) => (gl.some((g) => kaynaklar.some((k) => k.kapsam(g))) ? yuv(topla(gl, (g) => topla(kaynaklar, (k) => (k.kapsam(g) ? k.deger(g) : 0)))) : null);
   const eksik = (gl) => bak.map((k) => ({ ad: k.ad, gunler: gl.filter((g) => !k.kapsam(g)) })).filter((x) => x.gunler.length);
-  let c = 0, o = 0, esVar = false; const kismi = [];
+  let c = 0, o = 0, esVar = false; const kismi = [], tamN = cur.filter((g) => g !== bugun).length;
   for (const k of kaynaklar) {
-    const es = []; for (let i = 0; i < n; i++) if (k.kapsam(cur[i]) && k.kapsam(onc[i])) es.push(i);
+    const es = []; for (let i = 0; i < n; i++) if (cur[i] !== bugun && k.kapsam(cur[i]) && k.kapsam(onc[i])) es.push(i);
     if (es.length) esVar = true;
     c += topla(es, (i) => k.deger(cur[i])); o += topla(es, (i) => k.deger(onc[i]));
-    if (es.length < n && bak.includes(k)) kismi.push({ ad: k.ad, gun: es.length, cur: es.map((i) => cur[i]), onc: es.map((i) => onc[i]) });
+    if (es.length < tamN && bak.includes(k)) kismi.push({ ad: k.ad, gun: es.length, cur: es.map((i) => cur[i]), onc: es.map((i) => onc[i]) });
   }
   return { deger: raporlu(cur), onceki: raporlu(onc), eksik: eksik(cur), oncekiEksik: eksik(onc),
-    es: esVar ? { tam: kismi.length === 0, cur: yuv(c), onc: yuv(o), fark: yuv(c - o), yuzde: o ? yuv((100 * (c - o)) / Math.abs(o), 1) : null, kismi } : null };
+    es: esVar ? { tam: kismi.length === 0, cur: yuv(c), onc: yuv(o), fark: yuv(c - o), yuzde: o ? yuv((100 * (c - o)) / Math.abs(o), 1) : null, kismi } : null, bugunHaric: tamN < n };
 }
 
 /* ───────── para: gider, gelir, net, kanallar, kampanyalar ───────── */
@@ -261,12 +268,17 @@ function paraHesap(h, ar, gs, kp, kur, hedef) {
   const admobM = new Map(tum.map((g) => [g, admobGun(h, g, kur)]));
   const ascTl = (g) => Number(gs.get(g).para.gelir.magaza.appStoreTl) || 0, playTl = (g) => Number(gs.get(g).para.gelir.magaza.playTl) || 0;
   const bek = bekleyenGun(h.bekleyen, kur);      // PANO SATIŞ ANINDA 1: raporu gelmemiş günün doğrulanmış satışları
-  const bekliyor = (gl) => { const o = { adet: 0, tl: 0, urunler: [] }; for (const g of gl) for (const [p, k, ad] of [["ios", kp.asc, "App Store"], ["android", kp.play, "Google Play"]]) { const x = !k(g) && bek[p].get(g); if (!x) continue; o[p] = (o[p] || 0) + x.adet; o.adet += x.adet; o.tl += x.tl; o.urunler.push(...x.urunler.map((u) => ({ ...u, magaza: ad }))); } o.tl = yuv(o.tl); return o; };
-  const bkC = bekliyor(ar.gunler), bkO = bekliyor(ar.onceki.gunler);
-  const gelir = [{ ad: "AdMob", id: "admob", deger: (g) => admobM.get(g).tl, kapsam: kp.admob }, { ad: "App Store", id: "asc", deger: (g) => (kp.asc(g) ? ascTl(g) : (bek.ios.get(g) || {}).tl || 0), kapsam: (g) => kp.asc(g) || bek.ios.has(g) },
-    { ad: "Google Play", id: "play", deger: (g) => (kp.play(g) ? playTl(g) : (bek.android.get(g) || {}).tl || 0), kapsam: (g) => kp.play(g) || bek.android.has(g) }];
+  /* RAPOR YARIM 1 (21.12): mağaza raporu günü parça parça doldurur (20.12: Google 7 satıştan 2'sini yolladı, pano 2 + 7 = 9 saydı). Bir gün YA rapordan YA anlık kayıttan okunur, toplanmaz:
+     raporu bitmemiş günde anlık kayıt rapordan az değilse o; Google'ın "bitti" sayılan son 3 gününde de anlık kayıt daha çoksa o. */
+  const rapAdet = (p, g) => Number(gs.get(g).para.gelir.magaza[p === "ios" ? "appStoreAdet" : "playAdet"]) || 0, bitti = (p, g) => (p === "ios" ? kp.asc : kp.play)(g), yakin = h.bugun || tum[tum.length - 1];
+  const anlik = (p, g) => { const x = bek[p].get(g); return !!x && (!bitti(p, g) ? x.adet >= rapAdet(p, g) : p === "android" && x.adet > rapAdet(p, g) && Date.parse(yakin) - Date.parse(g) <= 3 * 864e5); };
+  const varMi = (p, g) => bitti(p, g) || anlik(p, g) || rapAdet(p, g) > 0, adetGun = (p, gl) => topla(gl, (g) => (anlik(p, g) ? bek[p].get(g).adet : rapAdet(p, g)));
+  const bekliyor = (gl) => { const o = { adet: 0, tl: 0, urunler: [] }; for (const g of gl) for (const [p, ad] of [["ios", "App Store"], ["android", "Google Play"]]) { const x = anlik(p, g) && bek[p].get(g); if (!x) continue; o[p] = (o[p] || 0) + x.adet; o.adet += x.adet; o.tl += x.tl; o.urunler.push(...x.urunler.map((u) => ({ ...u, magaza: ad }))); } o.tl = yuv(o.tl); return o; };
+  const bkC = bekliyor(ar.gunler);
+  const gelir = [{ ad: "AdMob", id: "admob", deger: (g) => admobM.get(g).tl, kapsam: kp.admob }, { ad: "App Store", id: "asc", deger: (g) => (anlik("ios", g) ? bek.ios.get(g).tl : ascTl(g)), kapsam: (g) => varMi("ios", g) },
+    { ad: "Google Play", id: "play", deger: (g) => (anlik("android", g) ? bek.android.get(g).tl : playTl(g)), kapsam: (g) => varMi("android", g) }];
   const neg = (l) => l.map((k) => ({ ...k, deger: (g) => -k.deger(g) }));
-  const kars = (l) => karsilastir(ar.gunler, ar.onceki.gunler, l);
+  const kars = (l) => karsilastir(ar.gunler, ar.onceki.gunler, l, h.bugun);
   const kanallar = KANALLAR.map((id, i) => {
     const kk = kars([gider[i]]), son = gs.get(ar.bit).para.harcama.kanallar.find((x) => x.id === id) || {};
     return { id, ad: KANAL_AD[id], tl: kk.deger, asil: asil(id, ar.gunler), kars: kk, durduruldu: !!son.durduruldu, kaynak: son.kaynak || null };
@@ -285,18 +297,20 @@ function paraHesap(h, ar, gs, kp, kur, hedef) {
   // PANO ADMOB BUGÜN 1: son çekim anı + bugünün durumu ("kismi": gün sürüyor, rapor gecikmeli/eksik; "yok": bugünün raporu henüz yok)
   const am = (h.gelirMeta || []).find((x) => x.kaynak === "admob"), bg = h.bugun;
   const admobDurum = { saatDilimi: (am && am.saat_dilimi) || "America/Los_Angeles", sonCekim: am && Number(am.son_cekim) > 0 ? Number(am.son_cekim) : null, hata: !!(am && Number(am.hata)), bugun: bg && ar.gunler.includes(bg) ? (kp.admob(bg) ? "kismi" : "yok") : null };
-  const magazaAdet = (gl, a) => topla(gl, (g) => gs.get(g).para.gelir.magaza[a]);
   return {
     gider: { ...kars(gider), kanallar, haric: [...hm.values()].map((x) => ({ ...x, kanalAd: KANAL_AD[x.kanal], tl: yuv(x.tl) })) },
     gelir: { ...kars(gelir), admob: { ...kars([gelir[0]]), tur: admob(ar.gunler), oncekiTur: admob(ar.onceki.gunler), olagandisi: od.sort((a, b) => b.tl - a.tl), olagandisiTl: odTl, ...admobDurum },
-      appStore: { ...kars([gelir[1]]), adet: magazaAdet(ar.gunler, "appStoreAdet") + (bkC.ios || 0) }, play: { ...kars([gelir[2]]), adet: magazaAdet(ar.gunler, "playAdet") + (bkC.android || 0) },
-      magaza: { ...kars([gelir[1], gelir[2]]), adet: magazaAdet(ar.gunler, "appStoreAdet") + magazaAdet(ar.gunler, "playAdet") + bkC.adet, oncekiAdet: magazaAdet(ar.onceki.gunler, "appStoreAdet") + magazaAdet(ar.onceki.gunler, "playAdet") + bkO.adet, yaklasik: bkC.adet ? bkC : null } },
+      appStore: { ...kars([gelir[1]]), adet: adetGun("ios", ar.gunler) }, play: { ...kars([gelir[2]]), adet: adetGun("android", ar.gunler) },
+      magaza: { ...kars([gelir[1], gelir[2]]), adet: adetGun("ios", ar.gunler) + adetGun("android", ar.gunler), oncekiAdet: adetGun("ios", ar.onceki.gunler) + adetGun("android", ar.onceki.gunler), yaklasik: bkC.adet ? { ...bkC, gunler: { ios: ar.gunler.filter((g) => anlik("ios", g)), android: ar.gunler.filter((g) => anlik("android", g)) } } : null } },
     net: kars([...gelir, ...neg(gider)]),
     gunluk,
     kampanya: kampanyaHesap(ar, gs, kp, hedef)
   };
 }
 
+// PANO KAPANIS 1 (P20): 10'dan az kurulum/açanla "pahalı" ya da "iyi" denmez (bir iki kurulum fiyatı iki katına çıkarır)
+export const YORUM_EN_AZ = 10;
+const durumBul = (b, v, hedef) => ((b.tur === "kurulum" ? v.kurulum : v.acan) < YORUM_EN_AZ ? "az" : b.tl <= hedef ? "iyi" : "pahali");
 // kampanya adı çözümü: kuran_acan.mjs (kampanyaAdCoz)
 export function kampanyaHesap(ar, gs, kp, hedef) {
   const topl = (gl) => {
@@ -315,6 +329,8 @@ export function kampanyaHesap(ar, gs, kp, hedef) {
       if (k.acan !== undefined && k.acan !== null) v.acan = (v.acan || 0) + Number(k.acan);
       v.durduruldu = !!k.durduruldu; v.gunHarcama.set(g, (v.gunHarcama.get(g) || 0) + (Number(k.tl) || 0));
     }
+    // PANO KAPANIS 1 (P13): oynayan, platformun bildirdiği kurandan çoksa kuran "en az oynayan kadar"dır; fiyat da ekranda yazan sayıya bölünür (iPhone'da ikisi aynı ölçüm, dokunulmaz)
+    for (const v of m.values()) if (v.kurulum !== null && v.acan > v.kurulum && v.kanal !== "apple" && kampanyaAdCoz(v.ad).platform !== "iPhone") { v.enAz = true; v.kurulumBildirilen = v.kurulum; v.kurulum = v.acan; v.kurTl = v.tl; }
     return m;
   };
   const birim = (v) => (v.kurulum > 0 ? { tl: yuv(v.kurTl / v.kurulum), tur: "kurulum" } : v.acan > 0 ? { tl: yuv(v.tl / v.acan), tur: "acan" } : { tl: null, tur: null });
@@ -324,18 +340,18 @@ export function kampanyaHesap(ar, gs, kp, hedef) {
     // sondan geriye: raporu olan ve harcaması 0 olan ardışık gün (etkin kampanyada)
     let bos = 0; for (let i = ar.gunler.length - 1; i >= 0; i--) { const g = ar.gunler[i]; if (!kp[v.kanal](g) || (v.gunHarcama.get(g) || 0) > 0) break; bos++; }
     // durum: birim fiyat varsa iyi/pahalı; yoksa tıklama kampanyası, raporlu ama 0 kurulum ("sifir") ya da kurulumu ölçülmüyor
-    const durum = b.tl !== null ? (b.tl <= hedef ? "iyi" : "pahali") : v.tiklama ? "tiklama" : v.kurulum === 0 ? "sifir" : "olcmez";
+    const durum = b.tl !== null ? durumBul(b, v, hedef) : v.tiklama ? "tiklama" : v.kurulum === 0 ? "sifir" : "olcmez";
     const ac = kampanyaAdCoz(v.ad); if (v.kanal === "apple") ac.platform = "iPhone";      // Apple Search Ads yalnız App Store
     return { kanal: v.kanal, kanalAd: KANAL_AD[v.kanal], ad: v.ad, ...ac, para: v.para, harcama: yuv(v.harcama), tl: yuv(v.tl), tik: v.tik,
-      kurulum: v.kurulum === null ? null : yuv(v.kurulum, 1), kurulumNot: v.kurulum === null || v.tiklama ? v.kurulumNot || "ölçülmüyor" : "", acan: v.acan, tiklama: v.tiklama, kurTl: yuv(v.kurTl), kurulumSon: v.kurulumSon,
+      kurulum: v.kurulum === null ? null : yuv(v.kurulum, 1), kurulumNot: v.kurulum === null || v.tiklama ? v.kurulumNot || "ölçülmüyor" : "", acan: v.acan, enAz: !!v.enAz, kurulumBildirilen: v.enAz ? yuv(v.kurulumBildirilen, 1) : null, tiklama: v.tiklama, kurTl: yuv(v.kurTl), kurulumSon: v.kurulumSon,
       acanYuzde: v.oran[1] && v.oran[0] <= v.oran[1] ? yuv((100 * v.oran[0]) / v.oran[1], 0) : null, acanBasiTl: v.acan > 0 && v.tl ? yuv(v.tl / v.acan) : null,
       birimTl: b.tl, birimTur: b.tur, durum, durduruldu: v.durduruldu, harcamaYokGun: v.durduruldu ? 0 : bos,
       onceki: o ? { tl: yuv(o.tl), birimTl: ob.tl, birimTur: ob.tur, kapsam: ar.onceki.gunler.every((g) => kp[v.kanal](g)) } : null,
       eksikGun: ar.gunler.filter((g) => !kp[v.kanal](g)) };
   }).sort((a, b) => (b.birimTl ?? -1) - (a.birimTl ?? -1) || b.tl - a.tl);
   const say = (l, d) => l.filter((x) => x.durum === d).length;
-  const sayac = (l) => ({ iyi: say(l, "iyi"), pahali: say(l, "pahali"), tiklama: say(l, "tiklama"), sifir: say(l, "sifir"), olcmez: say(l, "olcmez") });
-  const oncListe = [...onc.values()].filter((v) => v.tl > 0 || v.tik > 0).map((v) => { const b = birim(v); return { durum: b.tl !== null ? (b.tl <= hedef ? "iyi" : "pahali") : v.tiklama ? "tiklama" : v.kurulum === 0 ? "sifir" : "olcmez" }; });
+  const sayac = (l) => ({ iyi: say(l, "iyi"), pahali: say(l, "pahali"), az: say(l, "az"), tiklama: say(l, "tiklama"), sifir: say(l, "sifir"), olcmez: say(l, "olcmez") });
+  const oncListe = [...onc.values()].filter((v) => v.tl > 0 || v.tik > 0).map((v) => { const b = birim(v); return { durum: b.tl !== null ? durumBul(b, v, hedef) : v.tiklama ? "tiklama" : v.kurulum === 0 ? "sifir" : "olcmez" }; });
   // kurulum başı toplamına girmeyenler (kurulum > 0 olmayan), nedenine göre: yalnız açan ölçülen (Google GA4), tıklama kampanyası, 0 kurulum, ölçülmeyen
   const disari = liste.filter((x) => !(x.kurulum > 0)), neden = (x) => (x.tiklama ? "tiklama" : x.kurulum === 0 ? "sifir" : x.acan > 0 ? "acan" : "olcmez");
   const grup = (n) => { const l = disari.filter((x) => neden(x) === n); return { sayi: l.length, tl: yuv(topla(l, (x) => x.tl)) }; };
@@ -354,15 +370,16 @@ export function kampanyaHesap(ar, gs, kp, hedef) {
 function oyuncuHesap(h, ar, gs, kp) {
   const bugun = h.bugun;
   const yeniGun = (g) => gs.get(g).oyuncu.yeni;
-  const yeni = (gl) => { const o = { toplam: 0, ios: 0, android: 0, bilinmiyor: 0 }; for (const g of gl) { const y = yeniGun(g); for (const a in o) o[a] += y[a]; } return o; };
-  const yeniK = karsilastir(ar.gunler, ar.onceki.gunler, [{ ad: "Yeni oyuncu", deger: (g) => yeniGun(g).toplam, kapsam: kp.oyun }]);
+  // toplam = kaydolan (sıralamaya katılan); oynayan = onlardan en az bir bölüm oynayan
+  const yeni = (gl) => { const o = { toplam: 0, ios: 0, android: 0, bilinmiyor: 0 }; let oynayan = 0; for (const g of gl) { const y = yeniGun(g); for (const a in o) o[a] += y[a]; oynayan += y.oynayan.ios + y.oynayan.android + y.oynayan.bilinmiyor; } return { ...o, oynayan }; };
+  const yeniK = karsilastir(ar.gunler, ar.onceki.gunler, [{ ad: "Yeni oyuncu", deger: (g) => yeniGun(g).toplam, kapsam: kp.oyun }], bugun);
   // kurulum (mağaza): App Store indirme + Google Play kurulum; raporu gelmemiş gün yok sayılır
   const kur = (g, p) => { const k = gs.get(g).oyuncu.kurulum; return Number(k[p]) || 0; };
-  const kurK = karsilastir(ar.gunler, ar.onceki.gunler, [{ ad: "App Store", deger: (g) => kur(g, "ios"), kapsam: kp.iosKurulum }, { ad: "Google Play", deger: (g) => kur(g, "android"), kapsam: kp.androidKurulum }]);
+  const kurK = karsilastir(ar.gunler, ar.onceki.gunler, [{ ad: "App Store", deger: (g) => kur(g, "ios"), kapsam: kp.iosKurulum }, { ad: "Google Play", deger: (g) => kur(g, "android"), kapsam: kp.androidKurulum }], bugun);
   // kuranların oynama oranı: yalnız raporu gelmiş günler, platform platform (sade ile aynı)
   const oran = (gl) => {
     let pay = 0, payda = 0;
-    for (const g of gl) { const y = yeniGun(g), oy = y.oynayan || y; if (kp.iosKurulum(g)) { pay += oy.ios; payda += kur(g, "ios"); } if (kp.androidKurulum(g)) { pay += oy.android; payda += kur(g, "android"); } }      // EK 4: oran "kuranlardan oynayan"
+    for (const g of gl) { if (g < ORAN_BAS) continue; const y = yeniGun(g), oy = y.oynayan || y; if (kp.iosKurulum(g)) { pay += oy.ios; payda += kur(g, "ios"); } if (kp.androidKurulum(g)) { pay += oy.android; payda += kur(g, "android"); } }      // EK 4: oran "kuranlardan oynayan"
     return { yuzde: payda ? yuv((100 * pay) / payda, 1) : null, oynayan: pay, kurulum: payda };
   };
   // kohort: dönemde kaydolup en az bir bölüm oynayan (sade "yeni oyuncu" ile aynı tanım; kayıt günü Türkiye saatiyle)
@@ -370,16 +387,18 @@ function oyuncuHesap(h, ar, gs, kp) {
   const gunler = new Map(); for (const r of h.kohortGun || []) { if (!r.g) continue; let m = gunler.get(r.id); if (!m) gunler.set(r.id, m = new Map()); const e = m.get(r.g) || { n: 0, k: 0 }; e.n += Number(r.n) || 0; e.k += Number(r.k) || 0; m.set(r.g, e); }
   // dönüş (TASARIM: "ilk oyun tarihi ertesi gün için 11–16 Aralık, 7. gün için 4–10 Aralık"): dönüş günü (kayıt + k) seçili aralığa düşen kayıt günleri.
   // Kohort: o gün kaydolup en az bir bölüm oynayan ve oynama kaydı paylaşan oyuncu. Dönen: kayıt + k gününde en az bir oynama kaydı olan.
-  // Dönüş günü bugünse (gün bitmedi) sayılır ama "bugunDahil" ile işaretlenir.
+  // PANO KAPANIS 1 (P10): dönüş günü bugünse (gün bitmedi) SAYILMAZ. Aralık yalnız bugünse son bitmiş gün gösterilir (sonTam).
+  const tamG = (gl) => gl.filter((g) => g < bugun), yalnizBugun = !tamG(ar.gunler).length;
+  const cG = yalnizBugun ? [gunEkle(bugun, -1)] : tamG(ar.gunler), oG = yalnizBugun ? [gunEkle(bugun, -2)] : tamG(ar.onceki.gunler);
   const donus = (gl, k) => {
     let kohort = 0, donen = 0; const dahil = new Set();
     for (const [id, g] of kayit) {
-      const hedefGun = gunEkle(g, k); if (!gl.includes(hedefGun) || hedefGun > bugun) continue;
+      const hedefGun = gunEkle(g, k); if (!gl.includes(hedefGun) || hedefGun >= bugun) continue;
       const m = gunler.get(id); if (!m) continue;
       kohort++; if (m.has(hedefGun)) donen++; dahil.add(g);
     }
     const d = [...dahil].sort();
-    return { yuzde: kohort ? yuv((100 * donen) / kohort, 1) : null, donen, kohort, gunler: d.length ? [d[0], d.at(-1)] : null, bugunDahil: gl.includes(bugun) && d.includes(gunEkle(bugun, -k)) };
+    return { yuzde: kohort ? yuv((100 * donen) / kohort, 1) : null, donen, kohort, gunler: d.length ? [d[0], d.at(-1)] : null, bugunDahil: false, sonTam: yalnizBugun ? gl[0] : null, bugunHaric: ar.gunler.includes(bugun) };
   };
   const ilkGun = (gl) => {
     let kisi = 0, gecti = 0, oynadi = 0;
@@ -392,14 +411,20 @@ function oyuncuHesap(h, ar, gs, kp) {
     kurulum: { ...kurK, ios: { deger: yuv(topla(ar.gunler.filter(kp.iosKurulum), (g) => kur(g, "ios"))), raporlu: ar.gunler.filter(kp.iosKurulum).length },
       android: { deger: yuv(topla(ar.gunler.filter(kp.androidKurulum), (g) => kur(g, "android"))), raporlu: ar.gunler.filter(kp.androidKurulum).length }, gunSayisi: ar.n },
     oran: oran(ar.gunler), oncekiOran: oran(ar.onceki.gunler),
-    ertesi: donus(ar.gunler, 1), oncekiErtesi: donus(ar.onceki.gunler, 1), yedinci: donus(ar.gunler, 7), oncekiYedinci: donus(ar.onceki.gunler, 7),
-    ilkGun: ilkGun(ar.gunler), oncekiIlkGun: ilkGun(ar.onceki.gunler),
+    ertesi: donus(cG, 1), oncekiErtesi: donus(oG, 1), yedinci: donus(cG, 7), oncekiYedinci: donus(oG, 7),
+    ilkGun: ilkGun(yalnizBugun ? ar.gunler : cG), oncekiIlkGun: ilkGun(ar.onceki.gunler),
     _kayit: kayit, _gunler: gunler
   };
 }
 
-/* ───────── bölümler: bırakma hunisi (kohort; ilerleme = şimdiki bölüm) ───────── */
+/* ───────── bölümler: bırakma hunisi (kohort; ilerleme = şimdiki bölüm) ─────────
+   PANO KAPANIS 1 (P14): "bıraktı" = o bölümde duran VE dün de bugün de oynamayan. Dün ya da bugün oynamış olan hâlâ devam edebilir: "sürüyor" (bırakan sayılmaz,
+   oranın paydasına da girmez). oran = bırakan ÷ (bırakan + bölümü geçen). */
 function bolumHesap(h, ar, oy, bolumSayisi, A = EKRAN) {
+  const dun = gunEkle(h.bugun, -1), son = new Map(); for (const [id, g] of oy._kayit) son.set(id, g);
+  for (const [id, m] of oy._gunler) for (const g of m.keys()) if (g > (son.get(id) || "")) son.set(id, g);
+  for (const r of h.reklamKisi || []) if (son.has(r.id) && r.gun > son.get(r.id)) son.set(r.id, r.gun);
+  const suruyor = (id) => (son.get(id) || "") >= dun;
   const bolumOf = new Map((h.kohort || []).map((r) => [r.id, Math.min(Number(r.bolum) || 1, bolumSayisi + 1)]));
   const den = new Map(); for (const r of h.kohortBolum || []) { const k = r.id + "|" + r.b; const e = den.get(k) || { n: 0, k: 0 }; e.n += Number(r.n) || 0; e.k += Number(r.k) || 0; den.set(k, e); }
   const huni = (gl) => {
@@ -407,26 +432,27 @@ function bolumHesap(h, ar, oy, bolumSayisi, A = EKRAN) {
     const enCok = Math.min(Math.max(1, ...ids.map((id) => bolumOf.get(id) || 1)), A.bolumListeEnCok);
     const l = [];
     for (let b = 1; b <= enCok; b++) {
-      let basladi = 0, birakti = 0, denedi = 0, oynamadi = 0, kayitYok = 0, deneme = 0, kazanilan = 0;
+      let basladi = 0, birakti = 0, suren = 0, denedi = 0, oynamadi = 0, kayitYok = 0, deneme = 0, kazanilan = 0;
       for (const id of ids) {
         const v = bolumOf.get(id) || 1; if (v < b) continue; basladi++;
         const e = den.get(id + "|" + b); if (e) { deneme += e.n; kazanilan += e.k; }
-        if (v !== b) continue; birakti++;
+        if (v !== b) continue; if (suruyor(id)) { suren++; continue; } birakti++;
         if (!oy._gunler.has(id)) kayitYok++; else if (e && e.n > 0) denedi++; else oynamadi++;
       }
       if (!basladi) break;
-      l.push({ bolum: b, basladi, birakti, oran: yuv((100 * birakti) / basladi, 1), denediGecemedi: denedi, actiOynamadi: oynamadi, kayitYok, deneme, kazanilan });
+      const karar = basladi - suren;
+      l.push({ bolum: b, basladi, birakti, suren, karar, oran: karar ? yuv((100 * birakti) / karar, 1) : 0, denediGecemedi: denedi, actiOynamadi: oynamadi, kayitYok, deneme, kazanilan });
     }
     return { kisi: ids.length, liste: l };
   };
   const cur = huni(ar.gunler), onc = huni(ar.onceki.gunler);
   // son bölüm (oyunu bitiren / en yüksek) dışarıda: "bırakan" = sonraki bölümü henüz açmayan
   const aday = cur.liste.filter((x) => x.bolum <= bolumSayisi);
-  const yeter = aday.filter((x) => x.basladi >= A.bolumEnAz);
+  const yeter = aday.filter((x) => x.karar >= A.bolumEnAz);
   const sec = (l) => l.slice().sort((a, b) => b.oran - a.oran || b.birakti - a.birakti || a.bolum - b.bolum)[0] || null;
-  const en = sec(yeter) || sec(aday.filter((x) => x.birakti > 0));
+  const en = sec(yeter.filter((x) => x.birakti > 0)) || sec(aday.filter((x) => x.birakti > 0));
   const oncB = en ? onc.liste.find((x) => x.bolum === en.bolum) || null : null;
-  return { kisi: cur.kisi, oncekiKisi: onc.kisi, liste: cur.liste, enCokKayip: en ? { ...en, erken: en.basladi < A.bolumEnAz, onceki: oncB } : null, enAz: A.bolumEnAz };
+  return { kisi: cur.kisi, oncekiKisi: onc.kisi, liste: cur.liste, enCokKayip: en ? { ...en, erken: en.karar < A.bolumEnAz, onceki: oncB } : null, enAz: A.bolumEnAz };
 }
 
 /* ───────── oyun içi reklamlar (oyunun sayaçları) ───────── */
@@ -446,7 +472,8 @@ function reklamHesap(h, ar, A = EKRAN) {
     return { kilit: { cikti: say(gl, "reklam_yuklendi", (y) => y === "kilitCikti"), acildi: say(gl, "reklam_yuklendi", (y) => y === "kilitAcildi") }, istek, yuklendi: yuk, uygunYok: nofill, hata: hataN, olmadiYuzde: istek ? yuv((100 * (nofill + hataN)) / istek, 1) : null };
   };
   const olcumDisi = (k) => ar.gunler.filter((g) => g < A.olcumBas[k]);
-  return { cur: ozet(ar.gunler), onc: ozet(ar.onceki.gunler), doluluk: doluluk(ar.gunler), oncekiDoluluk: doluluk(ar.onceki.gunler),
+  const kg = kiyasGunleri(ar, h.bugun);
+  return { cur: ozet(ar.gunler), onc: ozet(ar.onceki.gunler), kiyas: kg && { cur: ozet(kg.cur), onc: ozet(kg.onc), gun: kg.cur.length, haric: kg.haric }, doluluk: doluluk(ar.gunler), oncekiDoluluk: doluluk(ar.onceki.gunler),
     olcumBas: A.olcumBas, olcumDisi: { bant: olcumDisi("bant"), yukleme: olcumDisi("yukleme"), gecis: olcumDisi("gecis") },
     oncekiOlcumDisi: { bant: ar.onceki.gunler.filter((g) => g < A.olcumBas.bant), yukleme: ar.onceki.gunler.filter((g) => g < A.olcumBas.yukleme) } };
 }
@@ -461,20 +488,19 @@ function satinHesap(h, ar, para) {
   for (const r of h.reklamGun || []) if (SATIN_ADIM[r.olay] && ar.gunler.includes(r.gun)) adim[SATIN_ADIM[r.olay]] += Number(r.n) || 0;
   const s = (gl) => (h.satin || []).filter((r) => gl.includes(r.gun));
   const cur = s(ar.gunler), onc = s(ar.onceki.gunler);
-  // App Store ürünleri (rapordaki ürün kimliği) — mağaza payı (TL) ile
-  const urun = new Map();
-  for (const x of (h.gelir || []).filter((x) => x.kaynak === "asc" && x.tur !== "indirme" && ar.gunler.includes(x.gun))) {
-    const v = urun.get(x.birim) || { urun: x.birim, magaza: "App Store", adet: 0, tl: 0 }; v.adet += Number(x.adet) || 0; v.tl += tlYap(x.pay, x.pay_para, para.kur) || 0; urun.set(x.birim, v);
-  }
-  const play = (h.play || []).filter((x) => x.kaynak === "sales" && ar.gunler.includes(x.gun));
-  const pl = play.length ? [{ urun: null, magaza: "Google Play", adet: topla(play, (x) => x.adet), tl: topla(play, (x) => tlYap((Number(x.micro) || 0) / 1e6, x.para, para.kur) || 0) }] : [];
+  // PANO KAPANIS 1 (P17): ürün × mağaza tek satır; ad mağaza öneki olmadan. Tutar ele geçen (TL). Anlık kayıttan okunan günün raporu ikinci kez eklenmez.
+  const yk = para.gelir.magaza.yaklasik || { urunler: [], gunler: { ios: [], android: [] } }, urun = new Map();
+  const ekle = (u, magaza, adet, tl, yaklasik) => { const a = urunKisa(u) + "|" + magaza, v = urun.get(a) || { urun: urunKisa(u), magaza, adet: 0, tl: 0, yaklasik: false }; v.adet += Number(adet) || 0; v.tl += Number(tl) || 0; if (yaklasik) v.yaklasik = true; urun.set(a, v); };
+  for (const x of h.gelir || []) if (x.kaynak === "asc" && x.tur !== "indirme" && ar.gunler.includes(x.gun) && !yk.gunler.ios.includes(x.gun)) ekle(x.birim, "App Store", x.adet, tlYap(x.pay, x.pay_para, para.kur));
+  for (const x of playNet(h.play, para.kur)) if (ar.gunler.includes(x.gun) && !yk.gunler.android.includes(x.gun)) ekle(x.urun, "Google Play", x.adet, x.tl);
+  for (const x of yk.urunler || []) ekle(x.urun, x.magaza, x.adet, x.tl, true);
   const teklif = (gl) => { const o = { goruldu: 0, kabul: 0, ret: 0 }; for (const r of (h.teklif || []).filter((r) => gl.includes(r.gun))) o[r.olay.replace("reklamsiz_teklif_", "")] += Number(r.n) || 0; return o; };
   return {
     sayac: { olculuyor: olcer || (h.satin || []).length > 0, adet: topla(cur, (r) => r.n), oncekiAdet: topla(onc, (r) => r.n),
       urunler: [...cur.reduce((m, r) => m.set(r.urun, (m.get(r.urun) || 0) + Number(r.n)), new Map())].map(([urun, adet]) => ({ urun, adet })).sort((a, b) => b.adet - a.adet) },
     adimlar: (olcer && JF_SATIN_ADIM) ? { olculuyor: true, bas: SATIN_SAYAC_BAS, ...adim } : { olculuyor: false, not: "henüz ölçülmüyor" },
     teklif: teklif(ar.gunler), oncekiTeklif: teklif(ar.onceki.gunler),
-    urunler: [...[...urun.values()].map((x) => ({ ...x, tl: yuv(x.tl) })), ...((para.gelir.magaza.yaklasik || {}).urunler || []).map((x) => ({ ...x, tl: yuv(x.tl), yaklasik: true })), ...pl.map((x) => ({ ...x, tl: yuv(x.tl) }))].sort((a, b) => b.tl - a.tl)
+    urunler: [...urun.values()].map((x) => ({ ...x, tl: yuv(x.tl) })).sort((a, b) => b.tl - a.tl)
   };
 }
 
@@ -519,14 +545,13 @@ function ulkeHesap(h, ar, oy, A = EKRAN) {
 
 /* ───────── uyarılar ───────── */
 function uyarilar(s, sadeDonem, A = EKRAN) {
-  const l = [], para = (n) => Number(n).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const l = [], kg = (g) => g.slice(8, 10) + "." + g.slice(5, 7);
   for (const u of sadeDonem.uyarilar || []) if (!/ertesi gün/i.test(u.yazi)) l.push({ renk: u.renk, yazi: u.yazi, tur: "sistem" });
   for (const k of s.kampanya.liste) if (k.harcamaYokGun >= A.harcamaYokGun) l.push({ renk: "sari", tur: "kampanya", yazi: k.kanalAd + " · " + (k.yer || k.ad) + (k.platform ? " (" + k.platform + ")" : "") + ": " + k.harcamaYokGun + " gündür hiç harcama yok." });
   const b = s.bolum.enCokKayip;
-  if (b && !b.erken && b.oran >= A.kayipUyari) l.push({ renk: "kirmizi", tur: "bolum", yazi: b.bolum + ". bölümde " + b.birakti + " oyuncu bıraktı (%" + String(b.oran).replace(".", ",") + ")" + (b.onceki && b.onceki.basladi >= A.bolumEnAz ? "; önceki dönemde %" + String(b.onceki.oran).replace(".", ",") : "") + "." });
+  if (b && !b.erken && b.oran >= A.kayipUyari) l.push({ renk: "kirmizi", tur: "bolum", yazi: b.bolum + ". bölümde " + b.birakti + " oyuncu oyunu bıraktı, en az bir gündür oynamıyor (%" + String(b.oran).replace(".", ",") + ")" + (b.onceki && b.onceki.karar >= A.bolumEnAz ? "; önceki dönemde %" + String(b.onceki.oran).replace(".", ",") : "") + "." });
   const e = s.oyuncu.ertesi;
-  if (e.yuzde !== null && e.kohort >= A.donusEnAz && e.yuzde < 20) l.push({ renk: "sari", tur: "donus", yazi: "Yeni oyunculardan ertesi gün dönen yalnız %" + String(e.yuzde).replace(".", ",") + " (" + e.donen + " / " + e.kohort + ")." });
-  void para;
+  if (e.yuzde !== null && e.kohort >= A.donusEnAz && e.yuzde < 20) l.push({ renk: "sari", tur: "donus", yazi: "Yeni oyunculardan ertesi gün dönen yalnız %" + String(e.yuzde).replace(".", ",") + " (" + e.donen + " / " + e.kohort + (e.gunler ? "; ilk oyun günü " + kg(e.gunler[0]) + (e.gunler[1] !== e.gunler[0] ? "–" + kg(e.gunler[1]) : "") : "") + "; bitmiş günler)." });
   const sira = { kirmizi: 0, sari: 1, gri: 2 };
   return l.sort((a, b) => (sira[a.renk] ?? 3) - (sira[b.renk] ?? 3));
 }
@@ -552,7 +577,8 @@ function aktifHesap(h, ar) {
     for (const r of h.gecenKisi || []) if (G.has(r.gun)) { gec.add(r.id); giren.add(r.id); oyn.add(r.id); }
     return { giren: giren.size, oynayan: oyn.size, gecen: gec.size };
   };
-  return { ...say(ar.gunler), onceki: say(ar.onceki.gunler), tanim: AKTIF_TANIM };
+  const kg = kiyasGunleri(ar, h.bugun);
+  return { ...say(ar.gunler), onceki: say(ar.onceki.gunler), kiyas: kg && { cur: say(kg.cur), onc: say(kg.onc), gun: kg.cur.length, haric: kg.haric }, tanim: AKTIF_TANIM };
 }
 
 /* ───────── hepsi (saf; test edilir) ───────── */
@@ -602,7 +628,7 @@ export const KART_GUN_SQL = "SELECT x.value AS id, json_extract(j.value, '$[1]')
 export const KART_REKLAM_SQL = "SELECT x.value AS id, r.gun AS g, SUM(CASE WHEN r.olay = 'gecis_gosterildi' THEN r.say ELSE 0 END) AS gc,"
   + " SUM(CASE WHEN r.olay = 'odullu_tamam' THEN r.say ELSE 0 END) AS o, SUM(CASE WHEN r.olay = 'banner_gosterim' THEN r.say ELSE 0 END) AS bt"
   + " FROM json_each(?) x CROSS JOIN reklam_sayac r ON r.id = x.value WHERE r.olay IN ('gecis_gosterildi', 'odullu_tamam', 'banner_gosterim') GROUP BY x.value, r.gun";
-export const KART_SATIN_SQL = "SELECT x.value AS id, s.gun AS g, s.urun AS u, SUM(s.say) AS n FROM json_each(?) x CROSS JOIN satin_sayac s ON s.id = x.value GROUP BY x.value, s.gun, s.urun";
+export const KART_SATIN_SQL = "SELECT x.value AS id, s.gun AS g, s.urun AS u, s.platform AS p, u.ulke AS ulke, SUM(s.say) AS n FROM json_each(?) x CROSS JOIN satin_sayac s ON s.id = x.value LEFT JOIN oyuncu_ulke u ON u.id = x.value GROUP BY x.value, s.gun, s.urun, s.platform";
 // PANO GETİRİ DÜZELT 3 EK 2: kazanç sıralaması. Reklam TL: AdMob dağıtımı (pano_gelir_oyuncu, id dizini); dağıtımı gelmemiş günlerde oyunun ölçümü
 //   (reklam_gelir kesinlik 3, id dizini; USD → TL). Satın alma TL: adet × ortalama net fiyat (getiri.mjs, 10 dk bellekte).
 export const KART_GELIR_SQL = "SELECT x.value AS id, p.gun AS g, SUM(p.tutar_micro) AS m FROM json_each(?) x CROSS JOIN pano_gelir_oyuncu p ON p.id = x.value WHERE p.para = 'TRY' GROUP BY x.value, p.gun";
@@ -610,13 +636,14 @@ export const KART_OLCUM_SQL = "SELECT x.value AS id, r.gun AS g, r.para AS para,
 // gün → [oynadığı deneme, geçtiği bölüm (normal modda kazanma), gördüğü geçiş, sonuna kadar izlediği ödüllü, satın alma, gördüğü bant, reklam TL, satın alma TL]
 export async function kartGunleri(db, idler, ox = null, P = null) {
   const m = new Map(), al = (id, g) => { let x = m.get(id); if (!x) m.set(id, x = {}); return x[g] || (x[g] = [0, 0, 0, 0, 0, 0, 0, 0]); };
-  const fiyat = P ? (await fiyatlarSakli(db, P.bugun, P.kur)) || {} : {}, sonDag = P ? (((await oku(db, "SELECT MAX(gun) AS g FROM pano_gelir_oyuncu"))[0] || {}).g || null) : null;
+  const sonDag = P ? (((await oku(db, "SELECT MAX(gun) AS g FROM pano_gelir_oyuncu"))[0] || {}).g || null) : null;
   if (ox) for (const [id, a] of await oyuncuGunleri(db, idler, ox)) for (const [g, e] of a) { const x = al(id, g); x[0] += e.n; x[1] += e.kn; }      // PANO D1 AZALT 1: günlük özetten
   for (const d of parcala(idler, 400)) {
     const j = JSON.stringify(d);
     if (!ox) for (const r of await oku(db, KART_GUN_SQL, j, j)) if (r.g) { const e = al(r.id, r.g); e[0] += Number(r.n) || 0; e[1] += Number(r.k) || 0; }
     for (const r of await oku(db, KART_REKLAM_SQL, j)) if (r.g) { const e = al(r.id, r.g); e[2] += Number(r.gc) || 0; e[3] += Number(r.o) || 0; e[5] += Number(r.bt) || 0; }
-    for (const r of await oku(db, KART_SATIN_SQL, j)) if (r.g) { const e = al(r.id, r.g), n = Number(r.n) || 0; e[4] += n; if (P && fiyat[r.u] !== undefined && fiyat[r.u] !== null) e[7] += n * fiyat[r.u]; }
+    for (const [id, a] of await gosterimler(db, d)) for (const [g, x] of a) { const e = al(id, g); e[2] = Math.max(e[2], x.gecis_gosterildi || 0); e[3] = Math.max(e[3], x.odullu_basladi || 0); e[5] = Math.max(e[5], x.banner_gosterim || 0); }      // REKLAM SAYIM 1
+    for (const r of await oku(db, KART_SATIN_SQL, j)) if (r.g) { const e = al(r.id, r.g), n = Number(r.n) || 0; e[4] += n; const t = P ? netTl(r.u, r.ulke, P.kur, r.p) : null; if (t !== null) e[7] += n * t; }      // P7: oyuncunun kendi ülkesi ve mağazasıyla
     if (!P) continue;
     for (const r of await oku(db, KART_GELIR_SQL, j)) if (r.g) al(r.id, r.g)[6] += (Number(r.m) || 0) / 1e6;
     for (const r of await oku(db, KART_OLCUM_SQL, j)) { if (!r.g || (sonDag && r.g <= sonDag)) continue; const t = olcumTl(r.para, Number(r.m) || 0, P.kur); if (t !== null) al(r.id, r.g)[6] += t; }
@@ -651,6 +678,9 @@ export async function oyuncuKartlari(db, s, X) {
   } else if (liste === "takip") {      // PANO TAKİP 1: yıldızlanan oyuncular (son yıldızlanan üstte; 1. bölümü geçmemiş olsa da)
     const idler = await takipler(db); adaylar = idler.length ? await oku(db, AN_ADAY_SQL, JSON.stringify(idler), 200) : [];
     anlar = await simdiOynayan(db, simdi, OYNADI_SQL);
+  } else if (liste === "tek") {      // PANO KAPANIS 1 (P22): oyuncu ayrıntısı açılınca yalnız o oyuncunun kartı (eskiden 30 günün bütün listesi okunuyordu)
+    const id = X.coz ? await X.coz(String(s.k || "")) : null; if (!id) return hata(400, "k", "Oyuncu anahtarı geçersiz.");
+    adaylar = await oku(db, AN_ADAY_SQL, JSON.stringify([id]), 1); anlar = await simdiOynayan(db, simdi, OYNADI_SQL);
   } else if (liste === "ara") {
     const a = String(s.ara || "").trim(); if ([...a].length > 40) return hata(400, "ara", "Arama çok uzun.");
     if ([...a].length < 2 && !/^#?\d{1,4}$/.test(a)) return hata(400, "ara", "En az 2 harf yaz.");
@@ -664,7 +694,7 @@ export async function oyuncuKartlari(db, s, X) {
     ek = { ara: a };
     /* ARAMA 2 (19.12, Onur): boş sonuçta NEDENİ söyle — kod hiç yok / oyuncu var ama 1. bölümü geçmemiş */
     if (!adaylar.length) ek.araNeden = idler.length ? "oynamadi" : /^\d{4}$/.test(kod) ? "kodYok" : "adYok";
-  } else return hata(400, "liste", "liste: canli | kayit | tablo | takip | ara");
+  } else return hata(400, "liste", "liste: canli | kayit | tablo | takip | tek | ara");
   const kartlar = await kartlariKur(db, adaylar, X);
   const gunler = await kartGunleri(db, adaylar.map((r) => r.id), X.ox || null, { bugun, kur: X.kur });
   const kimlik = adaylar.map((r) => r.id);      // kartlariKur aynı sırayı korur
@@ -678,7 +708,7 @@ export async function oyuncuKartlari(db, s, X) {
 // PANO D1 AZALT 1: canlı şerit (45 sn) ve oyuncu kartları (2 dk) da saklanır: korumada saklanan döner. Toplam kayıtlı oyuncu her yanıta canlı eklenir
 //   (1 satır; korumada 'tk' saklanan değeri).
 // PANO TAM 2: saklanan sonucun anahtarına kaynakların son başarılı çekim zamanı girer → yeni veri gelince eski sonuç gösterilmez (18.12: Google verisi gelmişken "bekleniyor" yazıyordu)
-const DAMGA_SQL = ["SELECT basari AS z FROM pano_googleads_durum", "SELECT MAX(son_cekim) AS z FROM pano_meta_onbellek", "SELECT MAX(basari) AS z FROM tiktok_durum", "SELECT MAX(son_cekim) AS z FROM pano_gelir_meta", "SELECT MAX(son_cekim) AS z FROM pano_googleads_onbellek"];
+const DAMGA_SQL = ["SELECT basari AS z FROM pano_googleads_durum", "SELECT MAX(son_cekim) AS z FROM pano_meta_onbellek", "SELECT MAX(basari) AS z FROM tiktok_durum", "SELECT MAX(son_cekim) AS z FROM pano_gelir_meta", "SELECT MAX(son_cekim) AS z FROM pano_googleads_onbellek", "SELECT MAX(son_cekim) AS z FROM pano_play_meta WHERE kaynak IN ('sales', 'earnings', 'installs')"];
 export async function kaynakDamga(db) {
   const l = await Promise.all(DAMGA_SQL.map(async (q) => { try { const r = (await db.prepare(q).all()).results[0]; return Number(r && r.z) || 0; } catch (e) { return 0; } }));
   return Math.max(...l).toString(36);
@@ -699,10 +729,25 @@ export function urunBakis(satir, vz) {
 /* NEDEN 1 (19.12, Onur): "Neden vazgeçtin?" sorusuna kim ne dedi (oyuncu + o gün vazgeçtiği ürünler). Soru oyuncuya bir kez sorulur. */
 export const NEDEN_SQL = "SELECT r.id AS id, r.gun AS gun, MAX(CASE WHEN r.yer <> 'nd_soru' THEN r.yer END) AS cevap, s.ad AS ad, s.bolum AS bolum, k.kod AS kod,"
   + " (SELECT GROUP_CONCAT(DISTINCT i.yer) FROM reklam_sayac i WHERE i.id = r.id AND i.gun = r.gun AND i.olay = 'satin_iptal') AS urunler"
-  + " FROM reklam_sayac r LEFT JOIN skor s ON s.id = r.id LEFT JOIN sira_kod k ON k.id = r.id WHERE r.gun >= ? AND r.gun <= ? AND r.olay = 'hirs' AND r.yer IN ('nd_soru', 'nd_pahali', 'nd_yontem', 'nd_bakti') GROUP BY r.id, r.gun ORDER BY r.gun DESC LIMIT 100";
+  + " FROM reklam_sayac r LEFT JOIN skor s ON s.id = r.id LEFT JOIN sira_kod k ON k.id = r.id WHERE r.gun >= ? AND r.gun <= ? AND r.olay = 'hirs' AND r.yer IN ('nd_soru', 'nd_pahali', 'nd_yontem', 'nd_bakti') GROUP BY r.id, r.gun ORDER BY r.gun DESC LIMIT 300";
 async function nedenKisi(db, ar, opak) {
   const o = []; for (const r of await oku(db, NEDEN_SQL, ar.bas, ar.bit)) o.push({ k: await opak(r.id), ad: r.ad ?? null, kod: r.kod == null ? null : String(r.kod).padStart(4, "0"), bolum: r.bolum ?? null, gun: r.gun, cevap: r.cevap ? r.cevap.slice(3) : null, urunler: [...new Set(String(r.urunler || "").split(",").filter(Boolean).map((x) => x.replace(/^[a-z]+_/, "")))] });
   return o;
+}
+/* SATIN ALAN 1 (21.12, Onur): kim, neyi aldı; kim ödemede hata aldı. Deneme alımları (mağaza doğrulaması test = 1) girmez. Tutar yaklaşık: ülkenin liste fiyatı − vergi − mağaza payı. */
+const KISI_EK = " LEFT JOIN skor s ON s.id = r.id LEFT JOIN sira_kod k ON k.id = r.id LEFT JOIN oyuncu_ulke u ON u.id = r.id";
+export const ALAN_SQL = "SELECT r.id AS id, r.gun AS gun, r.urun AS urun, r.platform AS platform, SUM(r.say) AS n, s.ad AS ad, s.bolum AS bolum, k.kod AS kod, u.ulke AS ulke FROM satin_sayac r" + KISI_EK
+  + " WHERE r.gun >= ? AND r.gun <= ? AND NOT EXISTS (SELECT 1 FROM satin_dogrulama d WHERE d.id = r.id AND d.test = 1 AND d.urun = 'com.tealbirdgames.knockshot.' || r.urun AND d.gun BETWEEN date(r.gun, '-1 day') AND date(r.gun, '+1 day')) GROUP BY r.id, r.gun, r.urun, r.platform ORDER BY r.gun DESC, r.id LIMIT 500";
+export const HATA_SQL = "SELECT r.id AS id, r.gun AS gun, r.yer AS yer, r.platform AS platform, SUM(r.say) AS n, s.ad AS ad, s.bolum AS bolum, k.kod AS kod, u.ulke AS ulke,"
+  + " (SELECT GROUP_CONCAT(DISTINCT h.yer) FROM reklam_sayac h WHERE h.gun = r.gun AND h.id = r.id AND h.olay = 'hirs' AND h.yer LIKE 'sh\\_%' ESCAPE '\\') AS neden,"
+  + " (SELECT COUNT(*) FROM satin_sayac a WHERE a.id = r.id AND a.gun >= r.gun AND a.urun = SUBSTR(r.yer, INSTR(r.yer, '_') + 1)) AS aldi FROM reklam_sayac r" + KISI_EK
+  + " WHERE r.gun >= ? AND r.gun <= ? AND r.olay = 'satin_hata' GROUP BY r.id, r.gun, r.yer, r.platform ORDER BY r.gun DESC, r.id LIMIT 300";
+async function alanlarOku(db, ar, opak, kur) {
+  const kisi = async (r) => ({ k: await opak(r.id), ad: r.ad ?? null, kod: r.kod == null ? null : String(r.kod).padStart(4, "0"), bolum: r.bolum ?? null, ulke: r.ulke ? ulkeKodu(r.ulke) : null, platform: r.platform, gun: r.gun, n: Number(r.n) || 0 });
+  const a = [], b = [];
+  for (const r of await oku(db, ALAN_SQL, ar.bas, ar.bit)) { const t = netTl(r.urun, r.ulke, kur, r.platform); a.push({ ...(await kisi(r)), urun: r.urun, tl: t === null ? null : yuv(t * (Number(r.n) || 0)) }); }
+  for (const r of await oku(db, HATA_SQL, ar.bas, ar.bit)) b.push({ ...(await kisi(r)), urun: String(r.yer).replace(/^[a-z]+_/, ""), neden: String(r.neden || "").split(",").filter(Boolean).map((x) => x.slice(3)), aldi: Number(r.aldi) > 0 });
+  return { alanlar: a, hatalar: b };
 }
 async function urunBakisOku(db, ar) { return !JF_SATIN_ADIM || ar.bit < SATIN_SAYAC_BAS ? null : urunBakis(await oku(db, URUN_BAKIS_SQL, ar.bas, ar.bit), await oku(db, VZ_SQL, ar.bas, ar.bit)); }
 async function acilisEk(db, ar) {
@@ -719,27 +764,27 @@ export async function ekranIsle(db, s, X) {
     if (o.durum !== 200) return o; const t = await tk();
     return { ...o, govde: { ...o.govde, toplamKayitli: t, bugunYeni: t && t.toplam !== null ? t.bugun : null } }; }
   if (parca === "oyuncular") { const u = async () => { const o = await oyuncuKartlari(db, s, X); return o.durum === 200 ? { ...o, govde: { ...o.govde, toplamKayitli: await tk() } } : o; };
-    return X.sakla && s.liste !== "takip" ? await X.sakla("eo|" + [s.liste, s.aralik, s.bas, s.bit, s.ara].map((x) => String(x || "")).join("|") + "|" + bugun, s.liste === "canli" ? EKRAN.canliKartSn : s.liste === "tablo" ? EKRAN.tabloSn : EKRAN.kartSn, u) : u(); }
+    return X.sakla && s.liste !== "takip" ? await X.sakla("eo2|" + [s.liste, s.aralik, s.bas, s.bit, s.ara, s.k].map((x) => String(x || "")).join("|") + "|" + bugun, s.liste === "canli" ? EKRAN.canliKartSn : s.liste === "tablo" ? EKRAN.tabloSn : EKRAN.kartSn, u) : u(); }
   if (parca === "an") { const u = async () => { const l = await anListe(db, X.simdi, OYNADI_SQL), o = []; for (const { id, ...x } of l) o.push({ k: await X.opak(id), ...x }); return cevap(200, { ok: true, zaman: X.simdi, simdiOyunda: o.length, kesin: o.filter((x) => x.kesin).length, liste: o }); };      // CANLI AN 1
     return X.sakla ? await X.sakla("an|1", EKRAN.anSn, u) : u(); }
   if (parca === "getiri") {      // PANO REKLAM GETİRİ 1: "Reklamdan gelenler" (kampanya harcaması aynı aralığın saklanan ekran yanıtından)
     const ar = ekranAralik(s, bugun); if (ar.hata) return ar.hata;
     const u = async () => { const e = await ekranIsle(db, { aralik: s.aralik, bas: s.bas, bit: s.bit }, X); if (e.durum !== 200) return e;
       return cevap(200, await getiriHesapla(db, ar, { simdi: X.simdi, kur: X.kur, ox: X.ox }, (e.govde.kampanya && e.govde.kampanya.liste) || [])); };
-    return X.sakla ? await X.sakla("eg3|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun + "|" + X.kur, GETIRI.saklaSn, u) : u();
+    return X.sakla ? await X.sakla("eg6|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun + "|" + X.kur, GETIRI.saklaSn, u) : u();
   }
   if (parca === "kirilim") {      // PANO TAM 1: kampanya kartının içi (ülke ülke, video video)
     const ar = ekranAralik(s, bugun); if (ar.hata) return ar.hata;
     const u = async () => cevap(200, { ok: true, bas: ar.bas, bit: ar.bit, kampanya: await kampanyaKirilim(db, ar.bas, ar.bit) });
-    return X.sakla ? await X.sakla("ek1|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun, EKRAN.oyunTazeSn, u) : u();
+    return X.sakla ? await X.sakla("ek2|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun, EKRAN.oyunTazeSn, u) : u();
   }
   if (parca) return hata(400, "parca", "parca: canli | oyuncular | getiri | kirilim");
   const ar = ekranAralik(s, bugun); if (ar.hata) return ar.hata;
-  const uret = async () => { const g = ekranHesapla(await ekranHam(db, ar, bugun, X.ox || null), ar, { kur: X.kur, simdi: X.simdi, hedef: X.hedef, bolumSayisi: X.bolumSayisi }); g.oyuncu.aktif.ek = await acilisEk(db, ar); g.satin.bakis = await urunBakisOku(db, ar); if (g.satin.bakis && g.satin.bakis.neden.soruldu && X.opak) g.satin.bakis.neden.kisiler = await nedenKisi(db, ar, X.opak); return cevap(200, g); };
-  const o = X.sakla ? await X.sakla("e8|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun + "|" + X.kur + "|" + X.hedef, ar.bugunDahil ? EKRAN.oyunTazeSn : null, uret) : await uret();
+  const uret = async () => { const g = ekranHesapla(await ekranHam(db, ar, bugun, X.ox || null), ar, { kur: X.kur, simdi: X.simdi, hedef: X.hedef, bolumSayisi: X.bolumSayisi }); g.oyuncu.aktif.ek = await acilisEk(db, ar); g.satin.bakis = await urunBakisOku(db, ar); if (g.satin.bakis && g.satin.bakis.neden.soruldu && X.opak) g.satin.bakis.neden.kisiler = await nedenKisi(db, ar, X.opak); if (X.opak && ar.bit >= SATIN_SAYAC_BAS) Object.assign(g.satin, await alanlarOku(db, ar, X.opak, X.kur)); return cevap(200, g); };
+  const o = X.sakla ? await X.sakla("e11|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun + "|" + X.kur + "|" + X.hedef, ar.bugunDahil ? EKRAN.oyunTazeSn : null, uret) : await uret();
   if (o.durum !== 200) return o;
   // PANO GETİRİ DÜZELT 3 EK: canlı paket dağılımı istekte (güncel paket değişince önbellek beklenmez); ham satırlar yanıttan çıkar
   const u = o.govde.ulke, c = u && u.cihaz ? u.cihaz : null, { paketHam, ...cs } = c || {};
   const ulke = c ? { ...u, cihaz: { ...cs, paket: paketDagilim(paketHam, X.bilgi || null) } } : u;
-  return { ...o, govde: { ...o.govde, ulke, zaman: X.simdi, toplamKayitli: await tk() } };
+  return { ...o, govde: { ...o.govde, ulke, zaman: X.simdi, toplamKayitli: await tk(), kurBilgi: X.kurBilgi || null } };      // PANO KUR 1: sağ üstteki kurlar istekte eklenir
 }

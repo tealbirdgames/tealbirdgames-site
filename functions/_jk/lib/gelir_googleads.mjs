@@ -1,6 +1,6 @@
 // PANO GOOGLEADS 1 — Google Ads kampanya harcaması GA4 Data API'den (Google Ads API geliştirici jetonu gerekmez).
 // Kimlik: panonun GA4 kartıyla aynı OAuth yenileme jetonu (ADMOB_ISTEMCI_ID / _SIR / _YENILEME_JETONU, analytics.readonly).
-// Mülk: GADS_GA_PROPERTY varsa o, yoksa GA_PROPERTY (Knock Shot 565839832). Google Ads hesabı 281-405-6123 bu mülke 10.12.2026'da bağlandı.
+// Mülk: GADS_GA_PROPERTY varsa o, yoksa GA_PROPERTY. Google Ads hesabı bu mülke 10.12.2026'da bağlandı.
 // Para birimi: GA4 mülkünün para birimi (yanıt metadata.currencyCode). Kur dönüşümü yapılmaz; TRY dışı tutar panoda ayrı yazılır.
 import { googleJeton } from './gelir_admob.mjs';
 import { getir, gun, kaydir, sayi } from './gelir_ortak.mjs';

@@ -4,11 +4,13 @@
 //   Kanal  : kampanya başına harcama, tık, platformun söylediği kurulum ("ölçülmüyor" yerine tahmin YOK)
 //   Reklam : oyuncu başına günlük geçiş / ödüllü / banner (oyun içi sayaç) + AdMob gösterim ve gelir
 //   Uyarı  : en çok 3, yalnız gerçek ve güncel olanlar
-// Dolar → TL: SADE_USD_TL ortam değişkeni (yoksa SADE.kur). Ekranda küçük yazılır.
+// Döviz → TL: TCMB güncel döviz satış (lib/kur.mjs); hiç alınamadıysa SADE_USD_TL / SADE.kur.
 // Gün: Türkiye günü (UTC+3). Her kaynak kendi rapor gününü kullanır (AdMob/App Store Pasifik, Play UTC, Meta/Google/TikTok hesap saati);
 //      aynı tarih etiketiyle toplanır. "Bugün" her aralığa dahildir.
 
 import { GK, donusumTuru, kurulumSay } from "./gads_kurulum.mjs";
+import { tlKur } from "./kur.mjs";      // PANO KUR 1: TCMB döviz satış
+import { tiktokGunleri } from "./getiri.mjs";
 import { ACAN_SQL, acanSatirlari, acanYaz } from "./kuran_acan.mjs";      // PANO KURAN / AÇAN 1
 
 export const SADE_YOLU = "/api/pano-sade";
@@ -24,7 +26,7 @@ export const OLCUM_NOT = {
 };
 export const tiklamaKampanyasi = (ad) => /t[ıi]klama/i.test(String(ad || ""));
 export const SADE = {
-  kur: 51.5,                    // 1 USD kaç TL (varsayılan; env.SADE_USD_TL ile değişir)
+  kur: 51.5,                    // 1 USD kaç TL — YALNIZ yedek (TCMB hiç alınamadıysa); asıl kur lib/kur.mjs
   aralik: ["bugun", "dun", "7", "30"],
   saatFark: 3 * 3600000,
   olagandisi: { enAzTl: 10, gosterimBasiTl: 2 },     // AdMob satırı: ≥10 TL ve gösterim başına ≥2 TL → tek olağan dışı (tıklama) geliri
@@ -35,6 +37,8 @@ export const SADE = {
 
 const gunMs = (g) => Date.parse(g + "T00:00:00Z");
 // PANO TASARIM 3: yalnız adı "Knock Shot" ya da "KS" ile BAŞLAYAN kampanyalar sayılır (bütün kanallarda; "KS2 TR Search" de sayılır). Adı bilinmeyen kampanya sayılmaz.
+// PANO KAPANIS 1 (P2): Meta listesinden silinmiş Knock Shot kampanyası — Instagram "Sonsuz Kule" gönderi reklamı (28.11–04.12, 3.048,65 TL, tıklama hedefli). Adı Meta'dan artık gelmiyor.
+export const META_AD = {};      // JETFOLD: Knock Shot'a özel ad kaldırıldı
 export const ksAdi = (ad) => /^\s*(jetfold|jf\b)/i.test(String(ad || ""));      // JETFOLD: yalnız adı "Jetfold"/"JF" ile başlayan kampanyalar
 export const gunEkle = (g, n) => new Date(gunMs(g) + n * 86400000).toISOString().slice(0, 10);
 export const gunTr = (ms, A = SADE) => new Date(ms + A.saatFark).toISOString().slice(0, 10);
@@ -51,8 +55,8 @@ export function sadeAralik(deger, bugun) {
   return { tur: t, baslangic: lo, bitis: hi, gunSayisi: gunler.length, gunler };
 }
 export function kurAl(env, A = SADE) { const k = Number(String(env && env.SADE_USD_TL || "").replace(",", ".")); return Number.isFinite(k) && k > 1 && k < 1000 ? k : A.kur; }
-// para → TL (TRY olduğu gibi; USD kurla; başka para birimi null → "çevrilmedi")
-export const tlYap = (tutar, para, kur) => { const t = Number(tutar) || 0; if (!t) return 0; const p = String(para || "").toUpperCase(); return p === "TRY" ? t : p === "USD" ? t * kur : null; };
+// para → TL (TRY olduğu gibi; ötekiler TCMB döviz satış kuruyla, lib/kur.mjs; kuru bilinmeyen para null → "çevrilmedi")
+export const tlYap = (tutar, para, kur) => { const t = Number(tutar) || 0; if (!t) return 0; const k = tlKur(para, kur); return k === null ? null : t * k; };
 
 // ---------- ham veri (yalnız SELECT) ----------
 async function oku(db, sql, ...p) {
@@ -80,12 +84,12 @@ export async function sadeHam(db, ar, A = SADE, ek = {}) {      // PANO D1 AZALT
     + " json_extract(veri, '$.pay') AS pay, json_extract(veri, '$.pay_para') AS pay_para, json_extract(veri, '$.indirme') AS indirme FROM pano_gelir_gun WHERE kaynak IN ('admob', 'asc') AND gun >= ? AND gun <= ?", lo, hi);
   h.takvim = await oku(db, "SELECT t.kaynak, t.gun FROM pano_gelir_takvim t JOIN pano_gelir_meta m ON m.kaynak = t.kaynak AND m.kapsam = t.kapsam WHERE t.kaynak IN ('admob', 'asc') AND t.durum = 'hazir' AND t.gun >= ? AND t.gun <= ?", lo, hi);
   h.gelirMeta = await oku(db, "SELECT kaynak, son_cekim, hata, json_extract(bilgi, '$.saatDilimi') AS saat_dilimi FROM pano_gelir_meta WHERE kaynak IN ('admob', 'asc')");
-  h.play = await oku(db, "SELECT kaynak, gun, para, adet, micro FROM pano_play_gun WHERE kaynak IN ('installs', 'sales') AND gun >= ? AND gun <= ?", lo, hi);
+  h.play = await oku(db, "SELECT kaynak, gun, urun, ulke, para, adet, micro FROM pano_play_gun WHERE kaynak IN ('installs', 'sales', 'earnings') AND gun >= ? AND gun <= ?", lo, hi);
   h.playSon = await oku(db, "SELECT 'installs' AS k, MAX(gun) AS son FROM pano_play_gun WHERE kaynak = 'installs' UNION ALL SELECT 'kaynak', MAX(gun) FROM pano_kaynak_satir WHERE platform = 'android' AND rapor = 'play-kurulum'");
   h.playKaynak = await oku(db, "SELECT gun, SUM(adet) AS n FROM pano_kaynak_satir WHERE platform = 'android' AND rapor = 'play-kurulum' AND gun >= ? AND gun <= ? GROUP BY gun", lo, hi);
   h.playMeta = await oku(db, "SELECT kaynak, son_cekim, hata FROM pano_play_meta WHERE kaynak IN ('installs', 'sales')");
   h.yeni = await oku(db, YENI_SQL, A.saatFark, gunMs(lo) - A.saatFark, gunMs(gunEkle(hi, 1)) - A.saatFark);
-  h.acan = acanSatirlari(await oku(db, ACAN_SQL, A.saatFark, gunMs(lo) - A.saatFark, gunMs(gunEkle(hi, 1)) - A.saatFark));      // reklam kaynaklı kayıtlar (AÇAN)
+  h.acan = acanSatirlari(await oku(db, ACAN_SQL, A.saatFark, gunMs(lo) - A.saatFark, gunMs(gunEkle(hi, 1)) - A.saatFark), await tiktokGunleri(db));      // reklam kaynaklı kayıtlar (AÇAN)
   h.reklam = Array.isArray(ek.reklam) ? ek.reklam : await oku(db, REKLAM_SQL, lo, hi);
   return h;
 }
@@ -157,15 +161,15 @@ function harcamalar(h, ar, kur, simdi, A = SADE) {
   kanal("tiktok", tkl, { sonCekim: td ? td.basari || null : null, hata: !!(td && td.sonuc && td.sonuc !== "tamam"), durduruldu: tkl.length > 0 && tkl.every((k) => k.durduruldu) }, h.tiktok === null ? "yok" : "tamam");
   // Meta (hesap günlük kampanya satırları). İndirme = Meta'nın reklama bağladığı uygulama kurulumu; 0 ise SDK olayları gelse de kampanyaya bağlanmamıştır.
   const ms = (h.meta || [])[0], m = ms ? json(ms.veri) : null;
-  const mad = new Map((m && m.kampanyalar || []).map((k) => [k.id, k.ad]));
-  const mbitti = new Map((m && m.kampanyalar || []).map((k) => [k.id, !!k.bitti]));
+  const mad = new Map([...(m && m.kampanyalar || []).map((k) => [String(k.id), k.ad]), ...Object.entries(META_AD)]);
+  const mbitti = new Map([...(m && m.kampanyalar || []).map((k) => [String(k.id), !!k.bitti]), ...Object.keys(META_AD).map((id) => [id, true])]);
   const mk = new Map();
   for (const x of (m && m.gunluk || []).filter((x) => ici(x.gun))) {
     if (!ks(mad.get(x.kampanya))) { haric.push({ kanal: "meta", ad: mad.get(x.kampanya) || "adı bilinmeyen Meta kampanyası", harcama: Number(x.harcama) || 0, para: x.para || m.para }); continue; }
     const k = mk.get(x.kampanya) || { kanal: "meta", ad: mad.get(x.kampanya), harcama: 0, para: x.para || m.para, tik: 0, indirme: 0 };
     k.harcama += Number(x.harcama) || 0; k.tik += Number(x.linkTiklama ?? x.tiklama) || 0; k.indirme += Number(x.indirme) || 0; mk.set(x.kampanya, k);
   }
-  const mkl = [...mk.entries()].map(([id, { indirme, ...k }]) => ({ ...k, durduruldu: !!mbitti.get(id), tl: tlYap(k.harcama, k.para, kur), kurulum: indirme > 0 ? indirme : null, kurulumNot: indirme > 0 ? "" : OLCUM_NOT.metaBaglamadi }));
+  const mkl = [...mk.entries()].map(([id, { indirme, ...k }]) => { const tiklama = tiklamaKampanyasi(k.ad); return { ...k, tiklama, durduruldu: !!mbitti.get(String(id)), tl: tlYap(k.harcama, k.para, kur), kurulum: indirme > 0 ? indirme : null, kurulumNot: indirme > 0 ? "" : tiklama ? OLCUM_NOT.tiklama : OLCUM_NOT.metaBaglamadi }; });
   kampanyalar.push(...mkl);
   kanal("meta", mkl, m ? { veriBas: m.since, sonCekim: ms.son_cekim || null, hata: !!ms.hata, durduruldu: mkl.length > 0 && mkl.every((k) => k.durduruldu) } : {}, m ? "tamam" : "yok");
   // Apple Ads (kampanya durumu reklam_kampanya; durdurulmuş ve harcamasız kampanya tabloya girmez)
@@ -188,8 +192,22 @@ function harcamalar(h, ar, kur, simdi, A = SADE) {
   return { kanallar, kampanyalar: gorunen, toplamTl: yuvarla(topla(kanallar, (k) => k.tl)), cevrilmeyen: kampanyalar.filter((k) => k.tl === null).map((k) => k.ad), haric: haricL };
 }
 
+// PANO KAPANIS 1 (P5): Google Play satış raporu brüttür. Ele geçen tutar: o gün + ürün + ülkenin kazanç raporu (earnings, vergisi ve Google payı düşülmüş) varsa o,
+// yoksa satış ÷ (1 + ülkenin KDV'si) × 0,85 (Google payı %15). Google'ın kendi sayılarıyla tuttu: Türkiye 42,49/59,99 = 0,708; 20.12 siparişleri Hindistan 0,72, Almanya 0,71, Brezilya 0,85. → [{ gun, urun, ulke, adet, tl, tahmini }]
+// Google'ın fiyatın içinden kestiği KDV (yüzde). Listede olmayan ülkede vergi düşülmez; kazanç raporu gelince zaten gerçek tutar yazılır.
+const PLAY_KDV = { TR: 20, IN: 18, GB: 20, DE: 19, FR: 20, IT: 22, ES: 21, NL: 21, BE: 21, AT: 20, PT: 23, PL: 23, RO: 21, GR: 24, SE: 25, DK: 25, FI: 25.5, IE: 23, CZ: 21, HU: 27, BG: 20, HR: 25, SK: 23, SI: 22, LT: 21, LV: 21, EE: 24, LU: 17, CY: 19, MT: 18 };
+export const playPay = (ulke) => 0.85 / (1 + (PLAY_KDV[ulke] || 0) / 100);
+export function playNet(rows, kur) {
+  const kz = new Map(), a = (x) => [x.gun, x.urun || "", x.ulke || ""].join("|");
+  for (const x of rows || []) if (x.kaynak === "earnings") { const t = tlYap((Number(x.micro) || 0) / 1e6, x.para, kur); if (t !== null) kz.set(a(x), (kz.get(a(x)) || 0) + t); }
+  const o = new Map();
+  for (const x of rows || []) if (x.kaynak === "sales") { const k = a(x), v = o.get(k) || { gun: x.gun, urun: x.urun || "", ulke: x.ulke || "", adet: 0, brut: 0 }; v.adet += Number(x.adet) || 0; v.brut += tlYap((Number(x.micro) || 0) / 1e6, x.para, kur) || 0; o.set(k, v); }
+  return [...o.entries()].map(([k, { brut, ...v }]) => ({ ...v, tl: kz.has(k) ? kz.get(k) : brut * playPay(v.ulke), tahmini: !kz.has(k) }));
+}
+
 function gelirler(h, ar, kur, A) {
-  const ad = (h.gelir || []).filter((x) => x.kaynak === "admob" && /^Jetfold /.test(String(x.birim || "")));
+  const ici = (x) => x.gun >= ar.baslangic && x.gun <= ar.bitis;      // PANO KAPANIS 1 (P8): ham veri iki dönemliktir; yalnız seçilen günler
+  const ad = (h.gelir || []).filter((x) => ici(x) && x.kaynak === "admob" && /^Jetfold /.test(String(x.birim || "")));
   const tur = (x) => String(x.tur || String(x.birim).split(" · ")[1] || "").toLowerCase();
   const admobTl = topla(ad, (x) => tlYap(x.tutar, x.para, kur));
   const olagandisi = ad.filter((x) => { const t = tlYap(x.tutar, x.para, kur) || 0; return t >= A.olagandisi.enAzTl && t / Math.max(1, Number(x.gosterim) || 0) >= A.olagandisi.gosterimBasiTl; })
@@ -197,11 +215,11 @@ function gelirler(h, ar, kur, A) {
     .sort((a, b) => b.tl - a.tl);
   const gosterim = { gecis: 0, odullu: 0, banner: 0, diger: 0 };
   for (const x of ad) { const t = tur(x), n = Number(x.gosterim) || 0; if (t === "interstitial") gosterim.gecis += n; else if (t === "rewarded" || t === "rewarded_interstitial") gosterim.odullu += n; else if (t === "banner") gosterim.banner += n; else gosterim.diger += n; }
-  // App Store: geliştirici payı (pay, pay_para). Google Play: satış raporundaki tutar (Google payı düşülmeden; kazanç raporu aylık gelir).
-  const asc = (h.gelir || []).filter((x) => x.kaynak === "asc" && x.tur !== "indirme");
+  // App Store ve Google Play: ele geçen (vergi ve mağaza payı düşülmüş) tutar.
+  const asc = (h.gelir || []).filter((x) => ici(x) && x.kaynak === "asc" && x.tur !== "indirme");
   const ascTl = topla(asc, (x) => tlYap(x.pay, x.pay_para, kur));
-  const playS = (h.play || []).filter((x) => x.kaynak === "sales");
-  const playTl = topla(playS, (x) => tlYap((Number(x.micro) || 0) / 1e6, x.para, kur));
+  const playS = playNet(h.play, kur).filter(ici);
+  const playTl = topla(playS, (x) => x.tl);
   const takvim = new Set((h.takvim || []).map((x) => x.kaynak + "|" + x.gun));
   const eksik = (k) => ar.gunler.filter((g) => !takvim.has(k + "|" + g));
   const olagandisiTl = yuvarla(topla(olagandisi, (x) => x.tl));
@@ -212,6 +230,8 @@ function gelirler(h, ar, kur, A) {
   };
 }
 
+// PANO KAPANIS 1 (P12): kuran → oynayan oranı bu günden başlar; daha eski günlerde yeni oyuncunun platformu ölçülmüyordu (15–16.12'de oran yanlışlıkla %10 çıkıyordu)
+export const ORAN_BAS = "2026-12-17";
 function oyuncular(h, ar, grafik) {
   const { baslangic: lo, bitis: hi } = ar;
   // mağaza kurulumu: App Store (indirme satırları; takvimde 'hazir' gün = rapor geldi) + Google Play (iki tablodan hangisi daha yeniyse)
@@ -242,12 +262,13 @@ function oyuncular(h, ar, grafik) {
     oynayan: { ios: topla(yl, (x) => x.oy.ios), android: topla(yl, (x) => x.oy.android), bilinmiyor: topla(yl, (x) => x.oy.bilinmiyor) } };
   yeni.toplam = yeni.ios + yeni.android + yeni.bilinmiyor;
   // oran: yalnız mağaza raporu gelmiş günler, platform platform (karşılaştırılan günler aynı)
-  const yIos = topla(iosGunler, (g) => ((yeniGun.get(g) || {}).oy || {}).ios || 0), yAnd = topla(andGunler, (g) => ((yeniGun.get(g) || {}).oy || {}).android || 0);
-  const pay = yIos + yAnd, payda = (kurulum.ios || 0) + (kurulum.android || 0);
+  const oIos = iosGunler.filter((g) => g >= ORAN_BAS), oAnd = andGunler.filter((g) => g >= ORAN_BAS), kIos = topla(oIos, (g) => iosGun.get(g) || 0), kAnd = topla(oAnd, (g) => andGun.get(g) || 0);
+  const yIos = topla(oIos, (g) => ((yeniGun.get(g) || {}).oy || {}).ios || 0), yAnd = topla(oAnd, (g) => ((yeniGun.get(g) || {}).oy || {}).android || 0);
+  const pay = yIos + yAnd, payda = kIos + kAnd;
   const oran = { yuzde: payda ? yuvarla((100 * pay) / payda, 1) : null, yeni: pay, kurulum: payda,
-    ios: kurulum.ios ? { yuzde: yuvarla((100 * yIos) / kurulum.ios, 1), yeni: yIos, kurulum: kurulum.ios } : null,
-    android: kurulum.android ? { yuzde: yuvarla((100 * yAnd) / kurulum.android, 1), yeni: yAnd, kurulum: kurulum.android } : null,
-    kapsam: { ios: iosGunler.length ? [iosGunler[0], iosGunler.at(-1)] : null, android: andGunler.length ? [andGunler[0], andGunler.at(-1)] : null } };
+    ios: kIos ? { yuzde: yuvarla((100 * yIos) / kIos, 1), yeni: yIos, kurulum: kIos } : null,
+    android: kAnd ? { yuzde: yuvarla((100 * yAnd) / kAnd, 1), yeni: yAnd, kurulum: kAnd } : null,
+    kapsam: { ios: oIos.length ? [oIos[0], oIos.at(-1)] : null, android: oAnd.length ? [oAnd[0], oAnd.at(-1)] : null } };
   // ertesi gün dönüş + ilk gün bölüm: oynanış kaydından (pano-gun grafiği, son 14 gün; kayıt paylaşan oyuncular)
   const gr = (grafik || []).filter((x) => x.gun >= lo && x.gun <= hi);
   const tamam = gr.filter((x) => x.ertesi !== null && x.ertesi !== undefined);
@@ -287,10 +308,11 @@ function uyarilar(s, ar, simdi, A) {
   if (as && ar.bitis > gunEkle(as, U.raporGecikmeGun)) l.push({ renk: "sari", sira: 2, yazi: "Google Play kurulum raporu " + gun(as) + " gününden sonra gelmedi." });
   // 3) AdMob'da tek olağan dışı gelir
   const o = s.para.gelir.admob.olagandisi[0];
-  if (o) l.push({ renk: "sari", sira: 3, yazi: "AdMob gelirinin " + para(s.para.gelir.admob.olagandisiTl) + " TL'si tek olağan dışı satırdan: " + gun(o.gun) + " " + ulkeAd(o.ulke) + ", " + o.gosterim + " gösterim " + para(o.tl) + " TL. Bunu düzenli gelir sayma; onsuz AdMob geliri " + para(s.para.gelir.admob.olagandisiHaricTl) + " TL." });
+  const kacO = s.para.gelir.admob.olagandisi.length;
+  if (o) l.push({ renk: "sari", sira: 3, yazi: "AdMob gelirinin " + para(s.para.gelir.admob.olagandisiTl) + " TL'si " + (kacO > 1 ? kacO + " olağan dışı satırdan; en büyüğü: " : "tek olağan dışı satırdan: ") + gun(o.gun) + " " + ulkeAd(o.ulke) + ", " + o.gosterim + " gösterim " + para(o.tl) + " TL. Bunu düzenli gelir sayma; onsuz AdMob geliri " + para(s.para.gelir.admob.olagandisiHaricTl) + " TL." });
   // 4) kuranların azı oynuyor
   const r = s.oyuncu.oran;
-  if (r.yuzde !== null && r.kurulum >= U.oranEnAzKurulum && r.yuzde < U.oranAlt) l.push({ renk: "kirmizi", sira: 3, yazi: "Mağazadan kuranlardan oyunu açıp bir bölüm oynayan yalnız %" + r.yuzde.toLocaleString("tr-TR") + " (" + sayi(r.yeni) + " / " + sayi(r.kurulum) + ")." });
+  if (r.yuzde !== null && r.kurulum >= U.oranEnAzKurulum && r.yuzde < U.oranAlt) l.push({ renk: "kirmizi", sira: 3, yazi: "Mağazadan kuranlardan oyunu açıp bir bölüm oynayan yalnız %" + r.yuzde.toLocaleString("tr-TR") + " (" + sayi(r.yeni) + " / " + sayi(r.kurulum) + "; mağaza raporu gelen günler: " + [["App Store", r.kapsam.ios], ["Google Play", r.kapsam.android]].filter((x) => x[1]).map(([a, k]) => a + " " + gun(k[0]) + (k[1] !== k[0] ? "–" + gun(k[1]) : "")).join(", ") + ")." });
   // 5) ertesi gün dönüş düşük
   const e = s.oyuncu.ertesi;
   if (e.yuzde !== null && e.kohort >= U.ertesiEnAz && e.yuzde < U.ertesiAlt) l.push({ renk: "sari", sira: 4, yazi: "Yeni oyunculardan ertesi gün dönen yalnız %" + e.yuzde.toLocaleString("tr-TR") + " (" + sayi(e.donen) + " / " + sayi(e.kohort) + ")." });

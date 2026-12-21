@@ -7,6 +7,7 @@
 // YÜK: aday listesi dizinden (sira_kod.zaman / skor.bz); zenginleştirme kimlik listesine göre birincil anahtar ya da (id, gun) dizininden
 //   (oynama_paket (id, paket), reklam_sayac_id, satin_sayac_id, oyuncu_ulke, depo, pano_huni_cihaz). Hiçbir sorgu bütün oynama kayıtlarını taramaz. Yazma YOK.
 // SAKLANMAYAN / BİLİNMEYEN: reklam ve kayıt kaynağı yalnız veri paylaşan oyuncularda vardır; yoksa "bilinmiyor" döner, uydurulmaz.
+import { gosterimler } from "./reklam_say.mjs";      // REKLAM SAYIM 1
 import { oyuncuGunleri, cihazOzet } from "./pano_ozet.mjs";      // PANO D1 AZALT 1
 import { OYNADI_SQL } from "./huni.mjs";
 import { ulkeKodu } from "./ulke.mjs";
@@ -71,6 +72,10 @@ export async function kartlariKur(db, adaylar, X) {
     }
     for (const r of await oku(db, S_REKLAM_SQL, bugun, j)) { let m = rek.get(r.id); if (!m) rek.set(r.id, m = {}); m[r.olay] = { n: Number(r.n) || 0, b: Number(r.b) || 0 }; }
   }
+  for (const [id, a] of await gosterimler(db, idler)) {      // REKLAM SAYIM 1: ağın bildirdiği gösterim sayaçtan büyükse o
+    let m = rek.get(id); if (!m) rek.set(id, m = {});
+    for (const [olay, hedef] of [["gecis_gosterildi", ["gecis_gosterildi"]], ["odullu_basladi", ["odullu_basladi", "odullu_tamam"]]]) { let n = 0; for (const x of a.values()) n += x[olay] || 0; const b = (a.get(bugun) || {})[olay] || 0;
+      for (const h of hedef) { const e = m[h] || { n: 0, b: 0 }; m[h] = { n: Math.max(e.n, n), b: Math.max(e.b, b) }; } } }
   if (X.ox) for (const [id, a] of await oyuncuGunleri(db, idler, X.ox)) { const m = new Map(); for (const [g, e] of a) m.set(g, { n: e.n, k: e.k }); etk.set(id, m); }      // PANO D1 AZALT 1: günlük özetten
   for (const r of adaylar) {
     const kay = olusma.get(r.id) || r.zaman || null, kayGun = kay ? gunTr(kay) : null, u = ulke.get(r.id) || null;
@@ -169,6 +174,10 @@ export async function reklamGunluk(db, id, enCokGun = 30) {
   for (const x of await oku(db, REKLAM_GUN_SQL, id)) {
     let g = m.get(x.gun); if (!g) m.set(x.gun, g = { gun: x.gun, gordu: 0, gecisYok: 0, odulluBasladi: 0, izledi: 0, odulluYarim: 0, odulluYok: 0, teklifGoruldu: 0, teklifKabul: 0, teklifRet: 0 });
     g[REKLAM_ALAN[x.olay]] += Number(x.n) || 0;
+  }
+  for (const [gun, x] of (await gosterimler(db, [id])).get(id) || []) {      // REKLAM SAYIM 1
+    let g = m.get(gun); if (!g) m.set(gun, g = { gun, gordu: 0, gecisYok: 0, odulluBasladi: 0, izledi: 0, odulluYarim: 0, odulluYok: 0, teklifGoruldu: 0, teklifKabul: 0, teklifRet: 0 });
+    g.gordu = Math.max(g.gordu, x.gecis_gosterildi || 0); g.odulluBasladi = Math.max(g.odulluBasladi, x.odullu_basladi || 0); g.izledi = Math.max(g.izledi, x.odullu_basladi || 0); g.bant = x.banner_gosterim || 0;
   }
   return [...m.values()].sort((a, b) => (a.gun < b.gun ? 1 : -1)).slice(0, enCokGun);
 }

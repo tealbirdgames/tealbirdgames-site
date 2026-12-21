@@ -2,7 +2,8 @@
 // TikTok: tiktok_ulke + tiktok_reklam. Meta: önbellekteki set (ülke) + reklam satırları. Google: pano_googleads_video (her Google kampanyası zaten tek ülke/bölge).
 // Anahtar "kanal|kampanya adı" (ekran.mjs kampanya listesiyle aynı). Yalnız okur.
 import { ACAN_SQL, ACAN_ILK } from "./kuran_acan.mjs";
-import { kanalBul, bolgeBul } from "./getiri.mjs";
+import { kanalBul, bolgeBul, tiktokGunleri } from "./getiri.mjs";
+import { META_AD } from "./sade.mjs";
 const FARK = 3 * 3600000, GUN = 86400000;
 const oku = async (db, sql, ...d) => { try { return (await db.prepare(sql).bind(...d).all()).results || []; } catch (e) { if (/no such (table|column)/i.test(String(e && e.message))) return []; throw e; } };
 const iphoneMu = (ad) => /iphone|ios/i.test(ad);
@@ -26,13 +27,14 @@ export async function kampanyaKirilim(db, lo, hi, { kur = 1 } = {}) {
     oku(db, "SELECT kampanya_ad, ad, SUM(maliyet_micro) AS m, SUM(gosterim) AS gosterim, SUM(tiklama) AS tik, SUM(donusum) AS kuran FROM pano_googleads_video WHERE gun >= ? AND gun <= ? GROUP BY kampanya_ad, ad", lo, hi),
     oku(db, "SELECT ad, SUM(gosterim) AS gosterim, SUM(maliyet_micro) AS m, SUM(tiklama) AS tik, SUM(donusum_sayi) AS d FROM pano_googleads_kurulum WHERE donusum = '' AND gun >= ? AND gun <= ? GROUP BY ad", lo, hi),
     oku(db, ACAN_SQL, FARK, Date.parse((lo < ACAN_ILK ? ACAN_ILK : lo) + "T00:00:00Z") - FARK, Date.parse(hi + "T00:00:00Z") + GUN - FARK)]);
+  const tkGun = await tiktokGunleri(db);
   const tad = new Map(tg.map((x) => [x.kampanya, x]));
   for (const x of tg) kmp("tiktok", x.ad).gosterim = x.gosterim;
   // iPhone'da 0 = "henüz bildirilmedi" (Apple gecikmesi) → boş
   for (const x of tu) { const k = tad.get(x.kampanya); if (!k || !(x.harcama > 0 || x.tik > 0)) continue; const bos = iphoneMu(k.ad) && !x.kuran; topla(kmp("tiktok", k.ad).ulke, x.ulke, { harcama: x.harcama, gosterim: x.gosterim, tik: x.tik, kuran: bos ? null : x.kuran, acan: null }); }
   for (const x of tr) { const k = tad.get(x.kampanya); if (!k || !(x.harcama > 0 || x.tik > 0)) continue; topla(kmp("tiktok", k.ad).video, videoAd(x.ad), { harcama: x.harcama, gosterim: x.gosterim, tik: x.tik, kuran: iphoneMu(k.ad) && !x.kuran ? null : x.kuran }); }
   for (const s of mo) { let v; try { v = JSON.parse(s.veri); } catch (e) { continue; }
-    const ad = new Map((v.kampanyalar || []).map((k) => [k.id, k.ad])), ici = (r) => r.gun >= lo && r.gun <= hi && ad.get(r.kampanya), sayilir = new Set((v.gunluk || []).filter((r) => ici(r) && r.indirme > 0).map((r) => r.kampanya));
+    const ad = new Map([...(v.kampanyalar || []).map((k) => [String(k.id), k.ad]), ...Object.entries(META_AD)]), ici = (r) => r.gun >= lo && r.gun <= hi && ad.get(r.kampanya), sayilir = new Set((v.gunluk || []).filter((r) => ici(r) && r.indirme > 0).map((r) => r.kampanya));
     for (const r of (v.gunluk || []).filter(ici)) kmp("meta", ad.get(r.kampanya)).gosterim += r.gosterim || 0;
     const sat = (r) => ({ harcama: r.harcama, gosterim: r.gosterim, tik: r.linkTiklama ?? r.tiklama, kuran: sayilir.has(r.kampanya) ? r.indirme : null });
     for (const r of (v.setler || []).filter(ici)) topla(kmp("meta", ad.get(r.kampanya)).ulke, r.setAdi || "Adsız", { ...sat(r), acan: null });
@@ -42,7 +44,7 @@ export async function kampanyaKirilim(db, lo, hi, { kur = 1 } = {}) {
   // Google harcamasının videoya bağlanmayan kısmı yazı ve görsel reklamlardır → ayrı satır (toplam kampanya harcamasına eşit olsun)
   for (const x of gk) { const v = kmp("google", x.ad).video, l = [...v.values()], t = (k) => l.reduce((a, y) => a + (y[k] || 0), 0); if (l.length && x.m / 1e6 - t("harcama") > 0.5) v.set("Yazı, görsel ve diğer", { harcama: x.m / 1e6 - t("harcama"), gosterim: Math.max(0, x.gosterim - t("gosterim")), tik: Math.max(0, x.tik - t("tik")), kuran: Math.max(0, Math.round((x.d - t("kuran")) * 10) / 10) }); }
   // AÇAN ülke ülke: yalnız Android kampanyaları (iPhone'da oyuncu kampanyaya bağlanamaz)
-  for (const r of ac) { if (r.p === "ios") continue; const kanal = kanalBul(r.kaynak, r.yon); if (kanal !== "tiktok" && kanal !== "meta") continue;
+  for (const r of ac) { if (r.p === "ios") continue; const kanal = kanalBul(r.kaynak, r.yon, new Date(r.g * GUN).toISOString().slice(0, 10), tkGun); if (kanal !== "tiktok" && kanal !== "meta") continue;
     const hedef = [...K.entries()].filter(([a, v]) => a.startsWith(kanal + "|") && !iphoneMu(a) && v.ulke.size).sort((a, b) => b[1].gosterim - a[1].gosterim)[0]; if (!hedef) continue;
     const u = kanal === "tiktok" ? r.ulke || "?" : bolgeBul(r.ulke), o = hedef[1].ulke.get(u);
     if (o) o.acan = (o.acan || 0) + r.n; else topla(hedef[1].ulke, u, { harcama: 0, gosterim: 0, tik: 0, kuran: null, acan: r.n }); }

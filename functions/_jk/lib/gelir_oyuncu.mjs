@@ -1,4 +1,4 @@
-import { opakYap, opakCoz } from './pano.mjs';
+import { opakYap, opakCoz } from './pano.mjs'; import { eksikGosterim } from './reklam_say.mjs';
 import { gun, kaydir } from './gelir_ortak.mjs';
 import { kapsamHash } from './gelir_cache.mjs';
 import { ADMOB_GEREKLI } from './gelir_admob.mjs';
@@ -9,7 +9,8 @@ export function formatBul(olay) { return olay === 'gecis_gosterildi' ? 'intersti
 export function gelirDagit(reports, counters) {
   const groups = new Map(), totals = new Map(), result = new Map(); let unallocated = 0;
   for (const r of reports) {
-    const format = String(r.tur || '').toLowerCase();
+    // PANO KAPANIS 1: "ödüllü geçiş" oyunun sayacında ödüllü sayılır; AdMob'da ayrı tür adıyla gelir (eskiden hiç dağıtılmıyordu)
+    const ham = String(r.tur || '').toLowerCase(), format = ham === 'rewarded_interstitial' ? 'rewarded' : ham;
     if (!['interstitial', 'rewarded', 'banner'].includes(format) || r.para !== 'TRY') continue;
     const k = [r.gun, r.ulke, format].join('|'); totals.set(k, (totals.get(k) || 0) + Math.round(r.tutar * 1e6));
   }
@@ -33,16 +34,21 @@ export async function oyuncuHazirla(db, env, now = Date.now(), force = false) {
   const today = gun(now), meta = await db.prepare("SELECT * FROM pano_gelir_meta WHERE kaynak='admob'").first();
   const scope = await kapsamHash(ADMOB_GEREKLI.map(k => env[k]));
   if (ADMOB_GEREKLI.some(k => !env[k]) || !meta?.son_cekim || meta.kapsam !== scope) return { mevcut: false, mesaj: 'Tahmin için AdMob raporunu Gelir sekmesinden alın.' };
-  const signature = `${scope}|${meta.son_cekim}|${today}|arsiv2`;
+  const signature = `${scope}|${meta.son_cekim}|${today}|arsiv3`;
   return jsonCache(db, 'oyuncu', signature, async id => {
     const ready = await all(db, `SELECT t.gun,t.zaman FROM pano_gelir_takvim t LEFT JOIN pano_gelir_oyuncu_takvim p ON p.gun=t.gun WHERE t.kaynak='admob' AND t.kapsam=? AND t.durum='hazir' AND t.gun>=? AND t.gun<=? AND (p.gun IS NULL OR p.kapsam<>? OR t.zaman>p.kaynak_zaman OR t.gun>=?)`, scope,ILK_GUN,today,scope,kaydir(today,-2));
     let days=ready.map(r=>r.gun);
     const counters = await all(db, `SELECT r.gun,r.id,r.olay,u.ulke,SUM(r.say) AS say FROM reklam_sayac r LEFT JOIN oyuncu_ulke u ON u.id=r.id WHERE r.gun IN(SELECT value FROM json_each(?)) AND r.olay IN ('gecis_gosterildi','odullu_basladi','banner_gosterim') GROUP BY r.gun,r.id,r.olay,u.ulke`, JSON.stringify(days));
+    if (days.length) {      // REKLAM SAYIM 1: oyunun sayacının kaçırdığı gösterimler de paya girer
+      const gunler = new Set(days), ek = (await eksikGosterim(db, days.reduce((a, b) => (a < b ? a : b)), days.reduce((a, b) => (a > b ? a : b)))).filter(f => gunler.has(f.gun)), bul = new Map(counters.map(r => [r.gun + '|' + r.id + '|' + r.olay, r]));
+      const ulke = ek.length ? new Map((await all(db, 'SELECT u.id,u.ulke FROM json_each(?) x JOIN oyuncu_ulke u ON u.id=x.value', JSON.stringify([...new Set(ek.map(f => f.id))]))).map(r => [r.id, r.ulke])) : new Map();
+      for (const f of ek) { const c = bul.get(f.gun + '|' + f.id + '|' + f.olay); if (c) c.say = Number(c.say) + f.n; else counters.push({ gun: f.gun, id: f.id, olay: f.olay, ulke: ulke.get(f.id) || null, say: f.n }); }
+    }
     // Retention may have removed old raw counters; do not erase an archived estimate.
     const protectedDays=await all(db,`SELECT DISTINCT p.gun FROM pano_gelir_oyuncu p JOIN pano_gelir_oyuncu_takvim t ON t.gun=p.gun AND t.kapsam=? WHERE p.gun<? AND p.gun IN(SELECT value FROM json_each(?))`,scope,kaydir(today,-2),JSON.stringify(days));
     const hasCounters=new Set(counters.map(r=>r.gun)), keep=new Set(protectedDays.filter(r=>!hasCounters.has(r.gun)).map(r=>r.gun));
     days=days.filter(d=>!keep.has(d));
-    const reports=await all(db,`SELECT gun,ulke,LOWER(json_extract(veri,'$.tur')) AS tur,para,SUM(tutar) AS tutar FROM pano_gelir_gun WHERE kaynak='admob' AND gun IN(SELECT value FROM json_each(?)) GROUP BY gun,ulke,tur,para`,JSON.stringify(days));
+    const reports=await all(db,`SELECT gun,ulke,LOWER(json_extract(veri,'$.tur')) AS tur,para,SUM(tutar) AS tutar FROM pano_gelir_gun WHERE kaynak='admob' AND birim LIKE 'KS %' AND gun IN(SELECT value FROM json_each(?)) GROUP BY gun,ulke,tur,para`,JSON.stringify(days));
     const data = gelirDagit(reports, counters);
     await db.batch([
       db.prepare("DELETE FROM pano_gelir_oyuncu WHERE gun IN(SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM pano_gelir_meta WHERE kaynak='oyuncu' AND kilit=?)").bind(JSON.stringify(days),id),

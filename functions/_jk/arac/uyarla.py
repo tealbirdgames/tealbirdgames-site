@@ -68,8 +68,13 @@ m = re.search(r"const LOGO = '<span class=\"logo\">.*?</span>';", g)
 if not m:
     sys.exit("UYARLAMA DURDU: LOGO bulunamadı.")
 g = g[:m.start()] + "const LOGO = '" + UCAK + "';" + g[m.end():]
-g = zorunlu(g, "['AYRINTILAR', [['/pano/ayrinti.html', 'Eski ekranlar (Ayrıntılar)', 'dis'], ['/pano/sade.html', 'Sade özet (önceki pano)', 'dis']]]",
-            "['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]", "menü", 1)
+# 21 Ara: Onur AYRINTILAR grubunu menüden kaldırdı; bizde eski Jetfold ve Vapura panolarına bağlantı kalsın
+if "['AYRINTILAR', [['/pano/ayrinti.html'" in g:
+    g = zorunlu(g, "['AYRINTILAR', [['/pano/ayrinti.html', 'Eski ekranlar (Ayrıntılar)', 'dis'], ['/pano/sade.html', 'Sade özet (önceki pano)', 'dis']]]",
+                "['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]", "menü", 1)
+else:
+    g = zorunlu(g, "['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]]];",
+                "['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]], ['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]];", "menü (21 Ara)", 1)
 g = g.replace("/pano/ayrinti.html#reklam", "/pano/jetfold/eski/")
 g = g.replace("Knock Shot (KS) reklam birimleri", "Jetfold reklam birimleri")
 g = g.replace("Knock Shot", "Jetfold")
@@ -84,8 +89,10 @@ g = zorunlu(g, "olcmuyor('bu tarihte sayılmıyordu') + '</div><p class=\"alt\">
             "olcmuyor('henüz sayılmıyor') + '</div><p class=\"alt\">Jetfold bu adımları henüz göndermiyor; satın alınan ürünler ayrıca sayılıyor.</p>'", "adım notu", 2)
 g = zorunlu(g, "Oyuncu bazında satın alma sayacı 17 Aralık 2026’da başladı", "Oyuncu bazında satın alma sayacı 8 Aralık 2026’da başladı", "iap başlangıç notu", 1)
 # "Neden almadılar?" kartı: Knock Shot'a özel not yerine Jetfold notu
-g = zorunlu(g, "Ödemeden vazgeçen oyuncuya bir kez “Neden vazgeçtin?” diye sorulur. 19 Aralık’taki paketle (13SURUM31) başladı.",
-            "Jetfold’da “Neden vazgeçtin?” sorusu henüz sorulmuyor.", "neden notu", 1)
+for _eski in ("Ödemeden vazgeçen oyuncuya bir kez “Neden vazgeçtin?” diye sorulur. 19 Aralık’taki paketle (13SURUM31) başladı.",
+              "Ödemeden vazgeçen oyuncuya bir kez “Neden vazgeçtin?” diye sorulur. Bu soru 19 Aralık 2026’da başladı."):      # 21 Ara: Onur metni değiştirdi
+    if _eski in g: break
+g = zorunlu(g, _eski, "Jetfold’da “Neden vazgeçtin?” sorusu henüz sorulmuyor.", "neden notu", 1)
 # Gelir kartı çizimi: Knock Shot'ın topu yerine kâğıt uçak ve pullar (aynı ölçü ve sınıf)
 m = re.search(r"const CIZIM = '<svg class=\"cizim\".*?</svg>';", g, re.S)
 if not m:
@@ -113,3 +120,15 @@ i = re.sub(r'(href|src)="/pano/(genel[^"]*)"', r'\1="/pano/jetfold/\2"', i)
 i = i.replace('<meta name="apple-mobile-web-app-title" content="Pano">', '<meta name="apple-mobile-web-app-title" content="Jetfold Pano">')
 (hedef / "index.html").write_text(i, encoding="utf-8")
 print("uyarlandı: lib", len(list(lib_h.glob("*.mjs"))), "dosya · dış uç", len(list(dis_h.glob("*.mjs"))), "· ön yüz 4 dosya")
+
+# 21 Ara 2026 (Onur'un 21 Ara paketi): Google Ads API hesap numarası (Jetfold kampanyaları Onur'un 281-405-6123 hesabında, ad süzgeci "Jetfold")
+# ve Knock Shot'a özel silinmiş Meta kampanya adı (META_AD) boşaltılır
+_ga = site / "functions/_jk/lib/gads_api.mjs"
+if _ga.exists():
+    _t = _ga.read_text(encoding="utf-8")
+    if 'hesap: "GOOGLE-ADS-HESAP-NO"' in _t:
+        _ga.write_text(_t.replace('hesap: "GOOGLE-ADS-HESAP-NO"', 'hesap: "2814056123"', 1), encoding="utf-8")
+_sd = site / "functions/_jk/lib/sade.mjs"
+_t = _sd.read_text(encoding="utf-8")
+_t2 = re.sub(r'export const META_AD = \{[^\n]*\};', 'export const META_AD = {};      // JETFOLD: Knock Shot\'a özel ad kaldırıldı', _t, count=1)
+if _t2 != _t: _sd.write_text(_t2, encoding="utf-8")

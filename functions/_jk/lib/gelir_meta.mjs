@@ -68,6 +68,23 @@ export async function metaCek(env, {fetcher=fetch,now=Date.now()}={}) {
     gunluk:daily.map(row=>metaInsight(row,info.currency)),setler:adSets.map(row=>metaInsight(row,info.currency)),reklamlar:ads&&ads.map(row=>metaInsight(row,info.currency))};
 }
 
+// PANO KAPANIS 1: Meta yalnız son 30 günü verir. Yeni çekim eskisinin üstüne yazılırken 30 günden eski günler ve
+// Meta listesinden düşen (arşivlenen/silinen) kampanyaların adları korunur; eski harcama panodan kaybolmaz.
+export function metaBirlestir(eski, yeni, sinir=1200000){
+  if(!eski||!Array.isArray(eski.gunluk)||eski.para!==yeni.para)return yeni;
+  const once=l=>(Array.isArray(l)?l:[]).filter(r=>r.gun<yeni.since);
+  const idler=new Set(yeni.kampanyalar.map(c=>String(c.id)));
+  const v={...yeni,cekimBas:yeni.since,
+    kampanyalar:[...yeni.kampanyalar,...(eski.kampanyalar||[]).filter(c=>!idler.has(String(c.id))).map(c=>({...c,bitti:true}))],
+    gunluk:[...once(eski.gunluk),...yeni.gunluk],setler:[...once(eski.setler),...yeni.setler],
+    reklamlar:yeni.reklamlar?[...once(eski.reklamlar),...yeni.reklamlar]:(eski.reklamlar||yeni.reklamlar)};
+  const boy=()=>new TextEncoder().encode(JSON.stringify(v)).length;
+  if(boy()>sinir)v.setler=yeni.setler;                       // sığmazsa önce set, sonra reklam ayrıntısı kısalır; günlük harcama hep kalır
+  if(boy()>sinir)v.reklamlar=yeni.reklamlar;
+  v.since=v.gunluk.reduce((m,r)=>r.gun<m?r.gun:m,eski.since&&eski.since<yeni.since?eski.since:yeni.since);
+  return v;
+}
+
 export async function metaOnbellek(db, account, produce, {now=Date.now(),force=false,ttl=TTL}={}){
   const read=()=>db.prepare('SELECT * FROM pano_meta_onbellek WHERE hesap=?').bind(account).first();
   let row=await read(), bekle=0;
@@ -79,7 +96,8 @@ export async function metaOnbellek(db, account, produce, {now=Date.now(),force=f
       WHERE pano_meta_onbellek.son_deneme<=? AND pano_meta_onbellek.kilit_son<=? RETURNING hesap`).bind(account,now,lock,now+300000,now-60000,now).first();
     if(claim){
       try{
-        const data=await produce();
+        let onceki=null; try{ onceki=row?.veri?JSON.parse(row.veri):null; }catch{ onceki=null; }
+        const data=metaBirlestir(onceki,await produce());
         const json=JSON.stringify(data);
         if(new TextEncoder().encode(json).length>1500000)throw new Error('meta-rapor-siniri');
         await db.prepare(`UPDATE pano_meta_onbellek SET son_cekim=?,gun=?,veri=?,hata=0,kilit='',kilit_son=0 WHERE hesap=? AND kilit=?`).bind(now,data.gun,json,account,lock).run();

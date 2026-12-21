@@ -3,11 +3,12 @@ import { admobCek, ADMOB_GEREKLI } from '../lib/gelir_admob.mjs';
 import { ascCek, ASC_GEREKLI } from '../lib/gelir_asc.mjs';
 import { kaynakOku, kapsamHash } from '../lib/gelir_cache.mjs';
 import { gun } from '../lib/gelir_ortak.mjs';
-import { oyuncuGelirOku } from '../lib/gelir_oyuncu.mjs';
+import { oyuncuGelirOku, oyuncuHazirla } from '../lib/gelir_oyuncu.mjs';
 import { gaOku } from '../lib/gelir_ga.mjs';
 import { aralikCoz } from '../lib/gelir_aralik.mjs';
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff', Vary: 'x-pano-anahtar, x-yonetici-anahtar' } });
-export async function onRequest({ request, env }) {
+export async function onRequest(ctx) {
+  const { request, env } = ctx;
   const auth = panoYetki(Object.fromEntries(request.headers), { panoAnahtar: env.PANO_ANAHTAR, yoneticiAnahtar: env.YONETICI_ANAHTAR });
   if (auth) return json(auth.govde, auth.durum);
   if (!['GET', 'POST'].includes(request.method)) return json({ ok: false, mesaj: 'Yöntem desteklenmiyor.' }, 405);
@@ -45,6 +46,8 @@ export async function onRequest({ request, env }) {
     // PANO YENİLE 1: POST'ta AdMob yalnız son çekim "enaz" dakikadan (1–60, varsayılan 1) eskiyse zorla çekilir; ?kaynak=admob → App Store zorlanmaz
     const enaz = Math.min(60, Math.max(1, Math.floor(Number(params.get('enaz')) || 1))) * 60000, yalnizAdmob = params.get('kaynak') === 'admob';
     const admob = await kaynak('admob', ADMOB_GEREKLI, admobCek, gun(Date.now(), admobSd), zorla ? enaz : false);
+    // PANO KAPANIS 1 (P6): AdMob geldikçe gelir oyunculara dağıtılır (eskiden yalnız eski ekran açılınca dağıtılıyordu; 17.12'den beri durmuştu)
+    const dag = oyuncuHazirla(env.VERITABANI, env).catch(() => null); if (ctx.waitUntil) ctx.waitUntil(dag); else await dag;
     const asc = await kaynak('asc', ASC_GEREKLI, ascCek, bugun, zorla && !yalnizAdmob);
     return json({ ok: true, aralik:range, admob, asc });
   } catch { return json({ ok: false, mesaj: 'Gelir önbelleği okunamadı. D1 şemasını ve bağlantısını kontrol edin.' }, 503); }

@@ -365,3 +365,31 @@ h1 { font-size: 32px; line-height: 1.12; letter-spacing: -.8px; margin: 0; font-
 .takip-ac span { opacity: .75; margin-left: 4px; }
 .takip-hata { position: fixed; left: 16px; right: 16px; bottom: 90px; z-index: 99; max-width: 420px; margin: 0 auto; }
 @media (max-width: 480px) { .takip-ac { margin-left: 0; } }
+
+/* TELEFON 1 + SATIN ALAN 1 (21.12) */
+.cevap-kutu { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--cizgi); }
+.cevap-kutu .et { color: var(--ikinci); font-size: 13.5px; }
+.cevap-kutu b { display: block; font-size: 18px; margin-top: 3px; }
+.cevap-kutu .alt { margin: 3px 0 0; }
+.rapor-sekme { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px 12px; padding: 0 16px 2px; scrollbar-width: none; }
+.rapor-sekme::-webkit-scrollbar { display: none; }
+.rapor-sekme a { flex: none; padding: 9px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--cizgi); font-weight: 700; font-size: 14px; color: var(--mor); text-decoration: none; }
+.rapor-sekme a.secili { background: var(--mor); border-color: var(--mor); color: #fff; }
+@media (min-width: 1100px) { .rapor-sekme { display: none; } }
+@media (max-width: 639px) {
+  .suzgec:has(> select) { display: grid; grid-template-columns: 1fr 1fr; }
+  .suzgec[hidden] { display: none; }
+  .suzgec select { width: 100%; }
+  .kmp-t { font-size: 13px; }
+  .kmp-t th { font-size: 12px; }
+  .kmp-t td:first-child { white-space: normal; }
+}
+/* PANO KUR 1: sağ üstteki kurlar */
+.kurlar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; font-size: 13px; color: var(--ikinci); margin: -6px 0 10px; }
+.kurlar:empty { display: none; }
+.kur { white-space: nowrap; }
+.kur b { color: var(--yazi); font-weight: 700; }
+.kur-et { color: var(--soluk); }
+.kur-ek { display: none; }
+.kur-ac { border: 0; background: none; padding: 4px 0; color: var(--mor); font-weight: 700; font-size: 13px; }
+@media (min-width: 1100px) { .kurlar { margin: -12px 0 14px; } .kur-ek { display: inline; } .kur-ac { display: none; } }

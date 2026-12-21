@@ -19,8 +19,9 @@ import { HUNI_SQL } from "./huni.mjs";
 import * as PANO from "./oynama_aralik.mjs";      // ARALIK_SQL / aralikBag (pano.mjs ile aynı)
 
 export const OZET = { canliSn: 120, yazDilim: 40, geriPay: 14 };
-export const KORUMA = { sinir: 5000000, korumaSinir: 4000000, sayacSinir: 3000000, olcumSn: 300, bellekSn: 60, zamanAsimiMs: 3000 };
-export const KORUMA_MESAJ = "Veritabanı günlük sınıra yakın: yeni hesap yapılmıyor, en son saklanan sayılar gösteriliyor (03:00'te sıfırlanır).";
+import { paketle, coz, SIKISTIR } from "./sikistir.mjs";      // PANO KAPANIS 1
+export const KORUMA = { sinir: 5000000, ucretliSinir: 833000000, korumaSinir: 4000000, sayacSinir: 3000000, olcumSn: 300, bellekSn: 60, zamanAsimiMs: 3000 };
+export const KORUMA_MESAJ = "Pano bugün alışılmadık kadar çok okuma yaptı: yeni hesap yapılmıyor, en son saklanan sayılar gösteriliyor (03:00'te sıfırlanır).";
 export const SEMA_OZET = ["CREATE TABLE IF NOT EXISTS pano_gun_ozet (anahtar TEXT NOT NULL, gun TEXT NOT NULL, deger_json TEXT NOT NULL, zaman INTEGER NOT NULL, kesin INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (anahtar, gun)) WITHOUT ROWID"];
 // PANO DÜZELT 2: GEÇ GELEN SATIR. Oyun 14 güne kadar geriden kayıt kabul eder (çevrim dışı kuyruk: oynama, reklam, satın alma gunGeri 14).
 //   Kesinleşmiş (kesin=1) bir güne sonradan satır gelirse o gün(ler) "geçici"ye döner → pano bir sonraki açılışta YALNIZ o günleri yeniden hesaplar.
@@ -112,7 +113,7 @@ export async function gunOzetleri(db, tur, lo, hi, X, O = OZET) {
         const gerek = [];
         for (const g of veriGun) {
           const r = kayit.get(g); let v = null;
-          if (r) { try { v = JSON.parse(r.deger_json); } catch (e) { v = null; } }
+          if (r) { try { v = await coz(r.deger_json); } catch (e) { v = null; } }
           if (v !== null && (Number(r.kesin) === 1 || g > kesinSinir)) mb.set(g, v);
           else { gerek.push(g); if (v !== null) mb.set(g, v); }      // geçici değer (kesinleşmesi gerekiyor): koruma varsa bu kullanılır
         }
@@ -145,8 +146,9 @@ export async function gunOzetleri(db, tur, lo, hi, X, O = OZET) {
 function parcalar(l) { const p = []; let s = null; for (const g of l) { if (s && gunEkle(s[s.length - 1], 1) === g) s.push(g); else p.push(s = [g]); } return p; }
 async function ozetYaz(db, ad, l, simdi, kesinSinir, O) {
   try {
-    for (let i = 0; i < l.length; i += O.yazDilim)
-      await db.batch(l.slice(i, i + O.yazDilim).map(([g, v]) => db.prepare(OZET_YAZ_SQL).bind(ad, g, JSON.stringify(v), simdi, g <= kesinSinir ? 1 : 0)));
+    const h = []; for (const [g, v] of l) { const m = await paketle(JSON.stringify(v)); if (m.length <= SIKISTIR.enCok) h.push([g, m]); else console.error("pano_gun_ozet sinir", ad, g, m.length); }
+    for (let i = 0; i < h.length; i += O.yazDilim)
+      await db.batch(h.slice(i, i + O.yazDilim).map(([g, m]) => db.prepare(OZET_YAZ_SQL).bind(ad, g, m, simdi, g <= kesinSinir ? 1 : 0)));
   } catch (e) { /* yazılamadı: sonuç yine döner, sonraki istek yeniden dener */ }
 }
 
@@ -159,7 +161,7 @@ export async function ilkGunDizini(db, X, O = OZET) {
   const ilk = await ilkGunAl(db, TUR_OY, X.simdi);
   if (ilk && ilk <= kapanan) {
     const ok = await hazir(db), kayit = new Map();
-    if (ok) for (const r of await oku(db, OZET_OKU_SQL, "ilk1", ilk, kapanan)) { try { kayit.set(r.gun, { v: JSON.parse(r.deger_json), kesin: Number(r.kesin) === 1 }); } catch (e) { /* bozuk: yeniden */ } }
+    if (ok) for (const r of await oku(db, OZET_OKU_SQL, "ilk1", ilk, kapanan)) { try { kayit.set(r.gun, { v: await coz(r.deger_json), kesin: Number(r.kesin) === 1 }); } catch (e) { /* bozuk: yeniden */ } }
     const tum = gunler(ilk, kapanan), gerek = tum.filter((g) => { const r = kayit.get(g); return !r || (!r.kesin && g <= kesinSinir); });
     if (gerek.length && !X.koruma) {
       const oy = await gunOzetleri(db, TUR_OY, gerek[0], gerek[gerek.length - 1], X, O), yaz = [];
@@ -325,7 +327,7 @@ export async function korumaDurumu(db, env = {}, simdi = Date.now(), fetchFn = t
     const elle = Number(env && env.PANO_KORUMA_SINIR);
     if (g !== null) d = { gun, okunan: g, esik: elle > 0 ? elle : K.korumaSinir, kaynak: "graphql", olcum: simdi };
     else d = { gun, okunan: db ? await sayacOku(db, simdi).catch(() => 0) : 0, esik: elle > 0 ? elle : K.sayacSinir, kaynak: "sayac", olcum: simdi };
-    d.sinir = K.sinir; d.aktif = d.okunan >= d.esik; d.yuzde = Math.round((1000 * d.okunan) / K.sinir) / 10;
+    d.sinir = elle > K.sinir ? K.ucretliSinir : K.sinir; d.aktif = d.okunan >= d.esik; d.yuzde = Math.round((1000 * d.okunan) / d.sinir) / 10;      // 21.12: Workers Paid (ayda 25 milyar satır ≈ günde 833 milyon) → yüzde ücretli paya göre
     if (db && kurulu.has(db)) { try { await db.prepare(SAKLA_YAZ_SQL).bind(anahtar, simdi, JSON.stringify(d)).run(); } catch (e) { /* yine döner */ } }
   }
   korBellek = { t: simdi, d }; return d;

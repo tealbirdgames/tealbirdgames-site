@@ -85,7 +85,8 @@
   // kısmi karşılaştırma notu: [{ad, gun, cur:[...]}] → "TikTok yalnız 2 gün, Google 1 gün karşılaştırıldı (öbür günlerde rapor yok)."
   function kismiNot(es, n) {
     if (!es || es.tam || !es.kismi || !es.kismi.length) return '';
-    return 'Yalnız iki dönemde de raporu olan günler karşılaştırıldı: ' + es.kismi.map((k) => k.ad + ' ' + k.gun + (n ? '/' + n : '') + ' gün').join(', ') + '.';
+    const yok = es.kismi.filter((k) => !k.gun).map((k) => k.ad), az = es.kismi.filter((k) => k.gun).map((k) => k.ad + ' ' + k.gun + (n ? '/' + n : '') + ' gün');
+    return [az.length ? 'Yalnız iki dönemde de raporu olan günler karşılaştırıldı: ' + az.join(', ') + '.' : '', yok.length ? yok.join(' ve ') + ' karşılaştırmaya girmedi (raporu henüz yok).' : ''].filter(Boolean).join(' ');
   }
   // eksik: [{ad, gunler}] → "Rapor yok: App Store 16–17 Ara · AdMob 17 Ara"
   const eksikYazi = (l) => (l && l.length ? 'Rapor yok: ' + l.map((x) => x.ad + ' ' + gunlerYazi(x.gunler)).join(' · ') : '');
@@ -109,8 +110,8 @@
   const modAd = (m) => (m === 'normal' ? '' : m === 'gunluk' ? 'Günlük görev' : m === 'kule' ? 'Kule' : m === 'turnuva' ? 'Turnuva' : m === 'usta' ? 'Usta' : m);
 
   // PANO ÖLÇÜM 1: kampanya durum sayacı ve kurulum başı toplamına girmeyenlerin nedenleri (sunucu kampanya.sayac / kampanya.toplam.disari)
-  const DURUM_AD = { iyi: 'iyi', pahali: 'pahalı', tiklama: 'tıklama kampanyası', sifir: 'kurulum yok', olcmez: 'ölçülemiyor' };
-  function sayacYazi(s) { const p = []; for (const d of ['iyi', 'pahali', 'tiklama', 'sifir', 'olcmez']) if (s && s[d]) p.push(s[d] + ' ' + DURUM_AD[d]); return p.join(', ') || 'Kampanya yok'; }
+  const DURUM_AD = { iyi: 'iyi', pahali: 'pahalı', tiklama: 'tıklama kampanyası', az: 'yorum için az kurulum', sifir: 'kurulum yok', olcmez: 'ölçülemiyor' };
+  function sayacYazi(s) { const p = []; for (const d of ['iyi', 'pahali', 'az', 'tiklama', 'sifir', 'olcmez']) if (s && s[d]) p.push(s[d] + ' ' + DURUM_AD[d]); return p.join(', ') || 'Kampanya yok'; }
   function disariNot(d, tlYaz) {
     if (!d || !d.sayi) return '';
     const p = [];

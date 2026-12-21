@@ -12,8 +12,8 @@ export const PLATFORM_AD = { ios: "iOS", android: "Android", web: "Web" };
 // kabuk derlemesi → mağaza sürümü. Kaynak: gorevler/*.md (1.0 = iOS derleme 3, TestFlight 1 ve 4; 1.1 = 14, test 15; 1.1.1 = 16; 1.2 = 1100+ iki platformda;
 // Android kapalı test ara derlemeleri 1005–1099). DOĞRULANACAK: iOS 1 / 3 / 4 ve Android 1005–1099'un sürüm adı. Tabloda olmayan derleme "derleme N" yazılır.
 export const MAGAZA = {
-  ios: [[1, 3, "1.0"], [4, 4, "1.0 TestFlight"], [14, 14, "1.1"], [15, 15, "1.1 TestFlight"], [16, 16, "1.1.1"], [1100, 1199, "1.2"], [1200, 1299, "1.3"], [1300, 1301, "1.3.1"], [1302, 1399, "1.4"]],      // PANO OYUNCU DETAY 1: 1.3 = 1200–1299 (07.12 gönderildi, iki mağazada yayında)
-  android: [[1005, 1099, "kapalı test"], [1100, 1199, "1.2"], [1200, 1299, "1.3"], [1300, 1300, "1.3.1"], [1301, 1301, "1.3.2"], [1302, 1399, "1.4"]]      // kanal-1300-1: 1.3.1 = 1300–1399
+  ios: [[1, 3, "1.0"], [4, 4, "1.0 TestFlight"], [14, 14, "1.1"], [15, 15, "1.1 TestFlight"], [16, 16, "1.1.1"], [1100, 1199, "1.2"], [1200, 1299, "1.3"], [1300, 1301, "1.3.1"], [1302, 1302, "1.4"], [1303, 1303, "1.4.1"]],      // PANO OYUNCU DETAY 1: 1.3 = 1200–1299 (07.12 gönderildi, iki mağazada yayında)
+  android: [[1005, 1099, "kapalı test"], [1100, 1199, "1.2"], [1200, 1299, "1.3"], [1300, 1300, "1.3.1"], [1301, 1301, "1.3.2"], [1302, 1302, "1.4"], [1303, 1303, "1.4.1"]]      // kanal-1300-1: 1.3.1 = 1300–1399
 };
 // Kanal belgelerinde artık bulunmayan (ya da hiç bulunmamış) bilinen etiketler. gomulu: uygulamanın içindeki oyun (canlı paket değil).
 export const ETIKET = {
@@ -25,7 +25,7 @@ export const ETIKET = {
 export function magazaSurumu(platform, derleme) {
   const t = MAGAZA[platform]; if (!t || !(derleme > 0)) return null;
   for (const [a, b, ad] of t) if (derleme >= a && derleme <= b) return ad;
-  return "derleme " + derleme;
+  const son = t[t.length - 1]; return derleme > son[1] ? son[2] + "+ (" + derleme + ")" : "derleme " + derleme;      // listeye eklenmemiş daha yeni derleme: "1.4.1+ (1304)"
 }
 
 // canlı belgelere göre bu platform + derleme hangi paketi almalı → { kanal, durum: paket | gomulu | kapsam | yok, etiket?, kimlik? } | null (bilinmiyor)
@@ -48,7 +48,7 @@ function etiketIzi(etiket, bilgi) {
     if (!b || !b.kimlik || b.etiket !== etiket) continue;
     iz.platformlar.add(p); iz.lo = Math.min(iz.lo, b.lo || 0); iz.hi = Math.max(iz.hi, b.hi || 99999999);
   }
-  return { platform: iz.platformlar.size === 1 ? [...iz.platformlar][0] : null, magaza: !iz.platformlar.size ? null : iz.lo >= 1100 && iz.hi <= 1199 ? "1.2" : iz.lo >= 1200 && iz.hi <= 1299 ? "1.3" : iz.lo >= 1300 && iz.hi <= 1399 ? "1.3.1" : null };
+  return { platform: iz.platformlar.size === 1 ? [...iz.platformlar][0] : null, magaza: !iz.platformlar.size ? null : iz.lo >= 1100 && iz.hi <= 1199 ? "1.2" : iz.lo >= 1200 && iz.hi <= 1299 ? "1.3" : null };      // 1300+ kanalı birden çok mağaza sürümünü kapsar: etiketten sürüm çıkarılmaz
 }
 
 /* SADE SÜRÜM 1 (19.12, Onur): kaç canlı sürüm geride? sıra = GUNCEL_PAKET'teki yayın sırası. Bilinmiyorsa null ("eski sürüm" yazılır). */

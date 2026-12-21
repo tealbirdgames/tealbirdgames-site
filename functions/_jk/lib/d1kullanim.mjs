@@ -6,10 +6,10 @@
 //   Böylece sayacın kendisi yük olmaz (çalışma örneği başına en çok ~2 dakikada 1 küçük yazma, okuma ~1 satır).
 // YAKLAŞIK: Cloudflare'in saydığından biraz AZ çıkar: (1) çalışma örneği kapanınca bellekte kalan son birikim kaybolur,
 //   (2) wrangler / panel (Cloudflare arayüzündeki sorgular) ve sayacın kendi yazması sayılmaz. Panoda "yaklaşık" yazar.
-// GÜN: D1 ücretsiz sınırı UTC gününe göre sıfırlanır (00:00 UTC = 03:00 Türkiye). Sınır: günde 5.000.000 satır okuma.
+// GÜN: sayaç UTC gününe göre (00:00 UTC = 03:00 Türkiye). Sınır (ücretli plan, aylık hak ÷ 30): okuma 25 milyar → günde 833 milyon; yazma 50 milyon → günde 1,66 milyon.
 // SAKLANAN: yalnız gün → sayılar. Oyuncu verisi yok. Eski günler: 40 günden eskiler seyrek silinir.
 
-export const KULLANIM = { sinir: 5000000, yazSinir: 100000, yazSn: 120, yazSatir: 25000, sari: 70, kirmizi: 90, saklaGun: 40 };
+export const KULLANIM = { sinir: 833000000, yazSinir: 1660000, yazSn: 120, yazSatir: 25000, sari: 70, kirmizi: 90, saklaGun: 40 };
 export const SEMA_KULLANIM = ["CREATE TABLE IF NOT EXISTS d1_kullanim (gun TEXT PRIMARY KEY, okunan INTEGER NOT NULL DEFAULT 0, yazilan INTEGER NOT NULL DEFAULT 0, istek INTEGER NOT NULL DEFAULT 0, son INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID"];
 export const KULLANIM_YAZ_SQL = "INSERT INTO d1_kullanim (gun, okunan, yazilan, istek, son) VALUES (?, ?, ?, ?, ?) ON CONFLICT(gun) DO UPDATE SET okunan = okunan + excluded.okunan, yazilan = yazilan + excluded.yazilan, istek = istek + excluded.istek, son = MAX(son, excluded.son)";
 export const KULLANIM_OKU_SQL = "SELECT gun, okunan, yazilan, istek, son FROM d1_kullanim WHERE gun IN (?, ?)";

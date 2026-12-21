@@ -295,7 +295,7 @@ export async function playVitals(kind,packageName,from,to,token,fetcher){
       if(!isDay(day)||day<from||day>=end||val==null||val===''||!Number.isFinite(rate)||rate<0||rate>1||rows.has(day))throw new Error('play-vitals-satir');
       rows.set(day,[day,'','','',0,0,rate]);
     }
-    if(!data.nextPageToken)return {rows:[...rows.values()],info:{sonGun:dateAdd(end,-1)}};
+    if(!data.nextPageToken)return {rows:[...rows.values()],info:{sonGun:dateAdd(end,-1),basGun:from}};
     pageToken=data.nextPageToken;
   }
   throw new Error('play-vitals-sayfa');
@@ -313,10 +313,12 @@ export async function playCache(db,scope,kind,period,ttl,refresh,{now,force}){
       try{
         const {rows,info}=await refresh();
         const guard='EXISTS (SELECT 1 FROM pano_play_meta WHERE kapsam=? AND kaynak=? AND kilit=?)';
-        const batch=[db.prepare(`DELETE FROM pano_play_gun WHERE kapsam=? AND kaynak=? AND ${guard}`).bind(scope,kind,scope,kind,lock)];
+        // PANO KAPANIS 1: yalnız bu çekimde gerçekten okunan aylar/günler yenilenir; daha eski ayların satışı silinmez
+        const months=JSON.stringify((info?.aylar??[]).map(String)), since=isDay(info?.basGun)?info.basGun:'9999-12-31';
+        const batch=[db.prepare(`DELETE FROM pano_play_gun WHERE kapsam=? AND kaynak=? AND (gun>=? OR substr(replace(gun,'-',''),1,6) IN (SELECT value FROM json_each(?))) AND ${guard}`).bind(scope,kind,since,months,scope,kind,lock)];
         const batchSize=1500;
         for(let i=0;i<rows.length;i+=batchSize){
-          const insert=`INSERT INTO pano_play_gun SELECT ?,?,json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),
+          const insert=`INSERT OR IGNORE INTO pano_play_gun SELECT ?,?,json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),
             json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),json_extract(value,'$[6]') FROM json_each(?) WHERE ${guard}`;
           batch.push(db.prepare(insert).bind(scope,kind,JSON.stringify(rows.slice(i,i+batchSize)),scope,kind,lock));
         }
@@ -379,8 +381,8 @@ export async function playReport(db,env,{section,days,force,now=Date.now(),fetch
     return {from:westFrom,to:west,states,gunler:[...byDay.values()]};
   }
   const detail=section==='gelir';
-  states.earnings=await cache('earnings',months.join('/'),24*HOUR,t=>playMonthly('earnings',config,months,t,fetcher));
-  if(detail)states.sales=await cache('sales',months.join('/'),24*HOUR,t=>playMonthly('sales',config,months,t,fetcher));
+  states.earnings=await cache('earnings',months.join('/'),6*HOUR,t=>playMonthly('earnings',config,months,t,fetcher));
+  if(detail)states.sales=await cache('sales',months.join('/'),6*HOUR,t=>playMonthly('sales',config,months,t,fetcher));
   const totals=await storeTotals(db,scope,from,today);
   const finance=detail?(await db.prepare(`SELECT kaynak,urun,ulke,para,SUM(adet) adet,SUM(micro) micro FROM pano_play_gun
     WHERE kapsam=? AND kaynak IN ('sales','earnings') AND gun BETWEEN ? AND ? GROUP BY kaynak,urun,ulke,para

@@ -6,7 +6,7 @@ export const IZ_SQL = "SELECT gun, olay, yer, SUM(say) AS n FROM reklam_sayac WH
 const YER = { ek_gunluk: "gunluk", ek_siralama: "siralama", ek_turnuva: "turnuva", ek_harita: "harita", ek_dunya: "harita", ek_koleksiyon: "gorunum", ek_cark: "cark", ek_profil: "profil" };
 const URUN = { urun_bakildi: "bakti", satin_basla: "basladi", satin_iptal: "iptal", satin_hata: "hata", satin_bekliyor: "bekliyor", satin_bitti: "aldi", teklif_goruldu: "teklif" };
 const ODUL = { odullu_teklif: "gordu", odullu_tamam: "izledi", odullu_yarim: "yarida", odullu_yok: "gelmedi", odullu_pasif: "gelmedi" };
-const DIGER = { adyazdi: "adYazdi", sek_dunya: "siraSekme", sek_ulke: "siraSekme", sek_arkadas: "siraSekme", davet: "davet", nd_pahali: "ndPahali", nd_yontem: "ndYontem", nd_bakti: "ndBakti", uc_kullandi: "ucluDenedi", uc_teklif: "ucluTeklif", kmb_yetmedi: "kumbaraHatirlat", ek_yetmedi: "altinYetmedi", vz_soru: "vazSoru", vz_al: "vazAldi" };
+const DIGER = { adyazdi: "adYazdi", nd_soru: "ndSoru", sek_dunya: "siraSekme", sek_ulke: "siraSekme", sek_arkadas: "siraSekme", davet: "davet", nd_pahali: "ndPahali", nd_yontem: "ndYontem", nd_bakti: "ndBakti", uc_kullandi: "ucluDenedi", uc_teklif: "ucluTeklif", kmb_yetmedi: "kumbaraHatirlat", ek_yetmedi: "altinYetmedi", vz_soru: "vazSoru", vz_al: "vazAldi" };
 /* satırlar → { gunler: [gün…], yerler: {ad: {gün: n}}, urunler: {kod: {adim: {gün: n}}}, oduller: {yer: {adim: {gün: n}}}, diger: {ad: {gün: n}}, reklam: { engelli, saglam, hata, yuklendi } } */
 export function izKur(satirlar) {
   const o = { yerler: {}, urunler: {}, oduller: {}, diger: {}, reklam: { engelli: 0, saglam: 0, hata: 0, yuklendi: 0 } }, G = new Set();

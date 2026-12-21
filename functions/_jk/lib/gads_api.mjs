@@ -1,6 +1,6 @@
 // PANO TAM 1 (18.12.2026, Onur: "manuel ekleme yapma, otomatik çeksin"): Google Ads sayıları doğrudan Google Ads API'den.
-// Kimlik: Play raporlarını okuyan servis hesabı (PLAY_SERVIS_JSON; pano-play-raporlari@knock-shot…), kapsam adwords. Geliştirici jetonu gerekmez (09.2026'da kalktı).
-// Gerekli tek seferlik ayar: Cloud projesinde Google Ads API açık + erişim düzeyi Explorer + servis hesabı Google Ads 281-405-6123'te "salt okunur" kullanıcı.
+// Kimlik: Play raporlarını okuyan servis hesabı (PLAY_SERVIS_JSON; servis hesabı), kapsam adwords. Geliştirici jetonu gerekmez (09.2026'da kalktı).
+// Gerekli tek seferlik ayar: Cloud projesinde Google Ads API açık + erişim düzeyi Explorer + servis hesabı Google Ads hesabında'te "salt okunur" kullanıcı.
 // Yalnız OKUR. Satırlar betikle aynı tabloya yazılır (gads_kurulum.mjs › pano_googleads_kurulum); video satırları pano_googleads_video'ya.
 import { playToken } from "./gelir_play.mjs";
 import { govdeDogrula, gadsKurulumYaz } from "./gads_kurulum.mjs";

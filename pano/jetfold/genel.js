@@ -66,7 +66,7 @@
 
   /* ───────── veritabanı koruması (PANO D1 AZALT 1) ───────── */
   let korumaSon = null;
-  const korumaHtml = () => (korumaSon ? '<div class="koruma-uyari" id="korumaUyari" role="status">' + esc('Veritabanı günlük sınıra yakın, sayılar ' + (korumaSon.saat || '—') + ' itibarıyla') + '</div>' : '<div id="korumaUyari" hidden></div>');
+  const korumaHtml = () => (korumaSon ? '<div class="koruma-uyari" id="korumaUyari" role="status">' + esc('Pano bugün çok fazla okuma yaptı, sayılar ' + (korumaSon.saat || '—') + ' itibarıyla (03.00’te yenilenir)') + '</div>' : '<div id="korumaUyari" hidden></div>');
   function korumaGoster(k) { korumaSon = k; const e = $('korumaUyari'); if (e) e.outerHTML = korumaHtml(); }
 
   /* ───────── durum ───────── */
@@ -93,18 +93,24 @@
   const oncekiDe = (ar) => H.oncekiAd(ar, 'de'), oncekiE = (ar) => H.oncekiAd(ar, 'e'), oncekiY = (ar) => H.oncekiAd(ar, 'yalin');
   const aralikAr = (d) => ({ tur: d.aralik.tur, n: d.aralik.n, bas: d.aralik.bas, bit: d.aralik.bit, bugunDahil: d.aralik.bugunDahil });
   // karşılaştırma cümlesi: k = sunucu nesnesi { deger, onceki, es }; iyiYon: 'artis' | 'azalis' | null; birim: (n) => yazı
+  // PANO KAPANIS 1 (P9): bugün bitmediği için kıyasa girmez (sunucu: k.bugunHaric). Önceki dönem 0 ya da çok küçükse yüzde yazılmaz ("%178.950 artış" olmaz).
+  const BUYUK = 1000;      // bundan büyük yüzde yazılmaz
+  const kiyasEt = (k, ar, hal) => (k && k.bugunHaric && ar.n > 1 ? 'Bitmiş ' + (ar.n - 1) + ' gün, önceki dönemin aynı günlerine' + (hal === 'e' ? ' göre' : '') : oncekiE(ar) + (hal === 'e' ? ' göre' : ''));
+  const gunSonu = (k, ar, yazi) => '<p class="alt soluk">' + esc(oncekiY(ar)) + ' ' + yazi + ' · bugün bitmedi, karşılaştırma gün sonunda.</p>';
   function karsCumle(k, ar, { iyiYon = 'artis', birim = (n) => sayi(n), ad = '' } = {}) {
+    if (k && !k.es && k.bugunHaric && ar.n === 1) return gunSonu(k, ar, k.onceki === null || k.onceki === undefined ? '—' : esc(birim(k.onceki)));
     if (!k || !k.es) return '<p class="alt soluk">' + esc(oncekiDe(ar)) + ' karşılaştırılacak rapor yok.</p>';
     const es = k.es, d = H.degisim(es.cur, es.onc);
     let cumle, sinif = 'notr';
-    if (d.yon === 'ayni') cumle = oncekiE(ar) + ' göre değişmedi.';
-    else if (es.onc === 0) cumle = oncekiY(ar) + ' 0' + (ad ? ' ' + ad : '') + '.';
+    if (d.yon === 'ayni') cumle = kiyasEt(k, ar, 'e') + ' değişmedi.';
+    else if (es.onc === 0) cumle = oncekiDe(ar) + (k.onceki > 0 ? ' ' + birim(k.onceki) + ' idi; raporlar tamamlanmadan karşılaştırılamaz.' : ' yoktu; karşılaştırılamaz.');
+    else if (d.yuzde !== null && Math.abs(d.yuzde) > BUYUK) cumle = oncekiDe(ar) + ' ' + birim(es.onc) + ' idi; çok küçük olduğu için yüzde yazılmaz.';
     else {
       const p = d.yuzde !== null ? yuzde(Math.abs(d.yuzde), Math.abs(d.yuzde) >= 10 ? 0 : 1) : '';
-      cumle = oncekiE(ar) + ' göre ' + (ad ? ad + ' ' : '') + p + ' ' + (d.yon === 'artti' ? 'arttı' : 'azaldı') + ' (' + oncekiY(ar).replace(/^Önceki/, 'önceki').replace(/^Dün/, 'dün') + ' ' + birim(es.onc) + ').';
+      cumle = kiyasEt(k, ar, 'e') + ' ' + (ad ? ad + ' ' : '') + p + ' ' + (d.yon === 'artti' ? 'arttı' : 'azaldı') + ' (' + birim(es.onc) + ' → ' + birim(es.cur) + ').';
       if (iyiYon) sinif = (d.yon === 'artti') === (iyiYon === 'artis') ? 'iyi' : 'kotu';
     }
-    const not = H.kismiNot(es, ar.n);
+    const not = H.kismiNot(es, k.bugunHaric ? ar.n - 1 : ar.n);
     return '<p class="alt ' + sinif + '">' + esc(cumle) + '</p>' + (not ? '<p class="not">' + esc(not) + '</p>' : '');
   }
   // PANO ADMOB BUGÜN 1: AdMob son çekim saati + bugünün durumu (kısmi / henüz yok)
@@ -119,8 +125,7 @@
   // PANO ADMOB BUGÜN 2: Android / iOS ayrı (AdMob raporundaki KS birimleri)
   const admobPlatform = (a) => (a.deger === null || !a.tur ? '' : '<div class="sayilar" style="--s:2;margin:6px 0 10px"><div><div class="et">Android</div><div class="d">' + esc(admobTl(a.tur.android || 0)) + '</div></div><div><div class="et">iOS</div><div class="d">' + esc(admobTl(a.tur.ios || 0)) + '</div></div></div>');
   const admobTl = (v) => (Math.abs(v) < 1000 ? tl2(v) : tl(v, 0));      // AdMob tutarı kuruşla (sitedeki 23,98 TL ile karşılaştırılabilsin)
-  // bugün tek başına seçiliyken yarım gün tam günle kıyaslanmaz
-  const admobKars = (a, ar) => (a && a.bugun === 'kismi' && ar.n === 1 ? '<p class="alt">' + esc(oncekiY(ar)) + ' ' + (a.onceki === null ? '—' : esc(admobTl(a.onceki))) + ' · bugün henüz bitmedi; karşılaştırma gün sonunda.</p>' : karsCumle(a, ar, { birim: (n) => tl(n, 0) }));
+  const admobKars = (a, ar) => karsCumle(a, ar, { birim: (n) => admobTl(n) });
   const eksikNot = (l) => { const y = H.eksikYazi(l); return y ? '<p class="not">' + esc(y) + '</p>' : ''; };
   const raporYok = '<span class="olcmuyor">rapor yok</span>', olcmuyor = (y = 'henüz ölçülmüyor') => '<span class="olcmuyor">' + esc(y) + '</span>';
   const deger = (v, f) => (v === null || v === undefined ? raporYok : f(v));
@@ -159,43 +164,39 @@
   const para = (d) => d.para;
   function zararYazi(net) { if (net === null || net === undefined) return raporYok; const z = net < 0; return '<span class="' + (z ? 'zarar' : 'kar') + '">' + esc(tl(Math.abs(net), 0)) + ' ' + (z ? 'zarar' : 'kâr') + '</span>'; }
   function netKars(d, ar) {      // net: zarar azaldıysa iyi
-    const n = para(d).net; if (!n.es) return karsCumle(n, ar);
+    const n = para(d).net; if (!n.es) return n.bugunHaric && ar.n === 1 ? gunSonu(n, ar, zararYazi(n.onceki)) : karsCumle(n, ar);
     const c = n.es.cur, o = n.es.onc;
     let cumle, sinif = 'notr';
-    if (c < 0 && o < 0) { const dd = H.degisim(-c, -o); cumle = esc(dd.yon === 'ayni' ? oncekiE(ar) + ' göre zarar değişmedi.' : oncekiE(ar) + ' göre zarar ' + (dd.yuzde !== null ? yuzde(Math.abs(dd.yuzde)) + ' ' : '') + (dd.yon === 'azaldi' ? 'azaldı.' : 'arttı.')); sinif = dd.yon === 'azaldi' ? 'iyi' : dd.yon === 'artti' ? 'kotu' : 'notr'; }
+    if (c < 0 && o < 0) { const dd = H.degisim(-c, -o); cumle = esc(kiyasEt(n, ar, 'e') + ' zarar ' + (dd.yon === 'ayni' ? 'değişmedi.' : (dd.yuzde !== null && Math.abs(dd.yuzde) <= BUYUK ? yuzde(Math.abs(dd.yuzde)) + ' ' : '') + (dd.yon === 'azaldi' ? 'azaldı' : 'arttı') + ' (' + tl(-o, 0) + ' → ' + tl(-c, 0) + ').')); sinif = dd.yon === 'azaldi' ? 'iyi' : dd.yon === 'artti' ? 'kotu' : 'notr'; }
+    else if (Math.abs(o) < 1) cumle = esc(oncekiDe(ar) + ' gelir ve gider yoktu; karşılaştırılamaz.');
     else cumle = esc(oncekiY(ar) + ': ') + zararYazi(o) + '.';      // PANO DÜZELT 2: kâr/zarar rakamı her yerde yeşil/kırmızı
-    const not = H.kismiNot(n.es, ar.n);
+    const not = H.kismiNot(n.es, n.bugunHaric ? ar.n - 1 : ar.n);
     return '<p class="alt ' + sinif + '">' + cumle + '</p>' + (not ? '<p class="not">' + esc(not) + '</p>' : '');
   }
+  // PANO KAPANIS 1 (P21): bugün için mağaza raporu ertesi gün gelir; satışlar anlık sayılır → kayıt yoksa "satış yok"
+  const magazaYaz = (m, ar, f) => (m.deger === null && ar.bas === bugun() ? '<span class="soluk">henüz satış yok</span>' : deger(m.deger, f));
+  const yeniSay = (y, ar) => (bugunSecili(ar) && canli && canli.bugunYeni > y.toplam ? canli.bugunYeni : y.toplam);      // üst şeritle aynı canlı sayı
+  const oynayanYazi = (y) => esc(sayi(y.oynayan)) + ' kişi en az bir bölüm oynadı';
   K.gelirGider = { baslik: () => 'Gelir ve gider', ikon: 'cuzdan', sinif: 'vurgu',
     govde: (d, ar) => { const p = para(d);
       return CIZIM + '<div class="buyuk">' + (p.net.deger === null ? raporYok : '<span class="' + (p.net.deger < 0 ? 'zarar' : 'kar') + '">' + esc(tl(Math.abs(p.net.deger), 0)) + ' <span class="ek">' + (p.net.deger < 0 ? 'zarar' : 'kâr') + '</span></span>') + '</div>'
         + netKars(d, ar) + '<hr class="ayrac"><div class="ikili"><div class="sayilar" style="--s:2;flex:1;max-width:340px"><div><div class="et">Gelir</div><div class="d">' + deger(p.gelir.deger, (v) => esc(tl(v, 0))) + '</div></div><div><div class="et">Harcama</div><div class="d">' + deger(p.gider.deger, (v) => esc(tl(v, 0))) + '</div></div></div>' + git('#gelir', 'Ayrıntılar') + '</div>'
         + eksikNot([...p.gelir.eksik, ...p.gider.eksik]); } };
-  K.yeniOyuncular = { baslik: () => 'Yeni oyuncular', ikon: 'kisi',
-    govde: (d, ar) => { const o = d.oyuncu, y = o.yeni, son = y.gunluk.slice(-7);
-      const g = sutunlar(son.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === son.length - 1 })), { sinif: 'mini', yazi: false });
-      return '<div class="yeni-ust"><div><div class="buyuk">' + esc(sayi(y.toplam)) + '</div><p class="alt">' + esc(oncekiY(ar)) + ' ' + esc(sayi(y.onceki.toplam)) + '</p></div><div>' + g + '</div></div><hr class="ayrac">'
-        + (o.oran.yuzde !== null ? '<p style="font-weight:700;margin:0 0 4px;font-size:16.5px">Kuranlardan oynayan: ' + esc(yuzde(o.oran.yuzde)) + '</p><p class="alt">' + esc(sayi(o.oran.kurulum)) + ' kurulumdan ' + esc(sayi(o.oran.oynayan)) + ' yeni oyuncu (mağaza raporu gelen günler).</p>'
-          : '<p style="font-weight:700;margin:0 0 4px">Kuranların oynama oranı: ' + raporYok + '</p><p class="alt">' + esc(H.eksikYazi(o.kurulum.eksik) || 'Mağaza kurulum raporu bu günler için gelmedi.') + '</p>')
-        + '<div class="ikili" style="margin-top:10px"><span class="alt">İlk gün ort. ' + (o.ilkGun.ort === null ? '—' : esc(sayi(o.ilkGun.ort, 1)) + ' bölüm') + '</span>' + git('#oyuncu-ozeti', 'Oyuncuları incele') + '</div>'; } };
   K.yeniOyuncularMasa = { baslik: () => 'Yeni oyuncular', ikon: 'kisi',
     govde: (d, ar) => { const o = d.oyuncu, y = o.yeni, son = y.gunluk.slice(-7);
-      return '<div class="yeni-ust"><div><div class="buyuk">' + esc(sayi(y.toplam)) + '</div><p class="alt">' + esc(oncekiY(ar)) + ' · ' + esc(sayi(y.onceki.toplam)) + '</p></div><div>' + sutunlar(son.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === son.length - 1 }))) + '</div></div><hr class="ayrac">'
+      return '<div class="yeni-ust"><div><div class="buyuk">' + esc(sayi(yeniSay(y, ar))) + '</div><p class="alt"><b>kaydoldu</b> · ' + oynayanYazi(y) + '</p>' + karsCumle(y.kars, ar) + '</div><div>' + sutunlar(son.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === son.length - 1 }))) + '</div></div><hr class="ayrac">'
         + '<div class="sayilar" style="--s:3"><div><div class="et">Kurulum</div><div class="d">' + deger(o.kurulum.deger, (v) => esc(sayi(v))) + '</div></div><div><div class="et">Kuran ve oynayan</div><div class="d">' + deger(o.oran.yuzde, (v) => esc(yuzde(v))) + '</div></div><div><div class="et">İlk gün ort.</div><div class="d">' + (o.ilkGun.ort === null ? '—' : esc(sayi(o.ilkGun.ort, 1)) + ' bölüm') + '</div></div></div>'
         + '<p style="font-weight:700;margin:14px 0 0">' + esc(donusCumle(o)) + '</p>' + eksikNot(o.kurulum.eksik)
-        + '<hr class="ayrac"><div class="ikili"><span class="alt">Yeni oyuncu başına ' + (o.maliyet.tl === null ? '—' : esc(tl2(o.maliyet.tl))) + '</span>' + git('#oyuncu-ozeti', 'Oyuncu özetini aç') + '</div>'; } };
-  const donusCumle = (o) => (o.ertesi.yuzde === null && o.yedinci.yuzde === null ? 'Dönüş: bu aralıkta ölçülecek grup yok.' : 'Ertesi gün ' + (o.ertesi.yuzde === null ? '—' : yuzde(o.ertesi.yuzde)) + ', 7. gün ' + (o.yedinci.yuzde === null ? '—' : yuzde(o.yedinci.yuzde)) + ' geri döndü.');
+        + '<hr class="ayrac"><div class="ikili"><span class="alt">Kaydolan başına ' + (o.maliyet.tl === null ? '—' : esc(tl2(o.maliyet.tl))) + '</span>' + git('#oyuncu-ozeti', 'Oyuncu özetini aç') + '</div>'; } };
+  const donusCumle = (o) => (o.ertesi.yuzde === null && o.yedinci.yuzde === null ? 'Dönüş: bu aralıkta ölçülecek grup yok.' : 'Ertesi gün ' + (o.ertesi.yuzde === null ? '—' : yuzde(o.ertesi.yuzde)) + (o.ertesi.sonTam ? ' (dün)' : '') + ', 7. gün ' + (o.yedinci.yuzde === null ? '—' : yuzde(o.yedinci.yuzde)) + ' geri döndü.');
   K.uyarilar = { baslik: (d) => (d.uyarilar.length ? d.uyarilar.length + ' uyarı' : 'Uyarı yok'), ikon: 'zil', sinif: 'uyari-kart',
     govde: (d, ar) => '<p class="alt">' + esc(oncekiDe(ar)) + ' ' + (d.oncekiUyariSayisi ? d.oncekiUyariSayisi + ' uyarı vardı.' : 'uyarı yoktu.') + '</p>'
       + (d.uyarilar.length ? d.uyarilar.map((u) => '<div class="uyari ' + esc(u.renk) + '">' + ik('uyari') + '<div style="flex:1">' + esc(u.yazi) + '</div>' + (u.tur === 'bolum' ? '<a href="#bolumler">' + ik('sag', 'k') + '</a>' : u.tur === 'kampanya' ? '<a href="#kampanyalar">' + ik('sag', 'k') + '</a>' : '') + '</div>').join('') : '<p class="bos">Her şey yolunda görünüyor.</p>') };
   function kampanyaSayac(s) { return H.sayacYazi(s); }
-  K.kampanyaOzet = { baslik: () => 'Kampanyalar', ikon: 'megafon', sinif: 'rapor',
-    govde: (d, ar) => '<div class="ikili"><div class="orta">' + esc(kampanyaSayac(d.kampanya.sayac)) + '</div>' + git('#kampanyalar', 'Karşılaştır') + '</div><p class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(d.kampanya.oncekiSayac.iyi) + ' kampanya hedefteydi.</p>' };
   K.kampanyaMasa = { baslik: () => 'Kampanyalar', ikon: 'megafon',
-    govde: (d, ar) => { const l = d.kampanya.liste.slice(0, 6);
-      return '<div class="ikili"><div class="orta">' + esc(kampanyaSayac(d.kampanya.sayac)) + '</div><span class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(d.kampanya.oncekiSayac.iyi) + ' iyi kampanya</span></div>'
-        + '<table class="tablo" style="margin-top:8px"><tr><th>Kampanya</th><th>Harcama</th><th>Kuran</th><th>Oynayan</th><th>Kuran başı</th></tr>' + l.map((k) => '<tr><td>' + esc(kampanyaAd(k)) + '</td><td>' + esc(tl(k.tl, 0)) + '</td><td>' + (k.kurulum === null ? '<span class="soluk">—</span>' : esc(kuranYazi(k))) + '</td><td>' + (k.acan === null ? '<span class="soluk">—</span>' : esc(sayi(k.acan))) + '</td><td class="' + (k.durum === 'iyi' ? 'iyi' : k.durum === 'pahali' ? 'kotu' : 'soluk') + '">' + (k.birimTl === null || k.birimTur === 'acan' ? '—' : esc(tl2(k.birimTl))) + '</td></tr>').join('') + '</table>'
+    govde: (d, ar) => { const l = d.kampanya.liste.slice().sort((a, b) => b.tl - a.tl).slice(0, 6);
+      return '<div class="ikili"><div class="orta">' + esc(kampanyaSayac(d.kampanya.sayac)) + '</div><span class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(d.kampanya.oncekiSayac.iyi) + ' iyi kampanya</span></div><p class="alt">En çok harcayanlar</p>'
+        + '<table class="tablo kmp-t" style="margin-top:8px"><tr><th>Kampanya</th><th>Harcama</th><th>Kuran</th><th>Oynayan</th><th>Kuran başı</th></tr>' + l.map((k) => '<tr><td>' + esc(kampanyaAd(k)) + '</td><td>' + esc(tl(k.tl, 0)) + '</td><td>' + (k.kurulum === null ? '<span class="soluk">—</span>' : esc(kuranYazi(k))) + '</td><td>' + (k.acan === null ? '<span class="soluk">—</span>' : esc(sayi(k.acan))) + '</td><td class="' + (k.durum === 'iyi' ? 'iyi' : k.durum === 'pahali' ? 'kotu' : 'soluk') + '">' + (k.birimTl === null || k.birimTur === 'acan' ? '—' : esc(tl2(k.birimTl))) + '</td></tr>').join('') + '</table>'
         + '<hr class="ayrac"><div class="ikili"><span class="alt">Hedef en fazla ' + esc(tl(d.kampanya.hedefTl)) + ' / kurulum</span>' + git('#kampanyalar', 'Karşılaştır') + '</div>'; } };
   const kampanyaAd = (k) => [k.kanalAd, k.yer, k.platform].filter(Boolean).join(' · ') || k.ad;
   K.reklamOzet = { baslik: () => 'Oyun içi reklamlar', ikon: 'oynat', sinif: 'rapor',
@@ -203,35 +204,34 @@
       + (d.reklam.admob.deger === null || !d.reklam.admob.tur ? '' : '<p class="alt">Android ' + esc(admobTl(d.reklam.admob.tur.android || 0)) + ' · iOS ' + esc(admobTl(d.reklam.admob.tur.ios || 0)) + '</p>')
       + '<p class="alt">Kişi başına günde ' + (d.reklam.cur.kisiBasiGun === null ? '—' : esc(sayi(d.reklam.cur.kisiBasiGun, 1))) + ' reklam</p>' + admobNot(d.reklam.admob) + eksikNot(d.reklam.admob.eksik) };
   K.satinOzet = { baslik: () => 'Satın almalar', ikon: 'canta', sinif: 'rapor',
-    govde: (d, ar) => { const s = d.satin;
-      const ust = s.sayac.olculuyor ? esc(sayi(s.sayac.adet)) + ' satış' : esc(sayi(s.magaza.adet)) + ' satış';
-      return '<div class="ikili"><div class="orta">' + ust + '</div>' + git('#satin', 'Adımlar') + '</div><p class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(sayi(s.sayac.olculuyor ? s.sayac.oncekiAdet : s.magaza.oncekiAdet)) + ' satış vardı' + (s.sayac.olculuyor ? '' : ' (mağaza raporu)') + '.</p>'
-        + '<p class="alt">' + deger(s.magaza.deger, (v) => esc(tl(v, 0))) + ' mağaza geliri</p>' + eksikNot(s.magaza.eksik); } };
+    govde: (d, ar) => { const m = d.satin.magaza;      // PANO KAPANIS 1 (P19): adet ve tutar aynı kaynaktan (mağaza)
+      return '<div class="ikili"><div class="orta">' + esc(sayi(m.adet)) + ' satış</div>' + git('#satin', 'Adımlar') + '</div><p class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(sayi(m.oncekiAdet)) + ' satış vardı.</p>'
+        + '<p class="alt">' + magazaYaz(m, ar, (v) => esc(tl(v, 0)) + ' mağaza geliri') + '</p>' + (ar.bas === bugun() ? '' : eksikNot(m.eksik)); } };
+  const bolumYok = (d) => '<p class="bos">' + (d.bolum.kisi ? 'Henüz belli değil: bu oyuncuların hepsi dün ya da bugün oynadı. En az bir gün oynamayan “bıraktı” sayılır.' : 'Bu aralıkta yeni oyuncu yok.') + '</p>';
   K.bolumOzet = { baslik: (d) => (d.bolum.enCokKayip ? d.bolum.enCokKayip.bolum + '. bölüm' : 'Bölümler'), ikon: 'bayrak', sinif: 'rapor',
-    govde: (d, ar) => { const b = d.bolum.enCokKayip; if (!b) return '<p class="bos">Bu aralıkta yeni oyuncu yok.</p>';
+    govde: (d, ar) => { const b = d.bolum.enCokKayip; if (!b) return bolumYok(d);
       const o = b.onceki; return '<div class="ikili"><div class="orta">' + esc(yuzde(b.oran)) + ' bıraktı</div>' + git('#bolumler', 'Bölümler') + '</div>'
         + '<p class="alt ' + (o && o.oran < b.oran ? 'kotu' : o && o.oran > b.oran ? 'iyi' : '') + '">' + (o ? esc(oncekiDe(ar)) + ' bu oran ' + esc(yuzde(o.oran)) + ' idi.' : esc(oncekiDe(ar)) + ' bu bölüme gelen yoktu.') + '</p>'
-        + '<p class="alt">' + esc(sayi(b.basladi)) + ' kişiden ' + esc(sayi(b.birakti)) + ' kişi bıraktı' + (b.erken ? ' · grup küçük, karar için erken' : '') + '.</p>'; } };
+        + '<p class="alt">' + esc(sayi(b.karar)) + ' kişiden ' + esc(sayi(b.birakti)) + ' kişi bıraktı (en az 1 gündür oynamıyor)' + (b.erken ? ' · grup küçük, karar için erken' : '') + '.</p>'; } };
   K.ulkeOzet = { baslik: () => 'Ülkeler ve cihazlar', ikon: 'dunya', sinif: 'rapor',
     govde: (d, ar) => { const u = d.ulke.yeni, i = u.ulkeler[0];
-      return '<div class="ikili"><div class="orta">' + (i ? esc(i.ad) + ' ilk sırada' : 'Ülke bilgisi yok') + '</div>' + git('#ulkeler', 'Dağılım') + '</div><p class="alt">' + (i ? esc(sayi(i.n)) + ' yeni oyuncu · ' + esc(oncekiDe(ar)) + ' ' + esc(sayi(i.onceki)) : '') + '</p>'; } };
+      return '<div class="ikili"><div class="orta">' + (i ? esc(i.ad) + ' ilk sırada' : 'Ülke bilgisi yok') + '</div>' + git('#ulkeler', 'Dağılım') + '</div><p class="alt">' + (i ? esc(sayi(i.n)) + ' yeni oyuncu bölüm oynadı · ' + esc(oncekiDe(ar)) + ' ' + esc(sayi(i.onceki)) : '') + '</p>'; } };
 
   // Oyuncu özeti
   K.yeniDetay = { baslik: () => 'Yeni oyuncular', ikon: 'kisi',
-    govde: (d, ar) => { const y = d.oyuncu.yeni, dd = H.degisim(y.toplam, y.onceki.toplam);
-      const rozet = dd.yon && y.onceki.toplam ? '<span class="rozet ' + (dd.yon === 'artti' ? 'iyi' : dd.yon === 'azaldi' ? 'kotu' : 'gri') + '">' + (dd.yon === 'ayni' ? 'değişmedi' : esc(yuzde(Math.abs(dd.yuzde))) + ' ' + (dd.yon === 'artti' ? 'artış' : 'düşüş')) + '</span>' : '';
+    govde: (d, ar) => { const y = d.oyuncu.yeni;
       const l = y.gunluk.length > 14 ? y.gunluk.slice(-14) : y.gunluk;
-      return '<div class="ikili" style="align-items:center"><div class="buyuk">' + esc(sayi(y.toplam)) + ' kişi</div>' + rozet + '</div><p class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(sayi(y.onceki.toplam)) + ' kişi ilk kez oynadı.</p>'
-        + sutunlar(l.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === l.length - 1 }))) + '<div class="ikili" style="margin-top:12px"><span class="alt">' + esc(H.AY_UZUN[Number(ar.bit.slice(5, 7)) - 1]) + '</span>' + git('#oyuncular', 'Oyuncu kartları') + '</div>'
-        + '<p class="not">Yeni oyuncu: o gün (Türkiye saati) kaydolup en az bir bölüm oynayan. iPhone ' + esc(sayi(y.ios)) + ' · Android ' + esc(sayi(y.android)) + (y.bilinmiyor ? ' · bilinmiyor ' + esc(sayi(y.bilinmiyor)) : '') + '.</p>'; } };
+      return '<div class="sayilar" style="--s:2"><div><div class="et">Kaydolan</div><div class="d">' + esc(sayi(yeniSay(y, ar))) + '</div></div><div><div class="et">En az bir bölüm oynayan</div><div class="d">' + esc(sayi(y.oynayan)) + '</div></div></div>' + karsCumle(y.kars, ar)
+        + sutunlar(l.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === l.length - 1 }))) + '<div class="ikili" style="margin-top:12px"><span class="alt">Kaydolan, gün gün · ' + esc(H.AY_UZUN[Number(ar.bit.slice(5, 7)) - 1]) + '</span>' + git('#oyuncular', 'Oyuncu kartları') + '</div>'
+        + '<p class="not">Kaydolan: o gün (Türkiye saati) oyunu açıp Kabul’e basan. iPhone ' + esc(sayi(y.ios)) + ' · Android ' + esc(sayi(y.android)) + (y.bilinmiyor ? ' · bilinmiyor ' + esc(sayi(y.bilinmiyor)) : '') + '.</p>'; } };
   K.kurulumOyun = { baslik: () => 'Kurulumdan oyuna', ikon: 'telefon',
     govde: (d, ar) => { const o = d.oyuncu, r = o.oran;
-      if (r.yuzde === null) return '<p class="alt">' + raporYok + ' Mağaza kurulum raporu bu günler için gelmedi; oran hesaplanamaz.</p>' + eksikNot(o.kurulum.eksik);
+      if (r.yuzde === null) return '<p class="alt">' + raporYok + ' Oran hesaplanamıyor: bu günlerin mağaza kurulum raporu gelmedi ya da 17 Aralık 2026’dan önce (oynayan sayımı o gün tamamlandı).</p>' + eksikNot(o.kurulum.eksik);
       return '<div class="halka-satir">' + halka(r.yuzde, esc(yuzde(r.yuzde))) + '<div><div style="font-weight:800;font-size:18px">' + esc(sayi(r.kurulum)) + ' kişi kurdu</div><div style="font-weight:800;font-size:18px;margin-top:6px">' + esc(sayi(r.oynayan)) + ' kişi oynadı</div><p class="alt">' + esc(sayi(Math.max(0, r.kurulum - r.oynayan))) + ' kişi henüz bir bölüm oynamadı.</p></div></div>'
         + '<hr class="ayrac"><p class="alt">' + (o.oncekiOran.yuzde === null ? esc(oncekiDe(ar)) + ' kurulum raporu yok.' : esc(oncekiDe(ar)) + ' kuranlardan oynayan ' + esc(yuzde(o.oncekiOran.yuzde)) + '.') + '</p>'
         + '<p class="not">Yalnız mağaza raporu gelen günler: App Store ' + esc(sayi(o.kurulum.ios.raporlu)) + ', Google Play ' + esc(sayi(o.kurulum.android.raporlu)) + ' / ' + esc(ar.n) + ' gün.</p>' + eksikNot(o.kurulum.eksik); } };
   function donusSatir(ad, x, onc) {
-    return '<div style="margin-bottom:14px"><div class="ikili"><b style="font-size:16.5px">' + esc(ad) + '</b><b style="font-size:24px">' + (x.yuzde === null ? '—' : esc(yuzde(x.yuzde))) + '</b></div><div class="serit-cubuk kalin" style="margin:6px 0"><i style="width:' + (x.yuzde || 0) + '%"></i></div>'
+    return '<div style="margin-bottom:14px"><div class="ikili"><b style="font-size:16.5px">' + esc(ad + (x.sonTam ? ' (dün)' : '')) + '</b><b style="font-size:24px">' + (x.yuzde === null ? '—' : esc(yuzde(x.yuzde))) + '</b></div><div class="serit-cubuk kalin" style="margin:6px 0"><i style="width:' + (x.yuzde || 0) + '%"></i></div>'
       + '<p class="alt">' + (x.kohort ? esc(sayi(x.donen)) + ' / ' + esc(sayi(x.kohort)) + ' kişi döndü' : 'Ölçülecek grup yok') + ' · ' + (onc.yuzde === null ? 'önceki oran yok' : 'Önceki oran ' + esc(yuzde(onc.yuzde))) + '</p></div>';
   }
   // PANO D1 AZALT 1 EK + PANO DÜZELT 2: toplam kayıtlı oyuncu = oyundaki sıralamadaki oyuncu sayısı (tüm zamanlar; tarih seçiminden bağımsız); bugün + = bugün sıralamaya katılan
@@ -258,10 +258,11 @@
     if (e.bildirim) p.push('Bildirime dokunan <b>' + esc(sayi(e.bildirim.kisi)) + '</b> kişi');
     return '<p class="alt" style="margin-top:6px">' + p.join('<br>') + '</p>';
   }
-  function aktifSatir(et, a, ar, alt) {
-    const h = (ad, k) => '<div><div class="et">' + ad + '</div><div class="d">' + esc(sayi(a[k])) + ' ' + aktifFark(a[k], a.onceki[k]) + '</div></div>';
+  function aktifSatir(et, a, ar) {
+    const q = a.kiyas, h = (ad, k) => '<div><div class="et">' + ad + '</div><div class="d">' + esc(sayi(a[k])) + ' ' + (q ? aktifFark(q.cur[k], q.onc[k]) : '') + '</div></div>';
+    const alt = q ? 'Fark: ' + kiyasEt({ bugunHaric: q.haric }, ar, 'e') : oncekiY(ar) + ' ' + sayi(a.onceki.giren) + ' giren, ' + sayi(a.onceki.oynayan) + ' oynayan · bugün bitmedi, fark gün sonunda';
     return '<p style="font-weight:700;margin:6px 0 2px">' + esc(et) + '</p><div class="sayilar" style="--s:3">' + h('Oyuna giren', 'giren') + h('Bölüm oynayan', 'oynayan') + h('Bölüm geçen', 'gecen') + '</div>'
-      + '<p class="alt" style="margin-top:2px">' + esc(alt || ('Fark: ' + oncekiE(ar) + ' göre')) + '</p>';
+      + '<p class="alt" style="margin-top:2px">' + esc(alt) + '</p>';
   }
   K.aktif = { baslik: () => 'Aktif oyuncular', ikon: 'kisi',
     govde: (d, ar, kid) => {
@@ -277,36 +278,35 @@
   K.geriDonen = { baslik: () => 'Geri dönenler', ikon: 'gecmis',
     govde: (d) => { const o = d.oyuncu, a = (x) => (x.gunler ? H.aralikKisa(x.gunler[0], x.gunler[1]) : '—');
       return donusSatir('Ertesi gün', o.ertesi, o.oncekiErtesi) + donusSatir('7. gün', o.yedinci, o.oncekiYedinci)
-        + '<p class="alt">İlk oyun tarihi ertesi gün için ' + esc(a(o.ertesi)) + ', 7. gün için ' + esc(a(o.yedinci)) + '.' + (o.ertesi.bugunDahil || o.yedinci.bugunDahil ? ' Bugün henüz bitmedi; bugünkü dönüşler artabilir.' : '') + '</p>'
+        + '<p class="alt">İlk oyun tarihi ertesi gün için ' + esc(a(o.ertesi)) + ', 7. gün için ' + esc(a(o.yedinci)) + '.' + (o.ertesi.sonTam ? ' Bugün bitmediği için son bitmiş gün (dün) gösteriliyor.' : o.ertesi.bugunHaric ? ' Bugün bitmedi; bugünkü dönüşler yarın sayılır.' : '') + '</p>'
         + '<p class="not">Dönüş günü seçili aralığa düşen kayıt günleri; yalnız oynama kaydı paylaşan oyuncular (' + esc(sayi(o.yeni.paylasan)) + ' / ' + esc(sayi(o.yeni.toplam)) + ').</p>'; } };
   K.ilkGun = { baslik: () => 'İlk gün', ikon: 'katman',
     govde: (d, ar) => { const o = d.oyuncu; return '<div class="buyuk">' + (o.ilkGun.ort === null ? '—' : esc(sayi(o.ilkGun.ort, 1)) + ' bölüm') + '</div><p class="alt">Kişi başına ortalama · ' + esc(oncekiY(ar)) + ' ' + (o.oncekiIlkGun.ort === null ? '—' : esc(sayi(o.oncekiIlkGun.ort, 1))) + '</p>'
       + (o.ilkGun.bugunDahil ? '<p class="not">Bugün kaydolanların günü henüz bitmedi.</p>' : '') + '<div class="git-sag">' + git('#bolumler', 'Bölümlere git') + '</div>'; } };
   K.maliyet = { baslik: () => 'Oyuncu maliyeti', ikon: 'lira',
-    govde: (d, ar) => { const m = d.oyuncu.maliyet; return '<div class="buyuk">' + (m.tl === null ? '—' : esc(tl2(m.tl))) + '</div><p class="alt">Yeni oyuncu başına · ' + esc(oncekiY(ar)) + ' ' + (m.oncekiTl === null ? '—' : esc(tl2(m.oncekiTl))) + '</p><p class="not">Reklam harcaması (raporu gelen günler) ÷ yeni oyuncu (reklamsız gelenler dahil).</p>' + eksikNot(d.para.gider.eksik); } };
+    govde: (d, ar) => { const m = d.oyuncu.maliyet; return '<div class="buyuk">' + (m.tl === null ? '—' : esc(tl2(m.tl))) + '</div><p class="alt">Kaydolan başına · ' + esc(oncekiY(ar)) + ' ' + (m.oncekiTl === null ? '—' : esc(tl2(m.oncekiTl))) + '</p><p class="not">Reklam harcaması (raporu gelen günler) ÷ kaydolan oyuncu (reklamsız gelenler dahil).</p>' + eksikNot(d.para.gider.eksik); } };
 
   // Gelir ve gider
   K.sonuc = { baslik: () => 'Sonuç', ikon: 'cuzdan', sinif: 'vurgu',
     govde: (d, ar) => { const p = para(d); return '<div class="buyuk">' + zararYazi(p.net.deger) + '</div>' + netKars(d, ar)
       + '<div class="ikili" style="margin-top:16px;font-weight:700;font-size:16px"><span>' + deger(p.gelir.deger, (v) => esc(tl(v, 0))) + ' gelir</span><span class="soluk">–</span><span>' + deger(p.gider.deger, (v) => esc(tl(v, 0))) + ' reklam gideri</span></div>' + eksikNot([...p.gelir.eksik, ...p.gider.eksik]); } };
   K.harcama = { baslik: () => 'Reklam harcaması', ikon: 'megafon',
-    govde: (d, ar) => { const g = para(d).gider, es = g.es, fark = es ? es.cur - es.onc : null;
-      return '<div class="buyuk">' + deger(g.deger, (v) => esc(tl(v, 0))) + '</div><p class="alt">' + esc(oncekiY(ar)) + ' ' + (g.onceki === null ? '—' : esc(tl(g.onceki, 0))) + (fark !== null && es.tam ? ' · ' + esc(tl(Math.abs(fark), 0)) + ' daha ' + (fark > 0 ? 'fazla' : 'az') : '') + '</p>' + (es && !es.tam ? '<p class="not">' + esc(H.kismiNot(es, ar.n)) + '</p>' : '')
+    govde: (d, ar) => { const g = para(d).gider, kb = d.kurBilgi;
+      return '<div class="buyuk">' + deger(g.deger, (v) => esc(tl(v, 0))) + '</div>' + karsCumle(g, ar, { iyiYon: null, birim: (n) => tl(n, 0) })
         + cubuklar(g.kanallar.map((k) => ({ ad: k.ad, n: k.tl, yazi: k.tl === null ? raporYok : esc(tl(k.tl, 0)) + (k.asil && k.asil.USD ? '<br><small class="soluk">' + esc(sayi(k.asil.USD, 2)) + ' $</small>' : '') + (k.durduruldu && !k.tl ? '<br><small class="soluk">durduruldu</small>' : '') })))
         + (g.haric.length ? '<p class="not">Sayılmayan (adı "Jetfold"/"JF" ile başlamıyor): ' + esc(g.haric.map((x) => x.kanalAd + ' · ' + x.ad + ' ' + tl(x.tl, 0)).join('; ')) + '.</p>' : '')
-        + '<p class="not">$ harcamalar sabit kurla (1 $ = ' + esc(sayi(d.para.kur, 2)) + ' TL) çevrildi. Google: ' + esc(g.kanallar.find((k) => k.id === 'google').kaynak === 'GA4' ? 'GA4 maliyet verisi (Google Ads bağlantısı bekleniyor)' : 'Google Ads') + '.</p>' + eksikNot(g.eksik)
+        + '<p class="not">Dolar harcamalar güncel TCMB döviz satış kuruyla TL yapıldı (1 $ = ' + esc(sayi(kb ? kb.usd : d.para.kur, 2)) + ' TL). Google: ' + esc(g.kanallar.find((k) => k.id === 'google').kaynak === 'GA4' ? 'GA4 maliyet verisi' : 'Google Ads') + '.</p>' + eksikNot(g.eksik)
         + '<hr class="ayrac"><div class="git-sag" style="margin:0">' + git('#kampanyalar', 'Kampanyalara git') + '</div>'; } };
   K.kazanc = { baslik: () => 'Kazanç kaynakları', ikon: 'lira',
     govde: (d, ar) => { const g = para(d).gelir, a = g.admob.deger || 0, m = g.magaza.deger || 0, t = a + m;
-      const es = g.es, fark = es ? es.cur - es.onc : null;
-      return '<div class="buyuk">' + deger(g.deger, (v) => esc(tl(v, 0))) + '</div><p class="alt ' + (fark > 0 ? 'iyi' : fark < 0 ? 'kotu' : '') + '">' + esc(oncekiY(ar)) + ' ' + (g.onceki === null ? '—' : esc(tl(g.onceki, 0))) + (fark !== null && es.tam ? ' · ' + esc(tl(Math.abs(fark), 0)) + ' daha ' + (fark > 0 ? 'fazla' : 'az') : '') + '</p>' + (es && !es.tam ? '<p class="not">' + esc(H.kismiNot(es)) + '</p>' : '')
+      return '<div class="buyuk">' + deger(g.deger, (v) => esc(tl(v, 0))) + '</div>' + karsCumle(g, ar, { birim: (n) => tl(n, 0) })
         + '<div class="yigin"><i style="width:' + (t ? (100 * a) / t : 0) + '%;background:#E9B35A"></i><i style="width:' + (t ? (100 * m) / t : 0) + '%;background:#6E51E6"></i></div>'
         + '<div class="satir"><span class="lejant"><i style="background:#E9B35A"></i><b>AdMob reklamları</b></span><b>' + deger(g.admob.deger, (v) => esc(admobTl(v))) + '</b></div>'
         + (g.admob.deger === null || !g.admob.tur ? '' : '<div class="satir" style="padding-left:22px"><span class="notr">Android</span><span class="notr">' + esc(admobTl(g.admob.tur.android || 0)) + '</span></div><div class="satir" style="padding-left:22px"><span class="notr">iOS</span><span class="notr">' + esc(admobTl(g.admob.tur.ios || 0)) + '</span></div>')
-        + '<div class="satir"><span class="lejant"><i style="background:#6E51E6"></i><b>Mağaza satışları</b></span><b>' + deger(g.magaza.deger, (v) => esc(tl(v, 0))) + '</b></div>'
-        + '<div class="satir" style="padding-left:22px"><span class="notr">Google Play</span><span class="notr">' + deger(g.play.deger, (v) => esc(tl(v, 0))) + '</span></div><div class="satir" style="padding-left:22px"><span class="notr">App Store</span><span class="notr">' + deger(g.appStore.deger, (v) => esc(tl(v, 0))) + '</span></div>'
+        + '<div class="satir"><span class="lejant"><i style="background:#6E51E6"></i><b>Mağaza satışları</b></span><b>' + magazaYaz(g.magaza, ar, (v) => esc(tl(v, 0))) + '</b></div>'
+        + '<div class="satir" style="padding-left:22px"><span class="notr">Google Play</span><span class="notr">' + magazaYaz(g.play, ar, (v) => esc(tl(v, 0))) + '</span></div><div class="satir" style="padding-left:22px"><span class="notr">App Store</span><span class="notr">' + magazaYaz(g.appStore, ar, (v) => esc(tl(v, 0))) + '</span></div>'
         + (g.admob.olagandisiTl ? '<div class="bilgi-kutu">' + ik('uyari', 'k') + '<span>AdMob gelirinden ' + esc(tl2(g.admob.olagandisiTl)) + ' olağan dışı ' + (g.admob.olagandisi.length === 1 ? 'tek satırdan' : g.admob.olagandisi.length + ' satırdan') + ': ' + esc(g.admob.olagandisi.map((x) => gunAy(x.gun) + ' ' + x.ulkeAdi + ', ' + x.gosterim + ' gösterim ' + tl2(x.tl)).join('; ')) + '. Bunu düzenli gelir sayma.</span></div>' : '')
-        + '<p class="not">App Store: geliştirici payı. Google Play: satış raporundaki tutar.</p>' + admobNot(g.admob, false, true) + eksikNot(g.eksik); } };
+        + '<p class="not">Mağaza tutarları sana kalan paradır (vergi ve mağaza payı düşülmüş). Google Play’in kazanç raporu gelene kadar yaklaşık.</p>' + admobNot(g.admob, false, true) + eksikNot(g.eksik); } };
   K.gunluk = { baslik: () => 'Günlük değişim', ikon: 'grafik',
     govde: (d, ar) => { const l = para(d).gunluk, tam = l.filter((g) => g.gelirTl !== null && g.giderTl !== null && !g.gelirEksik.length && !g.giderEksik.length);
       const ort = tam.length ? tam.reduce((t, g) => t + (g.gelirTl - g.giderTl), 0) / tam.length : null, son = l[l.length - 1];
@@ -325,15 +325,15 @@
         + '<p class="alt" style="margin-top:12px">Kurulum başı yalnız kurulumu ölçülen kampanyalardan (' + esc(tl(o.tl, 0)) + ' / ' + esc(sayi(o.kurulum)) + ' kurulum). ' + esc(H.disariNot(t.disari, (n) => tl(n, 0))) + '</p>'; } };
   // PANO KURAN / AÇAN 1: "Açma oranı %40 · açan başına 4,10 TL"
   // 18.12 Onur: "Kuran 0, Açan 5" olmaz. Oynayan kurandan çoksa platform kurulumu geç bildiriyordur: en az oynayan kadar kuran vardır
-  const kuranGec = (c) => c.platform !== 'iPhone' && c.kurulum !== null && typeof c.acan === 'number' && c.acan > c.kurulum;
-  const kuranYazi = (c) => (kuranGec(c) ? 'en az ' + sayi(c.acan) : sayi(c.kurulum));
-  const acanYazi = (c) => [c.acanYuzde !== null && c.acanYuzde !== undefined && c.platform !== 'iPhone' ? 'Kuranların ' + yuzde(c.acanYuzde) + ' oynadı' : '', c.acanBasiTl && c.birimTur !== 'acan' && c.platform !== 'iPhone' ? 'oynayan başına ' + tl2(c.acanBasiTl) : ''].filter(Boolean).join(' · ');
+  const kuranGec = (c) => !!c.enAz;      // sunucu işaretler: kuran = oynayan, fiyat da ona bölünür
+  const kuranYazi = (c) => (kuranGec(c) ? 'en az ' + sayi(c.kurulum) : sayi(c.kurulum));
+  const acanYazi = (c) => [c.acanYuzde !== null && c.acanYuzde !== undefined && c.platform !== 'iPhone' ? 'Kuranların ' + yuzde(c.acanYuzde) + ' oynadı' : '', c.acanBasiTl && c.birimTur !== 'acan' && !c.enAz && c.platform !== 'iPhone' ? 'oynayan başına ' + tl2(c.acanBasiTl) : ''].filter(Boolean).join(' · ');
   function kampanyaKart(c, ar, hedef) {
-    const r = c.durum === 'iyi' ? '<span class="rozet iyi">İyi</span>' : c.durum === 'pahali' ? '<span class="rozet kotu">Pahalı</span>' : c.durum === 'tiklama' ? '<span class="rozet gri">Tıklama kampanyası</span>' : c.durum === 'sifir' && kuranGec(c) ? '<span class="rozet gri">Kurulum sayısı bekleniyor</span>' : c.durum === 'sifir' ? '<span class="rozet kotu">Kurulum yok</span>' : '<span class="rozet gri">Ölçülemiyor</span>';
-    const birim = c.birimTl === null ? '<span class="alt">' + esc(c.kurulumNot || (kuranGec(c) ? 'fiyat, kurulum sayısı gelince yazılır' : c.kurulum === 0 ? 'bu aralıkta kuran olmadı' : 'kurulum ölçülmüyor')) + '</span>' : '<span style="font-size:26px;font-weight:800">' + esc(tl2(c.birimTl)) + '</span><span class="alt">' + (c.birimTur === 'acan' ? 'oynayan başına' : 'kurulum başına') + '</span>';
+    const r = c.durum === 'iyi' ? '<span class="rozet iyi">İyi</span>' : c.durum === 'pahali' ? '<span class="rozet kotu">Pahalı</span>' : c.durum === 'az' ? '<span class="rozet gri">Yorum için az kurulum</span>' : c.durum === 'tiklama' ? '<span class="rozet gri">Tıklama kampanyası</span>' : c.durum === 'sifir' ? '<span class="rozet kotu">Kurulum yok</span>' : '<span class="rozet gri">Ölçülemiyor</span>';
+    const birim = c.birimTl === null ? '<span class="alt">' + esc(c.kurulumNot || (c.kurulum === 0 ? 'bu aralıkta kuran olmadı' : 'kurulum ölçülmüyor')) + '</span>' : '<span style="font-size:26px;font-weight:800">' + esc(tl2(c.birimTl)) + '</span><span class="alt">' + (c.birimTur === 'acan' ? 'oynayan başına' : kuranGec(c) ? 'kurulum başına, en fazla' : 'kurulum başına') + '</span>';
     return '<p class="alt" style="margin:-8px 0 10px">' + esc(c.platform || '') + (c.durduruldu ? ' · durduruldu' : '') + '</p><div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' + r + birim + '</div>'
       + '<p class="alt">' + (c.onceki ? esc(oncekiY(ar)) + ' ' + (c.onceki.birimTl === null ? esc(tl(c.onceki.tl, 0)) + ' harcama' : esc(tl2(c.onceki.birimTl))) : esc(oncekiDe(ar)) + ' harcama yoktu.') + '</p><hr class="ayrac">'
-      + '<div class="sayilar kucuk-d"><div><div class="et">Harcama</div><div class="d">' + esc(tl(c.tl, 0)) + '</div>' + (c.para === 'USD' ? '<small class="soluk">' + esc(sayi(c.harcama, 2)) + ' $</small>' : '') + '</div><div><div class="et">Tıklama</div><div class="d">' + esc(sayi(c.tik)) + '</div></div><div><div class="et">Kuran</div><div class="d">' + (c.kurulum === null ? olcmuyor(c.kanal === 'meta' ? '1.3.2 ile' : c.kanal === 'google' ? 'bekleniyor' : 'bildirilmedi') : esc(kuranYazi(c))) + '</div>' + (kuranGec(c) ? '<small class="soluk">' + esc(c.kanalAd || 'platform') + ' şimdilik ' + esc(sayi(c.kurulum)) + ' bildirdi</small>' : '') + '</div><div><div class="et">Oynayan</div><div class="d">' + (c.acan === null ? '—' : esc(sayi(c.acan))) + '</div></div></div>'
+      + '<div class="sayilar kucuk-d"><div><div class="et">Harcama</div><div class="d">' + esc(tl(c.tl, 0)) + '</div>' + (c.para === 'USD' ? '<small class="soluk">' + esc(sayi(c.harcama, 2)) + ' $</small>' : '') + '</div><div><div class="et">Tıklama</div><div class="d">' + esc(sayi(c.tik)) + '</div></div><div><div class="et">Kuran</div><div class="d">' + (c.kurulum === null ? olcmuyor('bildirilmedi') : esc(kuranYazi(c))) + '</div>' + (kuranGec(c) ? '<small class="soluk">' + esc(c.kanalAd || 'platform') + ' şimdilik ' + esc(sayi(c.kurulumBildirilen)) + ' bildirdi</small>' : '') + '</div><div><div class="et">Oynayan</div><div class="d">' + (c.acan === null ? '—' : esc(sayi(c.acan))) + '</div></div></div>'
       + (acanYazi(c) ? '<p style="font-weight:700;margin:12px 0 0">' + esc(acanYazi(c)) + '</p>' : '')
       + (c.harcamaYokGun >= 2 ? '<div class="bilgi-kutu">' + ik('uyari', 'k') + '<span>' + c.harcamaYokGun + ' gündür hiç harcama yok.</span></div>' : '')
       + (c.eksikGun.length ? '<p class="not">Rapor yok: ' + esc(H.gunlerYazi(c.eksikGun)) + '</p>' : '') + '<div data-kirilim></div><p class="not">' + esc(c.ad) + '</p>';
@@ -377,15 +377,15 @@
       return '<div class="orta">' + esc(yuzde(x.olmadiYuzde)) + ' yüklenemedi</div><p class="alt ' + (o.olmadiYuzde === null ? '' : o.olmadiYuzde > x.olmadiYuzde ? 'iyi' : o.olmadiYuzde < x.olmadiYuzde ? 'kotu' : '') + '">' + (o.olmadiYuzde === null ? esc(oncekiDe(ar)) + ' ölçülmüyordu.' : esc(oncekiDe(ar)) + ' ' + esc(yuzde(o.olmadiYuzde)) + ' idi.') + '</p>'
         + '<p class="alt">Oyun ' + esc(sayi(x.istek)) + ' kez reklam yükledi.</p><div class="yigin" style="gap:0"><i style="width:' + y(x.yuklendi) + '%;background:#6E51E6"></i><i style="width:' + y(x.uygunYok) + '%;background:#E9A93B"></i><i style="width:' + y(x.hata) + '%;background:#C42F3B"></i></div>'
         + '<div class="satir"><span class="lejant"><i style="background:#6E51E6"></i><b>Yüklendi</b></span><b>' + esc(sayi(x.yuklendi)) + ' · %' + y(x.yuklendi) + '</b></div><div class="satir"><span class="lejant"><i style="background:#E9A93B"></i><b>Uygun reklam yoktu</b></span><b>' + esc(sayi(x.uygunYok)) + ' · %' + y(x.uygunYok) + '</b></div><div class="satir"><span class="lejant"><i style="background:#C42F3B"></i><b>Hata oluştu</b></span><b>' + esc(sayi(x.hata)) + ' · %' + y(x.hata) + '</b></div>'
-        + (ar.bit >= '2026-12-18' ? '<hr class="ayrac"><div class="satir"><div><div class="ad">Reklam engelleyici kilidi çıktı</div><div class="alt">Android, 18 Aralık 2026’dan beri</div></div><b>' + esc(sayi(x.kilit.cikti)) + ' kez</b></div><div class="satir"><span class="ad">Engelleyiciyi kapatıp devam etti</span><b>' + esc(sayi(x.kilit.acildi)) + ' kez</b></div>' : '')
-        + '<p class="not">Sayaç yükleme denemelerini sayar (gösterimi değil). ' + (dis.length ? esc(H.gunlerYazi(dis)) + ' ölçülmüyordu.' : '') + '</p><div class="git-sag">' + git('/pano/jetfold/eski/', 'Hataları incele') + '</div>'; } };
+        + (x.kilit && x.kilit.cikti > 0 ? '<hr class="ayrac"><div class="satir"><div><div class="ad">Reklam engelleyici kilidi çıktı</div><div class="alt">Kısa süre denendi, 19 Aralık 2026’da kapatıldı</div></div><b>' + esc(sayi(x.kilit.cikti)) + ' kez</b></div><div class="satir"><span class="ad">Engelleyiciyi kapatıp devam etti</span><b>' + esc(sayi(x.kilit.acildi)) + ' kez</b></div>' : '')
+        + '<p class="not">Sayaç yükleme denemelerini sayar (gösterimi değil). ' + (dis.length ? esc(H.gunlerYazi(dis)) + ' ölçülmüyordu.' : '') + '</p>'; } };
 
   // Satın almalar
   K.magaza = { baslik: () => 'Mağaza geliri', ikon: 'canta', sinif: 'vurgu',
     govde: (d, ar) => { const m = d.satin.magaza, n = m.adet;
-      return '<div class="buyuk">' + deger(m.deger, (v) => esc(tl(v, 0))) + '</div>' + karsCumle(m, ar, { birim: (v) => tl(v, 0) }) + '<hr class="ayrac">'
+      return '<div class="buyuk">' + magazaYaz(m, ar, (v) => esc(tl(v, 0))) + '</div>' + karsCumle(m, ar, { birim: (v) => tl(v, 0) }) + '<hr class="ayrac">'
         + '<div class="sayilar" style="--s:2"><div><div class="et">Tamamlanan satış</div><div class="d">' + esc(sayi(n)) + ' satış</div></div><div><div class="et">Satış başına</div><div class="d">' + (n && m.deger ? esc(tl(m.deger / n, 0)) : '—') + '</div></div></div>'
-        + '<p class="not">Mağaza raporlarından: App Store (geliştirici payı) ve Google Play satış raporu.' + (m.yaklasik ? ' <b>' + esc(sayi(m.yaklasik.adet)) + ' satış yeni geldi:</b> mağaza doğruladı, tutarı yaklaşık. Rapor gelince (genelde ertesi gün) kesinleşir.' : '') + '</p>' + eksikNot(m.eksik); } };
+        + '<p class="not">Sana kalan tutar: App Store ve Google Play raporlarından, vergi ve mağaza payı düşülmüş.' + (m.yaklasik ? ' <b>' + esc(sayi(m.yaklasik.adet)) + ' satış yeni geldi:</b> mağaza doğruladı, tutarı yaklaşık. Rapor gelince (genelde ertesi gün) kesinleşir.' : '') + '</p>' + (ar.bas === bugun() ? '' : eksikNot(m.eksik)); } };
   K.adimlar = { baslik: () => 'Satın alma adımları', ikon: 'katman',
     govde: (d) => { const s = d.satin;
       const a = s.adimlar, sr = (ad, n) => '<div class="satir"><span class="ad">' + ad + '</span><b>' + esc(sayi(n)) + '</b></div>';
@@ -393,15 +393,28 @@
         : '<div class="orta">' + olcmuyor('henüz sayılmıyor') + '</div><p class="alt">Jetfold bu adımları henüz göndermiyor; satın alınan ürünler ayrıca sayılıyor.</p>')
         + (s.teklif.goruldu ? '<hr class="ayrac"><div class="satir"><span class="ad">Reklamsız teklifini gördü</span><b>' + esc(sayi(s.teklif.goruldu)) + '</b></div><div class="satir"><span class="ad">Kabul etti</span><b>' + esc(sayi(s.teklif.kabul)) + '</b></div><div class="satir"><span class="ad">Geçti</span><b>' + esc(sayi(s.teklif.ret)) + '</b></div><p class="not">Oyunun reklamsız teklif sayacı.</p>' : ''); } };
   // HIRS 1: hangi ürüne bakıldı (oyunun kendi sayacı)
-  const URUN_AD = { hosgeldin: '1.000 + 1.000 altın (hoş geldin)', reklamsiz: 'Reklamları kaldır', baslangic: 'Başlangıç paketi', mini: 'Mini paket', buyuk: 'Büyük paket', usta: 'Usta paketi', dev: 'Dev paket', setaltin: 'Altın Set', setusta: 'Usta Seti', sethepsi: 'Tam Set', cephanekucuk: 'Küçük Cephane', zorbolum: 'Zor Bölüm Seti', cephanebuyuk: 'Büyük Cephane', bombakasasi: 'Bomba Kasası', uclukasasi: 'Üçlü Atış Kasası', can24: '24 Saat Sınırsız Can', haftasonu: 'Hafta Sonu Paketi', altin1000: '1.000 altın', altin5000: '5.000 altın', altin10000: '10.000 altın', altin25000: '25.000 altın', altin100000: '100.000 altın', kumbara: 'Kumbara', sezon: 'Yılbaşı sezon kartı' };
+  const URUN_AD = { hosgeldin: '1.000 + 1.000 altın (hoş geldin)', reklamsiz: 'Reklamları kaldır', baslangic: 'Başlangıç paketi', mini: 'Mini paket', buyuk: 'Büyük paket', usta: 'Usta paketi', dev: 'Dev paket', setaltin: 'Altın Set', setusta: 'Usta Seti', sethepsi: 'Tam Set', cephanekucuk: 'Küçük Cephane', zorbolum: 'Zor Bölüm Seti', cephanebuyuk: 'Büyük Cephane', bombakasasi: 'Bomba Kasası', uclukasasi: 'Üçlü Atış Kasası', can24: '24 Saat Sınırsız Can', haftasonu: 'Hafta Sonu Paketi', altin1000: '1.000 altın', altin5000: '5.000 altın', altin10000: '10.000 altın', altin25000: '25.000 altın', altin50000: '50.000 altın', altin100000: '100.000 altın', kumbara: 'Kumbara', sezon: 'Yılbaşı sezon kartı', sezonyilbasi26: 'Yılbaşı sezon kartı', magaza: 'Mağaza teklifi' };
   const YER_AD = { mg: 'mağazada', gc: 'bölüm sonunda', tb: 'top bitince', cb: 'can bitince', bt: 'bölüm başında', an: 'ana sayfada', rt: 'reklam sonrasında', vz: 'son soruda', kmb: 'kumbarada', szn: 'sezon kartında' };
   /* NEDEN 1: "Neden vazgeçtin?" cevapları */
   const NEDEN_AD = { pahali: 'Pahalı geldi', yontem: 'Ödeme yöntemim yok', bakti: 'Sadece baktım' };
+  const urunAdi = (k) => URUN_AD[k] || k;
+  /* SATIN ALAN 1 (21.12, Onur): kim aldı, kim ödemede hata aldı; satıra basınca oyuncunun kartı açılır */
+  const HATA_AD = { uy: 'Ürün mağazada açılmadı', iy: 'Bu telefonda satın alma kapalı', cd: 'İnternet yoktu', bg: 'Google Play’e bağlanamadı', rd: 'Ödeme reddedildi', bi: 'Beklenmeyen işlem', bl: 'Mağaza hata verdi' };
+  const kisiSatir = (x, alt, sag) => '<div class="satir" data-oyac="' + esc(x.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(x.ad || 'Adsız') + (x.kod ? ' <small class="soluk">#' + esc(x.kod) + '</small>' : '') + '</div><div class="alt">' + esc(alt.filter(Boolean).join(' · ')) + '</div></div><b style="text-align:right">' + sag + '</b></div>';
+  const ilkOn = (l) => l.slice(0, 10).join('') + (l.length > 10 ? '<details style="margin-top:10px"><summary class="git" style="cursor:pointer">Kalan ' + (l.length - 10) + ' kişiyi göster</summary>' + l.slice(10).join('') + '</details>' : '');
+  K.alanlar = { baslik: () => 'Satın alan oyuncular', ikon: 'kisi',
+    govde: (d) => { const l = d.satin.alanlar; if (!l) return '<p class="alt">Bu sayaç 17 Aralık 2026’da başladı.</p>'; const n = l.reduce((t, x) => t + x.n, 0), kisi = new Set(l.map((x) => x.k)).size, fark = (d.satin.magaza.adet || 0) - n;
+      return (l.length ? '<div class="orta">' + esc(sayi(kisi)) + ' kişi · ' + esc(sayi(n)) + ' satın alma</div>' + ilkOn(l.map((x) => kisiSatir(x, [gunAy(x.gun), x.ulke ? ulkeAd(x.ulke) : '', AD_PLATFORM[x.platform] || '', x.bolum ? 'Bölüm ' + x.bolum : ''], esc(urunAdi(x.urun) + (x.n > 1 ? ' × ' + x.n : '')) + (x.tl === null ? '' : '<div class="alt" style="white-space:nowrap">≈ ' + esc(tl2(x.tl)) + '</div>')))) : '<p class="bos">Bu aralıkta satın alan yok.</p>')
+        + (fark > 0 ? '<p class="not"><b>Mağaza ' + esc(sayi(fark)) + ' satış daha bildirdi:</b> oyundan kayıt gelmediği için kime ait olduğu bilinmiyor.</p>' : '') + '<p class="not">Yaklaşık tutar: vergi ve mağaza payı düşülmüş, sana kalan. Satıra basınca oyuncunun kartı açılır.</p>'; } };
+  K.hatalar = { baslik: () => 'Ödeme hatası alanlar', ikon: 'uyari',
+    govde: (d) => { const l = d.satin.hatalar; if (!l) return '<p class="alt">Bu sayaç 17 Aralık 2026’da başladı.</p>'; if (!l.length) return '<p class="bos">Bu aralıkta hata alan yok.</p>';
+      return ilkOn(l.map((x) => kisiSatir(x, [gunAy(x.gun), x.ulke ? ulkeAd(x.ulke) : '', AD_PLATFORM[x.platform] || '', urunAdi(x.urun), x.n > 1 ? sayi(x.n) + ' kez' : '', x.aldi ? 'sonra aldı' : ''], x.neden.length ? esc(x.neden.map((y) => HATA_AD[y] || y).join(', ')) : '<span class="soluk">Nedeni kayıtlı değil</span>')))
+        + '<p class="not">Ödeme ekranı açılamadı ya da mağaza ödemeyi tamamlayamadı; ücret alınmadı.</p>'; } };
   K.nedenler = { baslik: () => 'Neden almadılar?', ikon: 'canta',
     govde: (d) => { const n = d.satin.bakis && d.satin.bakis.neden; if (!n || !n.soruldu) return '<p class="bos">Bu aralıkta cevap yok.</p><p class="not">Jetfold’da “Neden vazgeçtin?” sorusu henüz sorulmuyor.</p>';
       const t = n.pahali + n.yontem + n.bakti, sus = Math.max(0, n.soruldu - t);
       return '<div class="sayilar" style="--s:3"><div><div class="et">Pahalı geldi</div><div class="d">' + esc(sayi(n.pahali)) + '</div></div><div><div class="et">Ödeme yöntemi yok</div><div class="d">' + esc(sayi(n.yontem)) + '</div></div><div><div class="et">Sadece baktı</div><div class="d">' + esc(sayi(n.bakti)) + '</div></div></div><p class="alt">' + esc(sayi(n.soruldu)) + ' kişiye soruldu' + (sus ? ' · ' + esc(sayi(sus)) + ' kişi cevap vermeden kapattı' : '') + '</p>'
-        + (n.kisiler || []).map((x) => '<div class="satir" data-oyac="' + esc(x.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(x.ad || 'Adsız') + (x.kod ? ' <small class="soluk">#' + esc(x.kod) + '</small>' : '') + '</div><div class="alt">' + esc([gunAy(x.gun), x.bolum ? 'Bölüm ' + x.bolum : '', x.urunler.map((u) => URUN_AD[u] || ({ sezonyilbasi26: 'Sezon kartı' })[u] || u).join(', ')].filter(Boolean).join(' · ')) + '</div></div><b>' + esc(NEDEN_AD[x.cevap] || 'Cevap vermedi') + '</b></div>').join(''); } };
+        + ilkOn((n.kisiler || []).map((x) => '<div class="satir" data-oyac="' + esc(x.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(x.ad || 'Adsız') + (x.kod ? ' <small class="soluk">#' + esc(x.kod) + '</small>' : '') + '</div><div class="alt">' + esc([gunAy(x.gun), x.bolum ? 'Bölüm ' + x.bolum : '', x.urunler.map((u) => urunAdi(u)).join(', ')].filter(Boolean).join(' · ')) + '</div></div><b>' + esc(NEDEN_AD[x.cevap] || 'Cevap vermedi') + '</b></div>')); } };
   K.bakis = { baslik: () => 'Hangi ürüne bakıldı', ikon: 'canta',
     govde: (d) => { const b = d.satin.bakis; if (!b) return '<div class="orta">' + olcmuyor('henüz sayılmıyor') + '</div><p class="alt">Jetfold bu adımları henüz göndermiyor; satın alınan ürünler ayrıca sayılıyor.</p>';
       if (!b.liste.length) return '<p class="bos">Bu aralıkta ürüne bakan olmadı.</p>';
@@ -414,21 +427,21 @@
   K.urunler = { baslik: () => 'Satılan ürünler', ikon: 'lira',
     govde: (d, ar) => { const s = d.satin, l = s.urunler;
       return '<div class="orta">' + esc(sayi(s.magaza.adet)) + ' paket</div><p class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(sayi(s.magaza.oncekiAdet)) + ' paket.</p>'
-        + (l.length ? l.map((x) => '<div class="satir"><div><div class="ad">' + esc(URUN_AD[x.urun] || x.urun || x.magaza) + '</div><div class="alt">' + esc(x.magaza) + ' · ' + esc(sayi(x.adet)) + ' satış' + (x.yaklasik ? ' · yaklaşık' : '') + '</div></div><b>' + esc(tl(x.tl, 0)) + '</b></div>').join('') : '<p class="bos">Bu aralıkta mağaza raporunda satış yok.</p>')
+        + (l.length ? l.map((x) => '<div class="satir"><div><div class="ad">' + esc(urunAdi(x.urun) || x.magaza) + '</div><div class="alt">' + esc(x.magaza) + ' · ' + esc(sayi(x.adet)) + ' satış' + (x.yaklasik ? ' · yaklaşık' : '') + '</div></div><b>' + esc(tl(x.tl, 0)) + '</b></div>').join('') : '<p class="bos">Bu aralıkta mağaza raporunda satış yok.</p>')
         + (s.sayac.olculuyor ? '' : '<p class="not">Oyuncu bazında satın alma sayacı 8 Aralık 2026’da başladı; seçilen tarih ondan önce.</p>') + eksikNot(s.magaza.eksik); } };
 
   // Bölümler
   K.enCokKayip = { baslik: () => 'En çok kayıp', ikon: 'bayrak', sinif: 'vurgu',
-    govde: (d, ar) => { const b = d.bolum.enCokKayip; if (!b) return '<p class="bos">Bu aralıkta yeni oyuncu yok.</p>';
+    govde: (d, ar) => { const b = d.bolum.enCokKayip; if (!b) return bolumYok(d);
       const o = b.onceki, f = o ? b.oran - o.oran : null;
-      return '<div class="buyuk zarar">' + esc(b.bolum) + '. bölümde ' + esc(yuzde(b.oran)) + '</div><p style="font-weight:600;font-size:17px;margin:6px 0 10px">' + esc(sayi(b.basladi)) + ' oyuncudan ' + esc(sayi(b.birakti)) + ' kişi ' + esc(b.bolum + 1) + '. bölüme henüz geçmedi.</p>'
+      return '<div class="buyuk zarar">' + esc(b.bolum) + '. bölümde ' + esc(yuzde(b.oran)) + '</div><p style="font-weight:600;font-size:17px;margin:6px 0 10px">' + esc(sayi(b.karar)) + ' oyuncudan ' + esc(sayi(b.birakti)) + ' kişi burada bıraktı (en az 1 gündür oynamıyor).</p>' + (b.suren ? '<p class="alt">' + esc(sayi(b.suren)) + ' kişi daha bu bölümde ama dün ya da bugün oynadı; bırakan sayılmaz.</p>' : '')
         + (b.erken ? '<p class="alt notr">Grup ' + d.bolum.enAz + ' kişiden küçük; karar için erken.</p>' : '')
         + '<p class="alt ' + (f > 0 ? 'kotu' : f < 0 ? 'iyi' : '') + '">' + (o ? esc(oncekiY(ar)) + ' ' + esc(yuzde(o.oran)) + (f ? ' · ' + esc(sayi(Math.abs(f), 1)) + ' puan ' + (f > 0 ? 'arttı' : 'azaldı') : '') : esc(oncekiDe(ar)) + ' bu bölüme gelen yoktu.') + '</p>'; } };
   K.bolumAkis = { baslik: () => 'Bölüm akışı', ikon: 'katman',
     govde: (d, ar, kid) => { const b = d.bolum, l = b.liste, kac = goster.get(kid) || 10, en = b.enCokKayip ? b.enCokKayip.bolum : null, m = Math.max(1, ...l.map((x) => x.basladi));
       return '<div class="orta">' + esc(sayi(b.kisi)) + ' kişi başladı</div><p class="alt">' + esc(oncekiDe(ar)) + ' ' + esc(sayi(b.oncekiKisi)) + ' kişi başlamıştı.</p>'
-        + '<table class="tablo"><tr><th>Bölüm</th><th></th><th>Başlayan</th><th>Bırakan</th><th>Oran</th></tr>' + l.slice(0, kac).map((x) => '<tr class="' + (x.bolum === en ? 'vurgu' : '') + '"><td>' + x.bolum + '</td><td class="cub"><span class="serit-cubuk"><i style="width:' + (100 * x.basladi) / m + '%"></i></span></td><td>' + esc(sayi(x.basladi)) + '</td><td>' + esc(sayi(x.birakti)) + '</td><td>' + esc(yuzde(x.oran)) + '</td></tr>').join('') + '</table>'
-        + '<hr class="ayrac"><p class="alt">Bırakanlar bir sonraki bölümü henüz açmayan oyunculardır (şu anki ilerlemeye göre). Grup: aralıkta kaydolup en az bir bölüm oynayanlar.</p>'
+        + '<table class="tablo"><tr><th>Bölüm</th><th></th><th>Başlayan</th><th>Bırakan</th><th>Sürüyor</th><th>Oran</th></tr>' + l.slice(0, kac).map((x) => '<tr class="' + (x.bolum === en ? 'vurgu' : '') + '"><td>' + x.bolum + '</td><td class="cub"><span class="serit-cubuk"><i style="width:' + (100 * x.basladi) / m + '%"></i></span></td><td>' + esc(sayi(x.basladi)) + '</td><td>' + esc(sayi(x.birakti)) + '</td><td>' + esc(sayi(x.suren)) + '</td><td>' + (x.karar ? esc(yuzde(x.oran)) : '—') + '</td></tr>').join('') + '</table>'
+        + '<hr class="ayrac"><p class="alt">Bıraktı: bu bölümde kalmış ve en az 1 gündür oynamıyor. Sürüyor: bu bölümde ama dün ya da bugün oynadı. Oran sürenler hariç. Grup: aralıkta kaydolup en az bir bölüm oynayanlar.</p>'
         + (l.length > kac ? '<div class="git-sag"><a class="git" href="#" data-daha="' + esc(kid) + '">Sonraki 10 bölümü göster' + ik('sag', 'k') + '</a></div>' : ''); } };
   K.bolumAyrinti = { baslik: (d) => (d.bolum.enCokKayip ? d.bolum.enCokKayip.bolum + '. bölüm ayrıntısı' : 'Bölüm ayrıntısı'), ikon: 'hedef',
     govde: (d, ar) => { const b = d.bolum.enCokKayip; if (!b) return '<p class="bos">Bırakan yok.</p>';
@@ -439,7 +452,7 @@
   // Ülkeler ve cihazlar
   K.ulkeYeni = { baslik: () => 'Yeni oyuncular', ikon: 'dunya',
     govde: (d, ar) => { const u = d.ulke.yeni, i = u.ulkeler[0];
-      return '<div class="orta">' + (i ? esc(i.ad) + ' ilk sırada' : 'Ülke bilgisi yok') + '</div><p class="alt">' + (i ? esc(sayi(i.n)) + ' yeni oyuncu · ' + esc(oncekiDe(ar)) + ' ' + esc(sayi(i.onceki)) : '') + '</p>'
+      return '<div class="orta">' + (i ? esc(i.ad) + ' ilk sırada' : 'Ülke bilgisi yok') + '</div><p class="alt">' + (i ? esc(sayi(i.n)) + ' yeni oyuncu bölüm oynadı · ' + esc(oncekiDe(ar)) + ' ' + esc(sayi(i.onceki)) : '') + '</p>'
         + u.ulkeler.map((x) => '<div style="margin:14px 0"><div class="ikili"><b>' + esc(x.ad) + '</b><span><b>' + esc(sayi(x.n)) + ' kişi</b><b style="display:inline-block;min-width:56px;text-align:right">' + esc(yuzde(x.yuzde)) + '</b></span></div><div class="serit-cubuk kalin" style="margin-top:8px"><i style="width:' + (x.yuzde || 0) + '%"></i></div></div>').join('')
         + (u.diger ? '<div class="satir"><span class="notr">Diğer ülkeler</span><b>' + esc(sayi(u.diger)) + ' kişi</b></div>' : '') + (u.bilinmiyor ? '<div class="satir"><span class="notr">Ülkesi bilinmiyor</span><b>' + esc(sayi(u.bilinmiyor)) + ' kişi</b></div>' : '')
         + '<hr class="ayrac"><div class="ikili"><b>Toplam ' + esc(sayi(u.toplam)) + ' kişi</b>' + git('#oyuncular', 'Ülkeye göre filtrele') + '</div>'; } };
@@ -451,21 +464,19 @@
         + '<p class="not">Oynayan: aralıkta oynama kaydı gelen oyuncu. Platform o günlerdeki reklam sayacından, yoksa kayıttan.</p>'; } };
   K.surum = { baslik: () => 'Oyun sürümleri', ikon: 'katman',
     govde: (d, ar) => { const s = d.ulke.surum, l = d.ulke.cihaz.surum, f = s.pay.yuzde !== null && s.oncekiPay.yuzde !== null ? s.pay.yuzde - s.oncekiPay.yuzde : null;
-      return '<div class="orta">' + (s.pay.yuzde === null ? 'Sürüm bilgisi yok' : esc(yuzde(s.pay.yuzde, 0)) + ' güncel sürümde') + '</div>'
+      return '<div class="orta">' + (s.pay.yuzde === null ? 'Sürüm bilgisi yok' : esc(yuzde(s.pay.yuzde, 0)) + ' güncel mağaza sürümünde') + '</div>'
         + (s.guncel ? '<p class="alt ' + (f > 0 ? 'iyi' : f < 0 ? 'kotu' : '') + '">' + esc(oncekiY(ar)) + ' ' + (s.oncekiPay.yuzde === null ? '—' : esc(yuzde(s.oncekiPay.yuzde, 0))) + (f ? ' · ' + esc(sayi(Math.abs(f), 0)) + ' puan ' + (f > 0 ? 'arttı' : 'azaldı') : '') + ' · güncel: ' + esc(s.guncel) + '</p>' : '')
         + '<div class="cubuklar" style="margin-top:12px">' + l.map((x) => '<div class="c" style="grid-template-columns:96px 1fr 60px 52px"><span class="ad">' + esc(x.surum) + '</span><span class="serit-cubuk"><i style="width:' + (x.yuzde || 0) + '%"></i></span><span class="d">' + esc(sayi(x.n)) + '</span><span class="d">' + esc(yuzde(x.yuzde, 0)) + '</span></div>').join('') + '</div>'
         + paketDagHtml(d.ulke.cihaz.paket)
-        + '<p class="not">Her oyuncunun aralıkta son kullandığı sürüm (reklam sayacındaki derleme numarasından). "Bilinmiyor": o günlerde reklam sayacı göndermeyen oyuncu. Canlı paket: aralıkta son oynadığı günün paket etiketi; “son” = şu an o sürüme verilen canlı paket.</p>'; } };
-  // PANO GETİRİ DÜZELT 3 EK: sürüm başına canlı paket dağılımı, ör. "1.3.1: 420 oyuncu — 13SURUM19 (son): 300 · eski paket: 120"
+        + '<p class="not">Her oyuncunun aralıkta son kullandığı sürüm (reklam sayacındaki derleme numarasından). "Bilinmiyor": o günlerde reklam sayacı göndermeyen oyuncu.</p>'; } };
+  // Canlı güncelleme (paket) dağılımı: mağaza sürümünden ayrı şey. PANO KAPANIS 1: "sürüm" değil "oyun paketi" yazılır
   function paketDagHtml(l) {
     if (!l || !l.length) return '';
-    const sat = (x) => {
-      const g = x.guncel.map((p) => '<span class="kar">' + 'Güncel sürüm: ' + esc(sayi(p.n)) + '</span>'), es = topla(x.eski), e = x.eski.length ? ['<span class="soluk" title="' + esc(x.eski.map((p) => p.etiket + ': ' + p.n).join(', ')) + '">eski sürüm: ' + esc(sayi(es)) + '</span>'] : [];
-      const b = x.bilinmiyor ? ['<span class="soluk">sürümü bilinmiyor: ' + esc(sayi(x.bilinmiyor)) + '</span>'] : [];
-      return '<div style="margin:4px 0"><b>' + esc(x.surum === 'bilinmiyor' ? 'Sürüm bilinmiyor' : x.surum) + ':</b> ' + esc(sayi(x.n)) + ' oyuncu — ' + [...g, ...e, ...b].join(' · ') + '</div>';
-    };
     const topla = (l) => l.reduce((a, p) => a + p.n, 0);
-    return '<hr class="ayrac"><p style="font-weight:700;margin:8px 0 4px">Canlı paket</p>' + l.map(sat).join('');
+    const sat = (x) => { const g = topla(x.guncel), e = topla(x.eski);
+      const p = [g ? '<span class="kar">güncel paket ' + esc(sayi(g)) + '</span>' : '', e ? '<span class="soluk">eski paket ' + esc(sayi(e)) + '</span>' : '', x.bilinmiyor ? '<span class="soluk">paketi bilinmiyor ' + esc(sayi(x.bilinmiyor)) + '</span>' : ''].filter(Boolean);
+      return '<div style="margin:4px 0"><b>' + esc(x.surum === 'bilinmiyor' ? 'Mağaza sürümü bilinmiyor' : x.surum) + ':</b> ' + esc(sayi(x.n)) + ' oyuncu — ' + p.join(' · ') + '</div>'; };
+    return '<hr class="ayrac"><p style="font-weight:700;margin:8px 0 4px">Oyun paketi (mağazasız, sessiz inen güncelleme)</p>' + l.map(sat).join('') + '<p class="not">Yeni kuran oyuncu ilk açılışta mağazadaki paketle oynar; güncel paket arkadan iner ve sonraki açılışta gelir. “Eski paket” çoğunlukla budur.</p>';
   }
 
   /* ───────── kart kabuğu ───────── */
@@ -498,13 +509,13 @@
   /* ───────── ekranlar ───────── */
   const EKRANLAR = {
     genel: { baslik: 'Genel bakış', ana: true, alt: 'ozet', serit: 'oyuncu',
-      kartlar: [['gelirGider', 's8 o1 kahraman'], ['yeniOyuncular', 'sadece-tel o3'], ['yeniOyuncularMasa', 'sadece-masa s6 o3'], ['uyarilar', 's4 o2'], ['toplamKayitli', 's12 o2'], ['#Raporlar', 'sadece-tel o4'], ['kampanyaOzet', 'sadece-tel o5'], ['kampanyaMasa', 'sadece-masa s6 o4'], ['#Diğer raporlar', 'sadece-masa o5'], ['reklamOzet', 's3 o6'], ['satinOzet', 's3 o7'], ['bolumOzet', 's3 o8'], ['ulkeOzet', 's3 o9']] },
+      kartlar: [['gelirGider', 's8 o1 kahraman'], ['yeniOyuncularMasa', 's6 o3'], ['uyarilar', 's4 o2'], ['toplamKayitli', 's12 o2'], ['kampanyaMasa', 's6 o4'], ['#Diğer raporlar', 'o5'], ['reklamOzet', 's3 o6'], ['satinOzet', 's3 o7'], ['bolumOzet', 's3 o8'], ['ulkeOzet', 's3 o9']] },
     'oyuncu-ozeti': { baslik: 'Oyuncu özeti', geri: ['#genel', 'Genel bakış'], alt: 'oyuncular', serit: 'oyuncu', kartlar: [['yeniDetay', 'tam'], ['takip'], ['aktif'], ['toplamKayitli'], ['kurulumOyun'], ['geriDonen'], ['ilkGun'], ['maliyet']] },
     gelir: { baslik: 'Gelir ve gider', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'harcama', kartlar: [['sonuc', 'tam'], ['harcama'], ['kazanc'], ['gunluk', 'tam']] },
     kampanyalar: { baslik: 'Kampanyalar', geri: ['#genel', 'Genel bakış'], alt: 'kampanyalar', serit: 'harcama', ozel: true },
     getiri: { baslik: 'Reklamdan gelenler', geri: ['#kampanyalar', 'Kampanyalar'], alt: 'kampanyalar', serit: 'harcama', ozel: true },      // PANO REKLAM GETİRİ 1
     reklamlar: { baslik: 'Oyun içi reklamlar', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'reklam', kartlar: [['admob', 'tam'], ['gosterim'], ['gosterilemeyen']] },
-    satin: { baslik: 'Satın almalar', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'satin', kartlar: [['magaza', 'tam'], ['adimlar'], ['nedenler'], ['bakis'], ['urunler']] },
+    satin: { baslik: 'Satın almalar', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'satin', kartlar: [['magaza', 'tam'], ['alanlar'], ['hatalar'], ['adimlar'], ['nedenler'], ['bakis'], ['urunler']] },
     bolumler: { baslik: 'Bölümler', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'bolum', kartlar: [['enCokKayip'], ['bolumAyrinti'], ['bolumAkis', 'tam']] },
     ulkeler: { baslik: 'Ülkeler ve cihazlar', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'cihaz', kartlar: [['ulkeYeni'], ['platform'], ['surum']] },
     jfozel: { baslik: 'Market ve grafik', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'satin', ozel: true },      // 21 Ara 2026 (Jetfold'a özel)
@@ -512,8 +523,7 @@
     oyuncu: { baslik: 'Oyuncu geçmişi', geri: ['#oyuncular', 'Oyuncular'], alt: 'oyuncular', serit: 'tekOyuncu', ozel: true }
   };
   const MENU = [['PANO', [['#genel', 'Genel bakış', 'ev'], ['#oyuncular', 'Oyuncular', 'kisi'], ['#oyuncu-ozeti', 'Oyuncu özeti', 'kisi']]],
-    ['RAPORLAR', [['#gelir', 'Gelir ve gider', 'cuzdan'], ['#kampanyalar', 'Kampanyalar', 'megafon'], ['#getiri', 'Reklamdan gelenler', 'hedef'], ['#reklamlar', 'Oyun içi reklamlar', 'oynat'], ['#satin', 'Satın almalar', 'canta'], ['#jfozel', 'Market ve grafik', 'grafik'], ['#bolumler', 'Bölümler', 'katman'], ['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]],
-    ['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]];
+    ['RAPORLAR', [['#gelir', 'Gelir ve gider', 'cuzdan'], ['#kampanyalar', 'Kampanyalar', 'megafon'], ['#getiri', 'Reklamdan gelenler', 'hedef'], ['#reklamlar', 'Oyun içi reklamlar', 'oynat'], ['#satin', 'Satın almalar', 'canta'], ['#jfozel', 'Market ve grafik', 'grafik'], ['#bolumler', 'Bölümler', 'katman'], ['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]], ['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]];      // PANO KAPANIS 1: iki eski pano menüden kalktı (adresleri duruyor: /pano/ayrinti.html, /pano/sade.html)
   const ALT = [['ozet', '#genel', 'Özet', 'ev'], ['oyuncular', '#oyuncular', 'Oyuncular', 'kisi'], ['kampanyalar', '#kampanyalar', 'Kampanyalar', 'megafon'], ['raporlar', '#gelir', 'Raporlar', 'grafik']];
 
   function rota() {
@@ -522,6 +532,16 @@
     if (h === 'takip') { takip.ac = true; return { ad: 'oyuncular' }; }
     return { ad: EKRANLAR[h] ? h : 'genel' };
   }
+  // PANO KUR 1 (21.12, Onur): sağ üstte güncel kurlar (TCMB döviz satış). Rupi, real, Meksika ve Filipin pesosunu TCMB yayımlamaz: TCMB doları × Avrupa Merkez Bankası çapraz kuru
+  let kurSon = null, kurAcik = false;
+  const kurTl = (v) => sayi(v, v < 10 ? 3 : 2);
+  function kurHtml() {
+    const k = kurSon; if (!k || !k.liste || !k.liste.length) return '';
+    return '<span class="kur-et">' + (k.yedek ? 'Kur (TCMB’ye ulaşılamadı, son bilinen)' : 'TCMB döviz satış · ' + esc(gunAy(k.gun))) + '</span>'
+      + k.liste.map((x, i) => '<span class="kur' + (i > 1 && !kurAcik ? ' kur-ek' : '') + '" title="' + esc('1 ' + x.ad + ' = ' + kurTl(x.tl) + ' TL' + (x.kaynak === 'capraz' ? ' (TCMB doları ve Avrupa Merkez Bankası çapraz kurundan)' : '')) + '"><b>' + esc(x.para) + '</b> ' + esc(kurTl(x.tl)) + '</span>').join('')
+      + '<button type="button" class="kur-ac" data-kurac>' + (kurAcik ? 'Azalt' : 'Tüm kurlar') + '</button>';
+  }
+  function kurCiz(k) { if (k) kurSon = k; const el = $('kurlar'); if (el) el.innerHTML = kurHtml(); }
   function iskelet(ro) {
     const e = EKRANLAR[ro.ad], ar = H.aralik(sekme, bugun());
     const yan = '<aside class="yan"><div class="marka">' + LOGO + 'Jetfold</div>' + MENU.map(([g, l]) => '<div class="grup">' + g + '</div>' + l.map(([h, a, i]) => '<a class="ogee' + (h === '#' + ro.ad || (ro.ad === 'oyuncu' && h === '#oyuncular') ? ' secili' : '') + '" href="' + h + '">' + ik(i) + esc(a) + (h === '#oyuncular' ? '<span class="nokta canli"></span>' : '') + '</a>').join('')).join('')
@@ -530,9 +550,11 @@
     const secici = '<div class="secici" role="group" aria-label="Tarih">' + [['bugun', 'Bugün'], ['dun', 'Dün'], ['7', '7 gün'], ['30', '30 gün']].map(([t, a]) => '<button type="button" data-sekme="' + t + '" class="' + (sekme.tur === t ? 'secili' : '') + '">' + a + '</button>').join('')
       + '<button type="button" data-sekme="ozel" class="' + (sekme.tur === 'ozel' ? 'secili' : '') + '">' + ik('takvim', 'k') + 'Özel aralık</button></div>';
     const bas = '<div class="baslik-alan"><div class="baslik-satir"><h1 id="ekranBaslik">' + esc(e.baslik) + '</h1><span class="tarih-yazi">' + esc(H.aralikYazi(ar.bas, ar.bit, innerWidth >= 1100)) + '<span class="onceki-yazi">/ Önceki dönem ' + esc(H.aralikKisa(ar.onceki.bas, ar.onceki.bit)) + '</span></span></div>' + secici + '</div>';
+    // TELEFON 1 (21.12, Onur: "telden açınca eksik gibi"): raporlar arası geçiş telefonda da tek dokunuş (masada soldaki menü)
+    const rapor = e.alt === 'raporlar' ? '<nav class="rapor-sekme" aria-label="Raporlar">' + MENU[1][1].filter((x) => x[0] !== '#kampanyalar' && x[0] !== '#getiri').map(([h, a]) => '<a href="' + h + '"' + (h === '#' + ro.ad ? ' class="secili" aria-current="page"' : '') + '>' + esc(a) + '</a>').join('') + '</nav>' : '';
     const serit = '<div class="serit" id="serit"><div class="sol"><span class="nokta canli"></span><span id="seritYazi">…</span><span class="harfler" id="seritHarf"></span><span class="ek" id="seritEk"></span></div><span id="seritBag"></span></div>';
     const alt = '<nav class="alt-cubuk">' + ALT.map(([a, h, y, i]) => '<a href="' + h + '" class="' + (e.alt === a ? 'secili' : '') + '"><span class="ik">' + ik(i) + '</span>' + y + '</a>').join('') + '</nav>';
-    return '<div class="kabuk">' + yan + '<main class="ana' + (e.ana ? '' : ' uzun-ekran') + '">' + ust + korumaHtml() + bas + serit + '<div id="icerik"></div></main></div>' + alt;
+    return '<div class="kabuk">' + yan + '<main class="ana' + (e.ana ? '' : ' uzun-ekran') + '"><div class="kurlar" id="kurlar">' + kurHtml() + '</div>' + ust + korumaHtml() + bas + rapor + serit + '<div id="icerik"></div></main></div>' + alt;
   }
   function kartIzgara(e) {
     if (e.kartlar && EKRANLAR.genel === e) return '<div class="izgara">' + e.kartlar.map(([kid, s]) => (kid.startsWith('#') ? '<h2 class="bolum-baslik ' + s + '">' + esc(kid.slice(1)) + '</h2>' : kabuk(kid, K[kid], s))).join('') + '</div>';
@@ -543,7 +565,7 @@
     const no = ++ekranNo, ro = rota(), e = EKRANLAR[ro.ad];
     document.title = e.baslik + ' · Jetfold Pano';
     $('uygulama').innerHTML = iskelet(ro);
-    const ic = $('icerik');
+    const ic = $('icerik'), rs = document.querySelector('.rapor-sekme .secili'); if (rs) rs.parentNode.scrollLeft = rs.offsetLeft - 60;
     if (ro.ad === 'kampanyalar') return kampanyaEkran(ic, no);
     if (ro.ad === 'oyuncular') return oyuncularEkran(ic, no);
     if (ro.ad === 'oyuncu') return oyuncuEkran(ic, no, ro.k);
@@ -555,7 +577,7 @@
     seritCiz();
     guncelYaz();
   }
-  async function guncelYaz() { try { const d = await veriAl(sekme); const el = $('sonGuncel'); if (el) el.textContent = saatYaz(d.hesaplandi || d.zaman) + ' · Türkiye saati'; } catch (e) { /* kartlar kendi hatasını yazar */ } }
+  async function guncelYaz() { try { const d = await veriAl(sekme); kurCiz(d.kurBilgi); const el = $('sonGuncel'); if (el) el.textContent = saatYaz(d.hesaplandi || d.zaman) + ' · Türkiye saati'; } catch (e) { /* kartlar kendi hatasını yazar */ } }
   const saatYaz = (ms) => (ms ? new Date(Number(ms) + H.SAAT_FARK).toISOString().slice(11, 16).replace(':', '.') : '—');
 
 
@@ -594,11 +616,11 @@
       const l = k.liste.slice().sort(sira === 'pahali' ? (a, b) => (b.birimTl ?? -1) - (a.birimTl ?? -1) || b.tl - a.tl : (a, b) => b.tl - a.tl);
       const tkK = (d.para.gider.kanallar || []).find((x) => x.id === 'tiktok'), tikTl = tkK ? (Number(tkK.tl) || 0) - k.liste.reduce((a, c) => a + (c.kanal === 'tiktok' ? Number(c.tl) || 0 : 0), 0) : 0;
       $('kmpListe').innerHTML = (gadsHata ? '<div class="hata-kutu">Google Ads bağlantısı çalışmıyor (' + esc(gadsHata) + '). Google kuran sayısı eksik olabilir.</div>' : '') + '<div class="liste-bas"><h2>' + l.length + ' kampanya</h2><a class="git" href="#" id="kmpSira">' + (sira === 'pahali' ? 'En çok harcayandan başla' : 'En pahalıdan başla') + '</a></div>'
-        + '<p style="font-weight:700;margin:6px 2px 10px">Kurulum başına hedef en fazla ' + esc(tl(k.hedefTl)) + '.</p><div style="display:flex;gap:10px;margin:0 2px 16px">' + (k.sayac.iyi ? '<span class="rozet iyi">' + k.sayac.iyi + ' iyi</span>' : '') + (k.sayac.pahali ? '<span class="rozet kotu">' + k.sayac.pahali + ' pahalı</span>' : '') + (k.sayac.tiklama ? '<span class="rozet gri">' + k.sayac.tiklama + ' tıklama</span>' : '') + (k.sayac.sifir ? '<span class="rozet kotu">' + k.sayac.sifir + ' kurulum yok</span>' : '') + (k.sayac.olcmez ? '<span class="rozet gri">' + k.sayac.olcmez + ' ölçülemiyor</span>' : '') + '</div>'
+        + '<p style="font-weight:700;margin:6px 2px 10px">Kurulum başına hedef en fazla ' + esc(tl(k.hedefTl)) + '.</p><div style="display:flex;gap:10px;margin:0 2px 16px">' + (k.sayac.iyi ? '<span class="rozet iyi">' + k.sayac.iyi + ' iyi</span>' : '') + (k.sayac.pahali ? '<span class="rozet kotu">' + k.sayac.pahali + ' pahalı</span>' : '') + (k.sayac.az ? '<span class="rozet gri">' + k.sayac.az + ' yorum için az</span>' : '') + (k.sayac.tiklama ? '<span class="rozet gri">' + k.sayac.tiklama + ' tıklama</span>' : '') + (k.sayac.sifir ? '<span class="rozet kotu">' + k.sayac.sifir + ' kurulum yok</span>' : '') + (k.sayac.olcmez ? '<span class="rozet gri">' + k.sayac.olcmez + ' ölçülemiyor</span>' : '') + '</div>'
         + '<div class="liste-izgara">' + l.map((c) => kabuk('kmp:' + c.kanal + '|' + c.ad, { ikon: 'megafon' })).join('') + '</div>'
         + (tikTl > 1 ? '<p class="not">Kapanan TikTok tıklama kampanyaları listede yok, harcaması toplam gidere dahil: ' + esc(tl(tikTl, 0)) + '.</p>' : '')
         + (d.para.gider.haric.length ? '<p class="not">Sayılmayan kampanyalar (adı "Jetfold" ya da "JF" ile başlamıyor): ' + esc(d.para.gider.haric.map((x) => x.kanalAd + ' · ' + x.ad + ' ' + tl(x.tl, 0)).join('; ')) + '.</p>' : '')
-        + '<p class="not"><b>Kuran:</b> oyunu telefonuna yükleyen (her reklam platformunun kendi sayısı; birkaç saat geç gelebilir, o zaman “en az” yazar). <b>Oynayan:</b> oyunu açıp Kabul’e basan, yani oyuna giren (bizim oyuncu kaydımız; Google’da GA4 daha çok saydıysa o). Oynayan 16.12’den önce ölçülmüyordu, 16.12 de eksik. TikTok’un oynayanı Google Play bilgisinden eşleme. iPhone’da Google yalnız ilk açılışı sayar, kuran ve oynayan aynı çıkar; Meta ve TikTok’ta iPhone oynayanı kampanyaya bağlanamaz (Apple kuralı). Meta kurulumu 1.3.2 telefonlara gelince sayılmaya başlar. İyi: kuran başı fiyat hedefin altında.</p>';
+        + '<p class="not"><b>Kuran:</b> oyunu telefonuna yükleyen (her reklam platformunun kendi sayısı; birkaç saat geç gelebilir, o zaman “en az” yazar). <b>Oynayan:</b> oyunu açıp Kabul’e basan, yani oyuna giren (bizim oyuncu kaydımız; Google’da GA4 daha çok saydıysa o). Oynayan 16.12’den önce ölçülmüyordu, 16.12 de eksik. TikTok’un oynayanı Google Play bilgisinden eşleme. iPhone’da Google yalnız ilk açılışı sayar, kuran ve oynayan aynı çıkar; Meta ve TikTok’ta iPhone oynayanı kampanyaya bağlanamaz (Apple kuralı). İyi: kuran başı fiyat hedefin altında; 10’dan az kurulumla yorum yapılmaz.</p>';
       $('kmpSira').onclick = (ev) => { ev.preventDefault(); siralama.set('kmp', sira === 'pahali' ? 'harcama' : 'pahali'); ekranCiz(); };
       for (const c of l) kartDoldur('kmp:' + c.kanal + '|' + c.ad, no);
     } catch (e) { if (e instanceof YetkiHata) return girisGoster('Anahtar geçersiz.'); $('kmpListe').innerHTML = '<div class="hata-kutu">Veri alınamadı: ' + esc(e.message) + '</div>'; }
@@ -621,14 +643,14 @@
       const tp = c && c.toplamKayitli && c.toplamKayitli.toplam !== null && c.toplamKayitli.toplam !== undefined ? ' · toplam ' + sayi(c.toplamKayitli.toplam) + ' oyuncu' : '';
       if ($('seritEk')) $('seritEk').textContent = '';
       bag(e.serit === 'oyuncu' ? '#oyuncular' : e.serit === 'oyuncuOzet' ? '#oyuncu-ozeti' : '#oyuncular', e.serit === 'oyuncuOzet' ? 'Oyuncu özeti' : 'Oyuncu listesi');
-      try { const d = await veriAl(sekme); if (!$('seritYazi')) return; const et = donemEt(sar); y.textContent = (et.endsWith(':') ? et.slice(0, -1) + ':' : et.charAt(0).toLocaleUpperCase('tr') + et.slice(1)) + ' ' + sayi(d.oyuncu.yeni.toplam) + ' yeni oyuncu katıldı' + tp + '.'; }
+      try { const d = await veriAl(sekme); if (!$('seritYazi')) return; const et = donemEt(sar); y.textContent = (et.endsWith(':') ? et.slice(0, -1) + ':' : et.charAt(0).toLocaleUpperCase('tr') + et.slice(1)) + ' ' + sayi(d.oyuncu.yeni.toplam) + ' oyuncu kaydoldu' + tp + '.'; }
       catch (er) { y.textContent = 'Yeni oyuncu bilgisi alınamadı'; }
       return;
     }
     const oyn = () => (kisi === null ? 'Canlı bilgi alınamadı' : kisi ? 'Şu an ' + sayi(kisi) + ' kişi oynuyor' : 'Şu an oynayan yok');
     if (c && $('seritHarf')) $('seritHarf').innerHTML = c.harfler.map((h) => '<span style="background:' + renk(h) + '">' + esc(h) + '</span>').join('') + (c.simdiOyunda > 3 ? '<span style="background:#ECEAF4;color:var(--ikinci)">+' + (c.simdiOyunda - 3) + '</span>' : '');
     const toplamYazi = c && c.toplamKayitli && c.toplamKayitli.toplam !== null && c.toplamKayitli.toplam !== undefined ? ' · toplam ' + sayi(c.toplamKayitli.toplam) + ' oyuncu' : '';
-    if (c && $('seritEk') && e.serit === 'oyuncu') $('seritEk').textContent = 'Bugün ' + sayi(c.bugunYeni ?? (c.toplamKayitli ? c.toplamKayitli.bugun : 0)) + ' yeni oyuncu katıldı' + toplamYazi + '.';
+    if (c && $('seritEk') && e.serit === 'oyuncu') $('seritEk').textContent = 'Bugün ' + sayi(c.bugunYeni ?? (c.toplamKayitli ? c.toplamKayitli.bugun : 0)) + ' oyuncu kaydoldu' + toplamYazi + '.';
     else if (c && $('seritEk') && e.serit === 'oyuncuOzet' && toplamYazi) $('seritEk').textContent = 'Toplam ' + sayi(c.toplamKayitli.toplam) + ' oyuncu.';
     if (e.serit === 'oyuncu') { y.textContent = oyn(); bag(ro.ad === 'genel' ? '#oyuncular' : '#oyuncular', ro.ad === 'genel' ? (innerWidth >= 1100 ? 'Canlı oyuncu listesi' : 'Oyuncu listesi') : 'Oyuncu listesi'); }
     else if (e.serit === 'oyuncuOzet') { y.textContent = oyn(); bag('#oyuncu-ozeti', 'Oyuncu özeti'); }
@@ -642,7 +664,7 @@
       const b = await bugunAl(); if (!b || !$('seritYazi')) return;
       if (e.serit === 'harcama') { y.textContent = b.para.gider.deger === null ? 'Bugünün harcama raporu henüz yok' : 'Bugün şu ana kadar ' + tl(b.para.gider.deger, 0) + ' harcandı'; bag('#genel', 'Özet'); }
       else if (e.serit === 'reklam') { y.textContent = 'Bugün oyunda ' + sayi(b.reklam.cur.toplam) + ' reklam gösterildi'; bag('#gelir', 'Gelir özeti'); }
-      else if (e.serit === 'satin') { y.textContent = b.satin.sayac.olculuyor ? 'Bugün ' + sayi(b.satin.sayac.adet) + ' satış' : 'Bugün satış yok'; bag('#gelir', 'Gelir özeti'); }
+      else if (e.serit === 'satin') { y.textContent = b.satin.magaza.adet ? 'Bugün ' + sayi(b.satin.magaza.adet) + ' satış' : 'Bugün henüz satış yok'; bag('#gelir', 'Gelir özeti'); }
     }
   }
 
@@ -667,7 +689,7 @@
   const takipListe = () => (takip.veri ? takip.veri.kartlar.filter((k) => takip.set.has(k.k)) : []);
   function takipOzet() {
     const l = takipListe().sort((a, b) => sonAn(b) - sonAn(a)); if (!takip.veri) return '<div class="yukleniyor">Yükleniyor…</div>';
-    return (l.length ? l.slice(0, 8).map((k) => '<div class="satir" data-oyac="' + esc(k.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(k.ad || 'Adsız') + (k.kod ? ' <small class="soluk">#' + esc(k.kod) + '</small>' : '') + '</div><div class="alt">' + esc(oyunda(k) ? neredeYaz(k) : k.sonZaman ? 'Son ' + saatYaz(k.sonZaman) : k.sonGun ? 'Son ' + gunAy(k.sonGun) : '') + (k.altin === null || k.altin === undefined ? '' : ' · ' + esc(sayi(k.altin)) + ' altın') + '</div></div><b>Bölüm ' + esc(sayi(k.bolum || 0)) + '</b></div>').join('') : '<p class="bos">Henüz kimseyi takip etmiyorsun. Oyuncu kartındaki ☆ işaretine bas.</p>') + '<p style="margin:12px 0 0">' + git('#takip', 'Takip ettiklerimi aç') + '</p>';
+    return (l.length ? l.slice(0, 8).map((k) => '<div class="satir" data-oyac="' + esc(k.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(k.ad || 'Adsız') + (k.kod ? ' <small class="soluk">#' + esc(k.kod) + '</small>' : '') + '</div><div class="alt">' + esc(oyunda(k) ? neredeYaz(k) : sonYaz(k) ? 'Son ' + sonYaz(k) : '') + (k.altin === null || k.altin === undefined ? '' : ' · ' + esc(sayi(k.altin)) + ' altın') + '</div></div><b>Bölüm ' + esc(sayi(k.bolum || 0)) + '</b></div>').join('') : '<p class="bos">Henüz kimseyi takip etmiyorsun. Oyuncu kartındaki ☆ işaretine bas.</p>') + '<p style="margin:12px 0 0">' + git('#takip', 'Takip ettiklerimi aç') + '</p>';
   }
   const oyunda = (k) => (anlar ? anlar.has(k.k) : k.simdi !== undefined ? k.simdi : k.dakikaOnce !== null && k.dakikaOnce <= 10);
   const neredeYaz = (k) => { const a = anlar && anlar.get(k.k); return !a || !a.kesin ? 'Şu an oyunda' : a.yer === 'oyun' && a.bolum ? 'Şu an ' + a.bolum + '. bölümde' : 'Şu an menüde'; };
@@ -689,7 +711,7 @@
       + (k.altin === null || k.altin === undefined ? '' : '<p class="alt" style="margin:0 0 8px">Elinde <b>' + esc(sayi(k.altin)) + ' altın</b> var</p>')
       + '<div class="sayilar"><div><div class="et">Geçtiği bölüm</div><div class="d">' + esc(sayi(x.gecti)) + '</div></div><div><div class="et">Reklam</div><div class="d">' + esc(sayi(x.reklam)) + '</div></div><div><div class="et">Ödüllü izledi</div><div class="d">' + esc(sayi(x.odullu)) + '</div></div><div><div class="et">Alışveriş</div><div class="d">' + (x.satin ? esc(sayi(x.satin)) + ' satış' : '0') + '</div></div></div>'
       + '<p class="alt ' + (f > 0 ? 'iyi' : f < 0 ? 'kotu' : '') + '">' + esc(kars) + (x.kazancTl > 0 ? ' <span class="kar" title="Seçili aralıkta tahmini reklam geliri + satın alma">· Kazanç ' + esc(tl2(x.kazancTl)) + '</span>' : '') + '</p>'
-      + '<div class="oy-alt-satir">' + (canliMi ? '<span class="simdi"><span class="nokta canli"></span>' + esc(neredeYaz(k)) + '</span>' : '<span>' + (k.sonZaman ? 'Son ' + esc(saatYaz(k.sonZaman)) : k.sonGun ? 'Son ' + esc(gunAy(k.sonGun)) : '') + '</span>')
+      + '<div class="oy-alt-satir">' + (canliMi ? '<span class="simdi"><span class="nokta canli"></span>' + esc(neredeYaz(k)) + '</span>' : '<span>' + (sonYaz(k) ? 'Son ' + esc(sonYaz(k)) : '') + '</span>')
       + '<span>' + (k.kayitGunu === bugun() ? 'İlk günü' : k.geriDondu ? 'Geri döndü' : k.geriDondu === false ? 'Dönmedi' : '') + '</span>' + git('#oyuncu/' + encodeURIComponent(k.k), 'Geçmiş') + '</div></section>';
   }
   function suz(l, ar) {
@@ -710,10 +732,11 @@
     return o;
   }
   /* ── PANO LİSTE 1: liste görünümü (sütun başlığına basınca sıralanır) ── */
+  const sonYaz = (k) => (k.sonZaman ? (H.gunTr(Number(k.sonZaman)) === bugun() ? '' : gunAy(H.gunTr(Number(k.sonZaman))) + ' ') + saatYaz(k.sonZaman) : k.sonGun ? gunAy(k.sonGun) : '');      // gün yazılmazsa dünkü 22.08 bugün sanılıyordu
   const sonAn = (k) => (oyunda(k) ? 9e15 : k.sonZaman || (k.sonGun ? Date.parse(k.sonGun) : 0));
   const SUTUN = [      // [anahtar, başlık, değer(k, x), yazı(k, x), metin mi]
     ['ad', 'Oyuncu', (k) => String(k.ad || '').toLocaleLowerCase('tr'), null, true],
-    ['son', 'Son görülme', (k) => sonAn(k), (k) => (oyunda(k) ? '<span class="simdi-k"><span class="nokta canli"></span>' + esc(neredeYaz(k).replace('Şu an ', '')) + '</span>' : k.sonZaman ? esc(saatYaz(k.sonZaman)) : k.sonGun ? esc(gunAy(k.sonGun)) : '–')],
+    ['son', 'Son görülme', (k) => sonAn(k), (k) => (oyunda(k) ? '<span class="simdi-k"><span class="nokta canli"></span>' + esc(neredeYaz(k).replace('Şu an ', '')) + '</span>' : esc(sonYaz(k) || '–'))],
     ['bolum', 'Bölüm', (k) => k.bolum || 0, (k) => (k.bitti ? 'Bitirdi' : esc(sayi(k.bolum || 0)))],
     ['gecti', 'Geçtiği', (k, x) => x.gecti, (k, x) => esc(sayi(x.gecti)), false, 1],
     ['deneme', 'Deneme', (k, x) => x.deneme, (k, x) => esc(sayi(x.deneme)), false, 1],
@@ -745,7 +768,8 @@
   }
   const aralikSorgu = (ar) => (sekme.tur === 'ozel' ? { bas: ar.bas, bit: ar.bit } : { aralik: sekme.tur });
   async function tabloAl(ar) { const a = JSON.stringify(aralikSorgu(ar)) + ar.bit; const t = await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'tablo', ...aralikSorgu(ar) }); oyListe.tablo = t; oyListe.tabloAralik = a; }
-  const tabloGerek = () => oyListe.gorunum === 'liste' || oyListe.suzgec.sira !== 'son';
+  const suzgecVar = () => { const s = oyListe.suzgec; return !!(s.ulke || s.platform || s.surum || s.odullu || s.geri || s.reklamsiz || s.satin); };
+  const tabloGerek = () => oyListe.gorunum === 'liste' || oyListe.suzgec.sira !== 'son' || suzgecVar();      // PANO KAPANIS 1 (P18): süzgeç ekrandaki birkaç karta değil, aralıktaki bütün oyunculara uygulanır
   // 5 sn'de bir: yalnız Oyuncular açıkken ve sayfa görünürken
   let anSuruyor = false, tabloZaman = 0;
   async function anTazele() {
@@ -786,7 +810,7 @@
       const tumu = tabloGerek(), aramada = !!(oyListe.ara && oyListe.araYazi); $('kartBolum').hidden = tumu; $('siraliBolum').hidden = !tumu || (aramada && oyListe.gorunum === 'liste');
       if (tumu && !$('siraliBolum').hidden) {
         const t = oyListe.tablo, secili = $('sSira').selectedOptions[0];
-        $('siraliBaslik').textContent = oyListe.gorunum === 'liste' ? 'Oyuncu listesi' : 'Sıralama: ' + (secili ? secili.textContent : '');
+        $('siraliBaslik').textContent = oyListe.gorunum === 'liste' ? 'Oyuncu listesi' : s.sira === 'son' ? (t ? 'Süzgece uyan ' + sayi(suz(t.kartlar, ar).length) + ' oyuncu' : 'Süzgece uyan oyuncular') : 'Sıralama: ' + (secili ? secili.textContent : '');
         $('siraliAlt').textContent = !t ? '' : H.aralikYazi(t.bas, t.bit) + ' oynayan ya da kaydolan ' + sayi(t.kartlar.length) + (t.kesildi ? '+' : '') + ' oyuncu · şu an oyunda ' + sayi(anlar ? anCanli.n : t.kartlar.filter((k) => k.simdi).length) + (oyListe.gorunum === 'liste' ? ' · başlığa bas, sırala' : '');
         const kay = $('oyTablo') ? $('oyTablo').scrollLeft : 0, l = t ? suz(t.kartlar, ar) : [];
         $('siraliListe').innerHTML = !t ? '<div class="yukleniyor">Yükleniyor…</div>' : !l.length ? '<p class="bos">Bu süzgece uyan oyuncu yok.</p>' : oyListe.gorunum === 'liste' ? listeHtml(l, ar) : '<div class="liste-izgara">' + l.slice(0, oyListe.sirali).map((k) => oyuncuKart(k, 'oy:' + k.k)).join('') + '</div>' + (l.length > oyListe.sirali ? '<button type="button" class="genis-dugme" id="siraliDaha">Devamını göster' + ik('asagi', 'k') + '</button>' : '');
@@ -815,7 +839,7 @@
     for (const b of ic.querySelectorAll('[data-gor]')) b.onclick = () => { oyListe.gorunum = b.dataset.gor; depoYaz('ks.pano.oyGorunum', oyListe.gorunum); ciz(); tabloIste(); };
     ic.onclick = (ev) => { const b = ev.target.closest('[data-sut]'); if (!b) return; const x = SUTUN.find((y) => y[0] === b.dataset.sut);
       if (oyListe.sut === x[0]) oyListe.yon = -oyListe.yon; else { oyListe.sut = x[0]; oyListe.yon = x[4] ? 1 : -1; } ciz(); };
-    for (const [id, a] of [['sGeri', 'geri'], ['sReklam', 'reklamsiz'], ['sSatin', 'satin']]) $(id).onchange = (ev) => { s[a] = ev.target.checked; ciz(); };
+    for (const [id, a] of [['sGeri', 'geri'], ['sReklam', 'reklamsiz'], ['sSatin', 'satin']]) $(id).onchange = (ev) => { s[a] = ev.target.checked; oyListe.sirali = 12; ciz(); tabloIste(); };
     $('takipAc').onclick = () => { takip.ac = !takip.ac; if (!takip.ac && location.hash === '#takip') history.replaceState(null, '', '#oyuncular'); ciz(); };
     takipAl();
     $('tumSuzgec').onclick = (ev) => { ev.preventDefault(); oyListe.tumSuzgec = !oyListe.tumSuzgec; $('ekSuzgec').hidden = !oyListe.tumSuzgec; };
@@ -840,7 +864,7 @@
     for (const g of [...gl.keys()].sort()) for (const b of gl.get(g).bolumler || []) if (b.mod === 'normal' && b.kazandi && !ilk.has(b.bolum)) ilk.set(b.bolum, g);
     const top = (gunler) => { const t = { gun: 0, gecti: 0, yildiz: 0, deneme: 0, basarili: 0, basarisiz: 0, gecis: 0, odullu: 0, bant: 0 };
       for (const g of gunler) { const x = gl.get(g); if (x && x.n) { t.gun++; t.deneme += x.n; t.basarili += x.kazandi; t.basarisiz += x.kaybetti + x.birakti; for (const b of x.bolumler) if (b.mod === 'normal' && b.kazandi) { if (ilk.get(b.bolum) === g) t.gecti++; t.yildiz += b.yildiz || 0; } }
-        const r = rk.get(g); if (r) { t.gecis += r.gordu || 0; t.odullu += r.izledi || 0; } t.bant += bt.get(g) || 0; }
+        const r = rk.get(g); if (r) { t.gecis += r.gordu || 0; t.odullu += r.izledi || 0; } t.bant += Math.max(bt.get(g) || 0, (r && r.bant) || 0); }
       t.reklam = t.gecis + t.odullu + t.bant; return t; };
     return { c: top(ar.gunler), o: top(ar.onceki.gunler), gl, rk, bt, ilk };
   }
@@ -854,17 +878,17 @@
         + '<p style="font-weight:700;margin:16px 0 4px">' + esc([AD_PLATFORM[o.platform] || 'Cihaz bilinmiyor', o.surum ? 'Sürüm ' + o.surum : '', o.kayitGunu ? 'Kayıt ' + gunAy(o.kayitGunu) : ''].filter(Boolean).join(' · ')) + paketRozet(o.paketEtiket, o.paketDurum, false, o.paketGun, o.paketGeri) + '</p><p class="alt">' + esc(o.kaynakYazi || 'Geliş kaynağı bilinmiyor') + '</p>' + (o.altin ? '<p style="font-weight:700;margin:8px 0 0">Elinde ' + esc(sayi(o.altin.altin)) + ' altın var' + (o.altin.zaman ? ' <span class="soluk" style="font-weight:500">· ' + esc(gunAy(H.gunTr(o.altin.zaman)) + ' ' + saatYaz(o.altin.zaman)) + '</span>' : '') + '</p>' : '') + '<hr class="ayrac">'
         + '<div class="sayilar" style="--s:4"><div><div class="et">Oynadı</div><div class="d">' + c.gun + ' gün</div></div><div><div class="et">Geçti</div><div class="d">' + esc(sayi(c.gecti)) + ' bölüm</div></div><div><div class="et">Kazandı</div><div class="d">' + esc(sayi(c.yildiz)) + ' yıldız</div></div><div><div class="et">Denedi</div><div class="d">' + esc(sayi(c.deneme)) + ' kez</div></div></div>'
         + '<p class="alt ' + (!yok && f > 0 ? 'iyi' : !yok && f < 0 ? 'kotu' : '') + '">' + esc(yok ? yok : f === 0 ? oncekiE(ar) + ' göre aynı sayıda bölüm geçti.' : oncekiE(ar) + ' göre ' + Math.abs(f) + ' bölüm ' + (f > 0 ? 'fazla' : 'az') + ' geçti.') + '</p>'
-        + '<p style="font-weight:600;margin:10px 0 0">' + esc(sayi(c.deneme)) + ' deneme · ' + esc(sayi(c.basarili)) + ' başarılı · ' + esc(sayi(c.basarisiz)) + ' başarısız</p>';
+        + '<p style="font-weight:600;margin:10px 0 0">' + esc(sayi(c.deneme)) + ' deneme · ' + esc(sayi(c.basarili)) + ' başarılı · ' + esc(sayi(c.basarisiz)) + ' başarısız</p>' + cevapHtml(o);
     }
     if (tur === 'iz') return izHtml(o, ar);
-    if (tur === 'reklam') return '<div class="orta">' + esc(sayi(c.reklam)) + ' reklam gördü</div><p class="alt">' + esc(!kayitOnce ? oncekiDe(ar) + ' kayıtlı değildi.' : oncekiDe(ar) + ' ' + sayi(p.reklam) + ' reklam gördü.') + '</p><div class="sayilar" style="--s:3;margin-top:12px"><div><div class="et">Geçiş</div><div class="d">' + esc(sayi(c.gecis)) + ' gördü</div></div><div><div class="et">Ödüllü</div><div class="d">' + esc(sayi(c.odullu)) + ' izledi</div></div><div><div class="et">Bant</div><div class="d">' + esc(sayi(c.bant)) + ' gördü</div></div></div><p class="not">Ödüllü: sonuna kadar izlenen. Bant sayacı 16 Aralık’tan beri.</p>';
+    if (tur === 'reklam') return '<div class="orta">' + esc(sayi(c.reklam)) + ' reklam gördü</div><p class="alt">' + esc(!kayitOnce ? oncekiDe(ar) + ' kayıtlı değildi.' : oncekiDe(ar) + ' ' + sayi(p.reklam) + ' reklam gördü.') + '</p><div class="sayilar" style="--s:3;margin-top:12px"><div><div class="et">Geçiş</div><div class="d">' + esc(sayi(c.gecis)) + ' gördü</div></div><div><div class="et">Ödüllü</div><div class="d">' + esc(sayi(c.odullu)) + ' izledi</div></div><div><div class="et">Bant</div><div class="d">' + esc(sayi(c.bant)) + ' gördü</div></div></div><p class="not">Reklam ağının bildirdiği gerçek gösterim. Reklam açıkken oyundan çıksa da sayılır.</p>';
     if (tur === 'satin') { const l = (o.satin || []).filter((x) => x.sonGun >= ar.bas && x.ilkGun <= ar.bit);
-      return (o.satin && o.satin.length ? '<div class="orta">' + esc(sayi(l.reduce((t, x) => t + x.adet, 0))) + ' satın alma</div>' + l.map((x) => '<div class="satir"><div><div class="ad">' + esc(x.urun) + '</div><div class="alt">' + esc(gunAy(x.ilkGun)) + (x.sonGun !== x.ilkGun ? ' – ' + esc(gunAy(x.sonGun)) : '') + '</div></div><b>' + esc(sayi(x.adet)) + ' adet</b></div>').join('') : '<div class="orta">' + olcmuyor() + '</div><p class="alt">Satın alma yok</p>'); }
+      return (o.satin && o.satin.length ? '<div class="orta">' + esc(sayi(l.reduce((t, x) => t + x.adet, 0))) + ' satın alma</div>' + l.map((x) => '<div class="satir"><div><div class="ad">' + esc(urunAdi(x.urun)) + '</div><div class="alt">' + esc(gunAy(x.ilkGun)) + (x.sonGun !== x.ilkGun ? ' – ' + esc(gunAy(x.sonGun)) : '') + '</div></div><b>' + esc(sayi(x.adet)) + ' adet</b></div>').join('') : '<div class="orta">Satın alma yok</div>'); }
     if (tur === 'gunler') {
       const gunler = ar.gunler.slice().reverse(), oynanan = c.gun;
       if (!oyAcikGun || !ar.gunler.includes(oyAcikGun)) oyAcikGun = gunler.find((g) => x.gl.has(g)) || null;
       return '<p class="alt">' + oynanan + ' gün oynadı · ' + esc(yok ? yok.replace(/\.$/, '') : oncekiDe(ar) + ' ' + p.gun + ' gün') + '</p>' + gunler.map((g) => {
-        const d = x.gl.get(g), r = x.rk.get(g), b = x.bt.get(g) || 0, ac = g === oyAcikGun;
+        const d = x.gl.get(g), r = x.rk.get(g), b = Math.max(x.bt.get(g) || 0, (r && r.bant) || 0), ac = g === oyAcikGun;
         if (!d) return '<div class="gun-satir"><div class="ust-s"><b>' + esc(gunAyUzun(g)) + (g === bugun() ? ' · Bugün' : '') + '</b><span class="soluk">' + (o.kayitGunu && g < o.kayitGunu ? 'Kayıt yoktu' : 'Oynamadı') + '</span></div></div>';
         const nb = d.bolumler.filter((y) => y.mod === 'normal').map((y) => y.bolum), lo = nb.length ? Math.min(...nb) : null, hi = nb.length ? Math.max(...nb) : null;
         const gecti = d.bolumler.filter((y) => y.mod === 'normal' && y.kazandi && x.ilk.get(y.bolum) === g).length;
@@ -878,6 +902,13 @@
   const IZ_YER = { acilis: 'Oyunu açtı', magaza: 'Mağaza', gunluk: 'Günlük', cark: 'Şans çarkı', kumbara: 'Kumbara', sezon: 'Sezon kartı', harita: 'Harita', siralama: 'Sıralama', turnuva: 'Turnuva', gorunum: 'Görünüm', profil: 'Profil' };
   const IZ_ODUL = { ikiKat: 'Bölüm ödülü 2 kat', odulluGecis: 'Bölüm arası ödüllü', gunlukGuc: 'Günlük güç', gunlukIkiKat: 'Günlük ödül 2 kat', gucTanitim: 'Güç deneme', topBitti: 'Top bitince', canBitti: 'Can bitince', yildizYolu: 'Yıldız yolu', seriHediye: 'Seri hediyesi', cark: 'Çark', magazaAltin: 'Bedava altın' };
   const IZ_DIGER = { altinYetmedi: 'Bir şey almak istedi, altını yetmedi', adYazdi: 'Adını yazdı', siraSekme: 'Sıralama sekmesi değiştirdi', davet: 'Arkadaş çağırdı', bildirim: 'Bildirime dokundu', ucluDenedi: 'Hediye üçlü atışı kullandı', ucluTeklif: 'Küçük Cephane önerisini gördü', kumbaraHatirlat: 'Altını yetmedi, kumbara hatırlatıldı', vazSoru: 'Teklifi kapatırken son soruyu gördü', vazAldi: 'Son soruda satın almaya bastı' };
+  /* NEDEN 1 EK (21.12, Onur): sorulan soru ve verdiği cevap kartın en üstünde; tarihten bağımsız (ömürde bir kez sorulur) */
+  function cevapHtml(o) {
+    const d = (o.iz && o.iz.diger) || {}, v = [['ndPahali', 'pahali'], ['ndYontem', 'yontem'], ['ndBakti', 'bakti']].find(([a]) => Object.keys(d[a] || {}).length), g = Object.keys((v ? d[v[0]] : d.ndSoru) || {}).sort().pop();
+    if (!g) return '';
+    const u = Object.entries((o.iz && o.iz.urunler) || {}).filter(([, x]) => x.iptal && x.iptal[g]).map(([k]) => urunAdi(k));
+    return '<div class="cevap-kutu"><div class="et">“Neden vazgeçtin?” diye soruldu · ' + esc(gunAy(g)) + '</div><b>' + esc(v ? NEDEN_AD[v[1]] : 'Cevap vermeden kapattı') + '</b>' + (u.length ? '<div class="alt">Vazgeçtiği: ' + esc(u.join(', ')) + '</div>' : '') + '</div>';
+  }
   function izHtml(o, ar) {
     const iz = o.iz; if (!iz) return '<p class="bos">İz kaydı yok.</p>';
     const T = (x) => Object.entries(x || {}).reduce((t, [g, n]) => t + (g >= ar.bas && g <= ar.bit ? n : 0), 0), kez = (n) => esc(sayi(n)) + ' kez';
@@ -888,13 +919,11 @@
     const y = Object.keys(IZ_YER).map((k) => [k, T(iz.yerler[k])]).filter((x) => x[1]).sort((a, b) => (a[0] === 'acilis' ? -1 : b[0] === 'acilis' ? 1 : b[1] - a[1]));
     h += bas('Gezdiği yerler') + (y.length ? y.map(([k, n]) => sat(IZ_YER[k], '', kez(n))).join('') : '<p class="alt">Bu tarihlerde kayıt yok.</p>');
     const u = Object.entries(iz.urunler || {}).map(([k, v]) => ({ k, t: T(v.teklif), b: T(v.bakti), s: T(v.basladi), i: T(v.iptal), g: T(v.gecti), a: T(v.aldi), e: T(v.hata), w: T(v.bekliyor) })).filter((x) => x.t + x.b + x.s + x.a + x.g + x.e + x.w).sort((a, b) => (b.a - a.a) || (b.s - a.s) || (b.b + b.t - a.b - a.t));
-    h += bas('Teklif ve ürünler') + (u.length ? u.map((x) => sat(URUN_AD[x.k] || ({ sezonyilbasi26: 'Sezon kartı', magaza: 'Mağaza teklifi' })[x.k] || x.k, [x.t ? 'teklifi ' + sayi(x.t) + ' kez gördü' : '', x.b ? sayi(x.b) + ' kez baktı' : '', x.g ? sayi(x.g) + ' kez geçti' : '', x.s ? sayi(x.s) + ' kez ödemeye bastı' : '', x.i ? sayi(x.i) + ' kez vazgeçti' : '', x.e ? sayi(x.e) + ' kez hata aldı' : '', x.w ? 'onay bekliyor' : ''].filter(Boolean).join(' · '), x.a ? '<span class="iyi">Aldı</span>' : x.s ? 'Ödemeye bastı' : x.b ? 'Baktı' : 'Gördü')).join('') : '<p class="alt">Hiçbir ürüne bakmadı.</p>');
+    h += bas('Teklif ve ürünler') + (u.length ? u.map((x) => sat(urunAdi(x.k), [x.t ? 'teklifi ' + sayi(x.t) + ' kez gördü' : '', x.b ? sayi(x.b) + ' kez baktı' : '', x.g ? sayi(x.g) + ' kez geçti' : '', x.s ? sayi(x.s) + ' kez ödemeye bastı' : '', x.i ? sayi(x.i) + ' kez vazgeçti' : '', x.e ? sayi(x.e) + ' kez hata aldı' : '', x.w ? 'onay bekliyor' : ''].filter(Boolean).join(' · '), x.a ? '<span class="iyi">Aldı</span>' : x.s ? 'Ödemeye bastı' : x.b ? 'Baktı' : 'Gördü')).join('') : '<p class="alt">Hiçbir ürüne bakmadı.</p>');
     const od = Object.entries(iz.oduller || {}).map(([k, v]) => ({ k, g: T(v.gordu), z: T(v.izledi), y: T(v.yarida), n: T(v.gelmedi) })).filter((x) => x.g + x.z + x.y + x.n).sort((a, b) => b.z - a.z || b.g - a.g);
     h += bas('Ödüllü reklamlar') + (od.length ? od.map((x) => sat(IZ_ODUL[x.k] || x.k, [x.g ? 'düğmeyi ' + sayi(x.g) + ' kez gördü' : '', x.y ? sayi(x.y) + ' kez yarıda bıraktı' : '', x.n ? sayi(x.n) + ' kez reklam gelmedi' : ''].filter(Boolean).join(' · '), x.z ? '<span class="iyi">' + esc(sayi(x.z)) + ' izledi</span>' : 'izlemedi')).join('') : '<p class="alt">Ödüllü reklam düğmesi görmedi.</p>');
-    const nd = [['ndPahali', 'pahali'], ['ndYontem', 'yontem'], ['ndBakti', 'bakti']].filter(([a]) => Object.keys((iz.diger || {})[a] || {}).length);      // NEDEN 1: bir kez sorulur, tarihten bağımsız gösterilir
-    if (nd.length) h += bas('Neden satın almadı?') + nd.map(([a, b]) => sat(NEDEN_AD[b], gunAy(Object.keys(iz.diger[a]).sort().pop()), '')).join('');
     const d = Object.keys(IZ_DIGER).map((k) => [k, T((iz.diger || {})[k])]).filter((x) => x[1]); if (d.length) h += bas('Başka neler yaptı') + d.map(([k, n]) => sat(IZ_DIGER[k], '', kez(n))).join('');
-    return h + '<p class="not">Günlük, harita, sıralama, çark gibi ekranlara girişler 19 Aralık’taki yeni oyun paketinden sonra sayılır. Saat tutulmaz, gün tutulur.</p>';
+    return h + '<p class="not">Günlük, harita, sıralama, çark gibi ekranlara girişler 19 Aralık 2026’dan beri sayılır. Saat tutulmaz, gün tutulur.</p>';
   }
   function akisHtml(o, g) {
     const a = (o.akis || []).find((x) => x.gun === g); if (!a) return '<p class="not">Bu günün olay akışı yok.</p>';
@@ -909,9 +938,9 @@
   const cip = (kid) => '<button type="button" class="cip' + (kartTarih.get(kid) ? ' farkli' : '') + '" data-cip="' + esc(kid) + '">' + ik('takvim', 'k') + '<span>' + esc(H.etiket(kartTarih.get(kid) || sekme)) + '</span>' + ik('asagi', 'k') + '</button>';
   async function oyuncuEkran(ic, no, k) {
     ic.innerHTML = '<div class="yukleniyor">Yükleniyor…</div>';
-    seritCiz('…'); if (!takip.veri) takipAl();
+    seritCiz('…'); guncelYaz(); if (!takip.veri) takipAl();
     try {
-      const [v, kart] = await Promise.all([getir('/api/jfp/pano-oyuncu', { k }), getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'kayit', aralik: '30' }).catch(() => null)]);
+      const [v, kart] = await Promise.all([getir('/api/jfp/pano-oyuncu', { k }), getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'tek', k }).catch(() => null)]);
       if (no !== ekranNo) return;
       const o = v.oyuncu, ka = (kart && kart.kartlar.find((x) => x.k === k)) || (oyListe.canli && oyListe.canli.kartlar.find((x) => x.k === k)) || (oyListe.kayit && oyListe.kayit.kartlar.find((x) => x.k === k)) || (oyListe.ara && oyListe.ara.kartlar.find((x) => x.k === k)) || null;
       const kayitGunu = o.kayitZaman ? H.gunTr(Number(o.kayitZaman)) : ka ? ka.kayitGunu : o.ilkGun;
@@ -958,17 +987,20 @@
   async function getiriEkran(ic, no) {
     ic.innerHTML = '<div class="yukleniyor">Yükleniyor…</div>'; seritCiz(); guncelYaz();
     try {
-      const g = await getir('/api/jfp/pano-ekran', { parca: 'getiri', ...H.sorgu(sekme) }); if (no !== ekranNo) return;
+      const [g, oz] = await Promise.all([getir('/api/jfp/pano-ekran', { parca: 'getiri', ...H.sorgu(sekme) }), veriAl(sekme).catch(() => null)]); if (no !== ekranNo) return;
+      // PANO KAPANIS 1 (P16): buradaki harcama ile Genel'deki toplam neden farklı, açıkça yazılır
+      const gd = oz && oz.para.gider.deger !== null ? oz.para.gider.deger : null, kalan = gd === null ? 0 : gd - g.toplam.harcamaTl - (g.toplam.bagsizTl || 0);
+      const gdNot = gd === null ? '' : '<p class="not" style="margin:-6px 4px 14px">Toplam reklam harcaması ' + esc(tl(gd, 0)) + ' = oyuncuya bağlanan ' + esc(tl(g.toplam.harcamaTl, 0)) + (g.toplam.bagsizTl ? ' + iPhone kampanyaları ' + esc(tl(g.toplam.bagsizTl, 0)) + ' (Apple kimin hangi reklamdan geldiğini vermez)' : '') + (Math.abs(kalan) >= 1 ? ' + tıklama ve kapanan kampanyalar ' + esc(tl(kalan, 0)) : '') + '. Geri dönüş yalnız ilk tutardan hesaplanır.</p>';
       const t = { ...g.toplam, kanal: 'toplam', ad: 'Bütün gelenler' };
       const olcmList = [...new Set(g.kanallar.flatMap((s) => s.neden))];
-      if (!g.oturumOlculuyor) olcmList.push('Oturum sayısı: oyun henüz göndermiyor (sunucu hazır; sonraki canlı pakette gelir).');
+      if (!g.oturumOlculuyor) olcmList.push('Oturum sayısı ölçülmüyor.');
       if (!g.satinOlculuyor) olcmList.push('Satın alma tutarı: mağaza raporunda ürün fiyatı yok.');
       const bt = g.bolgeler.length ? '<section class="kart tam"><div class="kart-bas"><h2>' + ik('dunya') + 'Ülke ve bölge</h2></div><div class="kart-govde"><div class="kaydir"><table class="tablo getiri-t"><thead><tr><th>Kanal · bölge</th><th>Oyuncu</th><th>Harcama</th><th>Kurulum başı</th><th>1. gün</th><th>Getiri / oyuncu</th><th>Geri dönüş</th></tr></thead><tbody>'
         + g.bolgeler.map((b) => '<tr><td>' + esc(b.ad.replace(/ \(.*\)$/, '') + ' · ' + b.bolge) + '</td><td>' + esc(sayi(b.oyuncu)) + '</td><td>' + (b.harcamaTl ? esc(tl(b.harcamaTl, 0)) : '—') + '</td><td>' + (b.kurulumBasiTl !== null ? esc(tl(b.kurulumBasiTl)) : b.harcamaTl ? olcb(b.neden.join(' ')) : '—') + '</td><td>' + (b.oyuncu ? donusYazi(b.donus[1]) : '—') + '</td><td>' + (b.oyuncu ? esc(tl2(b.oyuncuBasiTl)) : '—') + '</td><td>' + gdYazi(b) + '</td></tr>').join('')
         + '</tbody></table></div><p class="not">Bölge: oyuncunun ülkesi; harcama kampanya adındaki bölgeden (Türkiye, ABD, Hindistan, Avrupa…). Ülkesi olmayan oyuncu “Bilinmiyor”.</p></div></section>' : '';
       const bl = g.kanallar.find((s) => s.kanal === 'bilinmeyen'), blPay = bl && t.oyuncu ? Math.round((100 * bl.oyuncu) / t.oyuncu) : 0;
-      ic.innerHTML = '<div class="ana-icerik">' + getiriKart(t, g.oturumOlculuyor, 'vurgu tam')
-        + (blPay >= 10 ? '<p class="not olcm-not" style="margin:-6px 4px 14px">Bu dönemde gelenlerin %' + blPay + '’i 1300 öncesi sürümle geldi (kanalı bilinmiyor). Kanal satırlarındaki kurulum başı maliyet bu yüzden gerçeğinden yüksek, geri dönüş düşük görünebilir; zorunlu güncellemeyle oran azalır.</p>' : '') + '</div>'
+      ic.innerHTML = '<div class="ana-icerik">' + getiriKart(t, g.oturumOlculuyor, 'vurgu tam') + gdNot
+        + (blPay >= 10 ? '<p class="not olcm-not" style="margin:-6px 4px 14px">Bu dönemde gelenlerin %' + blPay + '’inin nereden geldiği bilinmiyor (telefon kaynak bilgisini göndermedi). Kanal satırlarındaki kurulum başı maliyet bu yüzden gerçeğinden yüksek, geri dönüş düşük görünebilir.</p>' : '') + '</div>'
         + '<div class="liste-bas"><h2>Kanal kanal</h2></div><div class="liste-izgara getiri-izgara">' + g.kanallar.map((s) => getiriKart(s, g.oturumOlculuyor)).join('') + '</div>'
         + '<div class="ana-icerik">' + bt
         + '<section class="kart tam"><div class="kart-bas"><h2>' + ik('uyari') + 'Oyuncuya bağlanmayanlar ve ölçülemeyenler</h2></div><div class="kart-govde">' + (olcmList.length ? '<ul class="olcm-liste">' + olcmList.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="bos">Hepsi ölçülüyor.</p>')
@@ -988,11 +1020,11 @@
       + kutu('Oynadığı bölüm', esc(sayi(g.bolum.deneme)) + ' <small>' + esc(sayi(g.bolum.kazanilan)) + ' kazandı</small>') + kutu('Vardığı bölüm', esc(g.bolum.ulasilan ?? '—'))
       + kutu('Oturum', g.oturum !== null ? esc(sayi(g.oturum)) : olcm(g.oturumNeden))
       + kutu('Reklam', esc(sayi(g.reklam.gecis + g.reklam.odullu)) + ' <small>geçiş ' + g.reklam.gecis + ' · ödüllü ' + g.reklam.odullu + (g.reklam.banner ? ' · banner ' + g.reklam.banner : '') + '</small>')
-      + kutu('Reklam geliri (tahmini)', esc(tl2(g.reklam.tl)) + (g.reklam.bugunOlcumTl !== null && g.reklam.bugunOlcumTl !== undefined ? ' <small>bugün ' + esc(tl2(g.reklam.bugunOlcumTl)) + ', oyunun ölçümü</small>' : ''))
-      + kutu('Satın alma', g.satin.adet ? esc(sayi(g.satin.adet)) + ' adet · ' + esc(tl(g.satin.tl)) + (g.satin.fiyatsiz ? ' <small>+' + g.satin.fiyatsiz + ' fiyatı bilinmeyen</small>' : '') : 'Kayıt yok <small>sayaç 17 Ara’dan beri</small>')
+      + kutu('Reklam geliri (tahmini)', esc(tl2(g.reklam.tl)) + (g.reklam.bugunOlcumTl !== null && g.reklam.bugunOlcumTl !== undefined ? ' <small>' + esc(tl2(g.reklam.bugunOlcumTl)) + ' oyunun ölçümü, AdMob payı gelince kesinleşir</small>' : ''))
+      + kutu('Satın alma', g.satin.adet ? esc(sayi(g.satin.adet)) + ' adet · ' + esc(tl(g.satin.tl)) + (g.satin.fiyatsiz ? ' <small>+' + g.satin.fiyatsiz + ' fiyatı bilinmeyen</small>' : '') : 'Yok <small>17 Aralık 2026’dan beri sayılır</small>')
       + kutu('Toplam getiri', '<b>' + esc(tl2(g.toplamTl)) + '</b>') + '</div>'
       + (nedenler.length ? '<p class="not olcm-not">' + esc(nedenler.join(' ')) + '</p>' : '')
-      + '<p class="not">Reklam geliri AdMob raporunun bu oyuncuya düşen payı (ülke × gösterim)' + (g.reklam.bugunNot ? '. ' + esc(g.reklam.bugunNot) : '') + '; satın alma mağaza raporundaki net fiyattan.</p>';
+      + '<p class="not">Reklam geliri AdMob raporunun bu oyuncuya düşen payı (ülke × gösterim)' + (g.reklam.bugunNot ? '. ' + esc(g.reklam.bugunNot) : '.') + ' Satın alma: mağaza raporundaki net fiyat.</p>';
   }
 
   /* ───────── takvim ───────── */
@@ -1078,6 +1110,7 @@
   /* ───────── olaylar ───────── */
   document.addEventListener('click', async (ev) => {
     const tk = ev.target.closest('[data-takip]'); if (tk) { ev.preventDefault(); ev.stopPropagation(); return takipDegis(tk); }
+    if (ev.target.closest('[data-kurac]')) { kurAcik = !kurAcik; return kurCiz(); }
     const yb = ev.target.closest('[data-admob-yenile]');
     if (yb) { ev.preventDefault(); if (yb.disabled) return; yb.disabled = true; yb.classList.add('donuyor');
       try { if (ONIZLEME) await new Promise((r) => setTimeout(r, 600)); else await kaynaklariYenile(1); } finally { document.querySelectorAll('[data-admob-yenile]').forEach((b) => { b.disabled = false; b.classList.remove('donuyor'); }); }
@@ -1100,13 +1133,15 @@
   async function kaynaklariYenile(enaz = 5) {
     if (ONIZLEME) return;
     await Promise.allSettled([getir('/api/jfp/pano-gelir', { kaynak: 'admob', enaz }, { post: true }).then((r) => { if (r && r.admob && r.admob.sonCekim) admobSon = r.admob.sonCekim; }), ...YENILE.map(([y, s]) => getir(y, s).then((r) => { if (y === '/api/jfp/pano-googleads' && r && r.gads) gadsHata = r.gads.ok ? '' : r.gads.hata || 'bilinmiyor'; return r; }))]);
-    veriBellek.clear(); kirilimBellek.clear(); await veriAl(sekme, true).catch(() => null); ekranCiz();
+    veriBellek.clear(); kirilimBellek.clear(); await veriAl(sekme, true).catch(() => null); yenidenCiz(enaz !== 1);
   }
   let admobSon = null;
-  async function admobYenile() {
-    try { const r = await getir('/api/jfp/pano-gelir', {}), s = r && r.admob && r.admob.sonCekim;
-      if (s && admobSon && s !== admobSon) { veriBellek.clear(); await veriAl(sekme, true).catch(() => null); ekranCiz(); }
-      if (s) admobSon = s; } catch (e) { /* sonraki turda */ }
+  // PANO KAPANIS 1 (P22): arka plan yenilemesi okurken ekranı başa atmaz, açık ayrıntıyı kapatmaz. Oyuncular ekranı kendi kendine tazelenir
+  function yenidenCiz(arka) {
+    const ro = rota().ad, u = $('uygulama'), y = window.scrollY, ae = document.activeElement;
+    if (arka && (ro === 'oyuncular' || ro === 'oyuncu' || document.querySelector('#icerik details[open], #takvimKatman .perde') || (ae && /^(INPUT|SELECT)$/.test(ae.tagName)))) return guncelYaz();
+    u.style.minHeight = u.offsetHeight + 'px'; ekranCiz(); window.scrollTo(0, y);
+    setTimeout(() => { window.scrollTo(0, y); u.style.minHeight = ''; }, 400);
   }
   let kurulu = false;
   function baslat() {
@@ -1115,7 +1150,6 @@
     if (kurulu) return; kurulu = true;
     kaynaklariYenile();
     if (!ONIZLEME) setInterval(() => { if (!document.hidden) kaynaklariYenile(9); }, 10 * 60000);      // PANO TAM 1: açık panoda BÜTÜN platformlar 10 dk'da bir yenilenir
-    if (!ONIZLEME) setInterval(admobYenile, 10 * 60000);      // PANO ADMOB BUGÜN 1: sunucu AdMob'u yalnız ~1 saatten eskiyse çeker; yeni çekim gelince sayılar yenilenir
     if (!ONIZLEME) setInterval(anTazele, 5000);      // CANLI AN 1
     if (!ONIZLEME) document.addEventListener('visibilitychange', () => { if (!document.hidden) anTazele(); });
     if (!ONIZLEME) setInterval(async () => { if (document.hidden) return; await canliAl(); seritCiz(); if (rota().ad === 'oyuncular') { try { oyListe.canli = await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'canli' }); if (oyuncularCiz) oyuncularCiz(); } catch (e) { /* sonraki turda */ } } }, 20000);

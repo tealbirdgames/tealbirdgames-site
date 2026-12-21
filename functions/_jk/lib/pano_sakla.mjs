@@ -12,6 +12,7 @@
 // TABLO: sema/pano_d1.sql (kod ilk istekte kendisi de kurar). Kurulamazsa (ör. salt okunur veritabanı) pano eskisi gibi her seferinde hesaplar.
 // ESKİ SATIRLAR: yazarken seyrek (olasılıkla) 3 günden eski satırlar silinir; tablo küçük kalır (gün başına birkaç düzine anahtar).
 
+import { paketle, coz, SIKISTIR } from "./sikistir.mjs";      // PANO KAPANIS 1
 export const SAKLA = {
   tazeSn: 1800,             // 30 dakika: olağan istek bu süreden yeni sonucu okur
   korumaSn: 120,            // 2 dakika: "Yenile" bu süreden yeni sonucu yeniden hesaplamaz
@@ -50,17 +51,17 @@ export async function sakli(db, anahtar, simdi, taze, uret, S = SAKLA) {
   const yas = v ? simdi - Number(v.zaman) : -1;
   // PANO D1 AZALT 1: koruma (%80) etkinse yeni hesap YOK: saklanan son sonuç (yaşı ne olursa olsun) döner; hiç yoksa 503 "koruma".
   if (S.koruma) {
-    if (v) { try { return { durum: 200, govde: JSON.parse(v.govde), zaman: Number(v.zaman), kaynak: "saklanan", korundu: true, koruma: true }; } catch (e) { /* bozuk satır */ } }
+    if (v) { try { return { durum: 200, govde: await coz(v.govde), zaman: Number(v.zaman), kaynak: "saklanan", korundu: true, koruma: true }; } catch (e) { /* bozuk satır */ } }
     return { durum: 503, govde: { ok: false, hata: "koruma", mesaj: "Veritabanı günlük sınıra yakın: bu sayı için saklanan sonuç yok, yeni hesap 03:00'ten sonra yapılır." }, zaman: simdi, kaynak: "koruma", korundu: false };
   }
   if (v && yas >= 0) {
     const sinir = (taze === "kart" ? Math.min(S.kartKorumaSn ?? SAKLA.kartKorumaSn, S.korumaSn) : taze ? S.korumaSn : S.tazeSn) * 1000;
-    if (yas < sinir) { try { return { durum: 200, govde: JSON.parse(v.govde), zaman: Number(v.zaman), kaynak: "saklanan", korundu: !!taze }; } catch (e) { /* bozuk satır: yeniden hesapla */ } }
+    if (yas < sinir) { try { return { durum: 200, govde: await coz(v.govde), zaman: Number(v.zaman), kaynak: "saklanan", korundu: !!taze }; } catch (e) { /* bozuk satır: yeniden hesapla */ } }
   }
   const o = await uret();
   if (o.durum === 200 && db && kurulu.has(db)) {
-    const metin = JSON.stringify(o.govde);
-    if (metin.length <= S.enCokBayt) {
+    const metin = await paketle(JSON.stringify(o.govde)).catch(() => "x".repeat(SIKISTIR.enCok + 1));
+    if (metin.length <= Math.max(S.enCokBayt, 0)) {
       try {
         await db.prepare(SAKLA_YAZ_SQL).bind(anahtar, simdi, metin).run();
         if (Math.random() < S.temizleOlasilik) await db.prepare(SAKLA_TEMIZLE_SQL).bind(simdi - S.temizleGun * 86400000).run();
@@ -73,7 +74,7 @@ export async function sakli(db, anahtar, simdi, taze, uret, S = SAKLA) {
 // aynı hesapta çıkan ikinci bir sonucu da sakla (ör. gün özeti hesaplanırken günün oyuncu listesi). Hata atmaz.
 export async function sakliYaz(db, anahtar, simdi, govde, S = SAKLA) {
   if (!db || !(await hazir(db))) return false;
-  const metin = JSON.stringify(govde); if (metin.length > S.enCokBayt) return false;
+  let metin; try { metin = await paketle(JSON.stringify(govde)); } catch (e) { return false; } if (metin.length > S.enCokBayt) return false;
   try { await db.prepare(SAKLA_YAZ_SQL).bind(anahtar, simdi, metin).run(); return true; } catch (e) { return false; }
 }
 

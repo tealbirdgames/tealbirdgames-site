@@ -3,10 +3,10 @@
 // ORTAM (Cloudflare sırları; hiçbiri yoksa pano "bağlı değil" der, çekim hiç denenmez, hiçbir şey bozulmaz):
 //   TIKTOK_APP_ID          geliştirici uygulaması ("Tealbird Pano") kimliği — gizli değil
 //   TIKTOK_SECRET          GİZLİ: uygulama sırrı (jeton alma + D1'deki jetonun şifre anahtarı bundan türetilir)
-//   TIKTOK_ADVERTISER_ID   reklam hesabı (Tealbird Games1209: 7717231902515625991) — verilmezse yetkide dönen tek hesap kullanılır
+//   TIKTOK_ADVERTISER_ID   reklam hesabı — verilmezse yetkide dönen tek hesap kullanılır
 //   TIKTOK_ACCESS_TOKEN    GİZLİ, isteğe bağlı: elle konan erişim jetonu (arac/tiktok_jeton.mjs). Varsa D1'deki jetonun önüne geçer.
 //   TIKTOK_PARA            isteğe bağlı, varsayılan TRY (reklam hesabının para birimi; rapor tutarları bu birimde)
-//   TIKTOK_YONLENDIRME     isteğe bağlı, varsayılan https://knockshot.tealbirdgames.com/pano/ (uygulamada kayıtlı yönlendirme adresiyle BİREBİR aynı olmalı)
+//   TIKTOK_YONLENDIRME     isteğe bağlı, varsayılan https://PANO-ADRESIN/pano/ (uygulamada kayıtlı yönlendirme adresiyle BİREBİR aynı olmalı)
 //
 // YETKİ AKIŞI: panoda "TikTok'a bağla" → business-api.tiktok.com/portal/auth?app_id&state&redirect_uri → Onur "izin ver" →
 //   tarayıcı /pano/?auth_code=…&code=…&state=… adresine döner → pano (site/pano/tiktok.js) kodu adres çubuğundan siler, state'i denetler,
@@ -25,7 +25,7 @@
 export const TIKTOK = {
   taban: "https://business-api.tiktok.com/open_api/v1.3",
   yetkiSayfa: "https://business-api.tiktok.com/portal/auth",
-  yonlendirme: "https://knockshot.tealbirdgames.com/pano/",
+  yonlendirme: "https://PANO-ADRESIN/pano/",
   cekimGun: 14,
   sayfa: 1000,                 // page_size (TikTok üst sınırı 1000)
   sayfaEnCok: 20,              // sonsuz döngü koruması
@@ -146,7 +146,7 @@ export async function tiktokBirak(db) {
 /* ───────── yalnız Knock Shot kampanyaları ───────── */
 // Hesap ortak (Jetfold vb. başka oyunların kampanyaları da var). Panoya yalnız adı "Knock Shot"/"KS" ile başlayan
 // ya da aşağıda kimliği yazılı kampanyalar girer; gerisi çekimde de okumada da atlanır.
-export const KS_TIKTOK_KAMPANYA = new Set(["1884111727834257"]);      // 09.12 İngilizce ülkeler (otomatik adlı)
+export const KS_TIKTOK_KAMPANYA = new Set([]);      // 09.12 İngilizce ülkeler (otomatik adlı)
 export const bizimMi = (ad, id) => /^\s*(jetfold|jf)\b/i.test(String(ad ?? "")) && !/knock\s*shot/i.test(String(ad ?? ""));      // JETFOLD
 
 /* ───────── rapor ───────── */

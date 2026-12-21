@@ -11,7 +11,7 @@ import { EKRAN } from "./lib/ekran.mjs";
 EKRAN.olcumBas = { gecis: "2026-12-08", odullu: "2026-12-08", bant: "2099-01-01", yukleme: "2099-01-01" };
 
 export const JFP_ON = "/api/jfp/";
-export const JFP = { semaSurum: 1, bolumSayisi: 2000, kurulumHedefTl: 80 };
+export const JFP = { semaSurum: 2, bolumSayisi: 2000, kurulumHedefTl: 80 };
 import * as disGelir from "./dis/pano-gelir.mjs";
 import * as disPlay from "./dis/pano-play.mjs";
 import * as disMeta from "./dis/pano-meta.mjs";
