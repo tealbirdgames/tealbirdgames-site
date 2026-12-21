@@ -4063,6 +4063,7 @@ function hgGrant(after){const g=hgSt();if(g.b){after&&after();return}g.b=1;ST.sk
   HG_SK.forEach(id=>{const s=SKINS.find(k=>k.id===id);if(!s)return;if(ST.skins[id])extra+=s.p;else{ST.skins[id]=dayKey(new Date());first=first||s}});
   if(first)ST.skin=first.id;ST.canInf=Math.max(Date.now(),ST.canInf||0)+3600e3;saveST();const more=HG_SK.map(id=>SKINS.find(k=>k.id===id)).filter(k=>k&&k!==first&&ST.skins[k.id]);
   offScene(ECO.hgPul+extra,T('Hoş geldin paketi'),first,after,'hazine',more.length?'+ '+more.map(k=>T(k.n)).join(', '):'')}
+function kurtHak(){const d=dayKey(new Date()),k=ST.kurtD&&ST.kurtD.d===d?ST.kurtD:(ST.kurtD={d,n:0});return k.n<ECO.kurtGun}
 function kurtGrant(after){const k=window.__kurt;window.__kurt=null;const live=k&&level===k.L&&S===k.st&&document.body.contains(k.p);
   if(live){k.p.remove();if(typeof resetPtrs==='function')resetPtrs()}
   offScene(ECO.kurtPul,T('Kurtarma paketi'),null,()=>{if(live){hearts=3;hints=(hints|0)+3;ST.canInf=Math.max(Date.now(),ST.canInf||0)+3600e3;saveST();drawHearts();if(typeof upd==='function')upd();
@@ -4142,7 +4143,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.46';
+try{window.JF_VER='1.0.47';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -5144,15 +5145,19 @@ const KBSVG=f=>{const h=Math.round(26*f);return'<svg viewBox="0 0 64 56"><rect x
   +(f>.15?stampG(24,50-h*.45,.42,-14):'')+(f>.4?stampG(40,48-h*.6,.42,12):'')+(f>.7?stampG(31,46-h*.85,.42,-4):'')+'</g>'
   +'<path d="M20 18v24" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>'};;
 const HG_SK=['origami','kraft'];;
+try{ECO.kurtGun=2;
+}catch(e){__jfE(e)}
+try{try{const c=JSON.parse(localStorage.getItem('jf_eco')||'null');if(c&&typeof c.kurtGun==='number')ECO.kurtGun=c.kurtGun}catch(e){}
+}catch(e){__jfE(e)}
 const _contOff=continueOffer;;
 try{continueOffer=function(){const r=_contOff.apply(this,arguments);try{
-  if(!offPrice('kurtarma'))return r;const p=[...document.querySelectorAll('.pop')].pop();if(!p)return r;const bts=p.querySelector('.bts');if(!bts)return r;
+  if(!offPrice('kurtarma')||!kurtHak())return r;const p=[...document.querySelectorAll('.pop')].pop();if(!p)return r;const bts=p.querySelector('.bts');if(!bts)return r;
   const L=level,st=S,c=document.createElement('div');c.className='kurt';
   c.innerHTML='<span class="kuT"><b>'+T('Kurtarma paketi')+'</b><small>'+T('3 canla devam + {n} pul + 3 ipucu').replace('{n}',ECO.kurtPul)+(canOn()?' + '+T('1 saat sınırsız uçuş'):'')+'</small></span>'+offBuy('kurtarma');
   bts.insertBefore(c,bts.querySelector('.lnk'));
   const b=c.querySelector('.pkBuy');b.onclick=()=>{ac();b.disabled=true;window.__kurt={L,st,p};
     iapPackBuy('kurtarma',()=>{},x=>{b.disabled=false;window.__kurt=null;if(!x)toast(T('Ödeme tamamlanamadı.'))})};
-  try{ev('offer',L,0,null,null,'kurtarma')}catch(e){}
+  ST.kurtD.n++;saveST();try{ev('offer',L,0,null,null,'kurtarma')}catch(e){}
   }catch(e){if(window.__jfE)__jfE(e,'kurt')}return r};
 }catch(e){__jfE(e)}
 const _packGrant=packGrant;;
@@ -5183,11 +5188,11 @@ try{over=function(win){const lv=level;const r=_overCan.apply(this,arguments);
 const _pfhCan=playFromHome;;
 try{playFromHome=function(lvWant){const lv=lvWant||mainLv();if(canGated(lv)){ac();canOut(()=>playFromHome(lvWant));return}return _pfhCan.apply(this,arguments)};
 }catch(e){__jfE(e)}
+</script>
+<script>
 const _startCan=start;;
 try{start=function(lv){if(canGated(lv)&&!(S&&S.resumed)){canOut(()=>start.apply(this,arguments));return}return _startCan.apply(this,arguments)};
 }catch(e){__jfE(e)}
-</script>
-<script>
 const _homeFillCan=homeFill;;
 try{homeFill=function(){const r=_homeFillCan.apply(this,arguments);try{canChip();if(canOn()&&!ST.canTanit)setTimeout(()=>{if(homeOn&&!ST.canTanit&&!document.querySelector('.pop,.pnl,.rwS'))canInfo()},900)}catch(e){}return r};
 }catch(e){__jfE(e)}
