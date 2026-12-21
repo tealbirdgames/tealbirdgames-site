@@ -4,7 +4,7 @@
 import { tlKur } from "./kur.mjs";      // PANO KUR 1
 const ON = "com.ornek.jetfold.";
 // 21.12.2026 mağaza liste fiyatları (Onur'un tablosu, iki mağazada aynı) [TRY, USD] (yılbaşı indirimli; 16.01.2027'de eski fiyatlar dönünce güncellenir)
-export const LISTE = { altin1000: [14.99, 0.29], altin10000: [89.99, 1.79], altin100000: [399.99, 7.99], altin25000: [189.99, 3.49], altin5000: [59.99, 1.19], altin50000: [229.99, 4.49], baslangic: [16.99, 0.29], bombakasasi: [8.99, 0.29], buyuk: [44.99, 0.89], can24: [19.99, 0.39], cephanebuyuk: [24.99, 0.49], cephanekucuk: [5.99, 0.29], dev: [159.99, 2.99], devam: [14.99, 0.29], devamilk: [2.99, 0.29], haftasonu: [39.99, 0.79], kumbara: [5.99, 0.29], mini: [24.99, 0.49], reklamsiz: [14.99, 0.29], reklamsizdestek: [9.99, 0.29], setaltin: [29.99, 0.59], sethepsi: [69.99, 1.39], setusta: [39.99, 0.79], sezonyilbasi26: [29.99, 0.59], uclukasasi: [7.99, 0.29], usta: [79.99, 1.59], zorbolum: [6.99, 0.29], destekkucuk: [4.99, 0.29], destekorta: [6.99, 0.39], destekbuyuk: [8.99, 0.49] };      // SON PAKET (21.12): Devam Paketi, ilk alış / sonrakiler. USD ve dört ülke ÖNERİLEN fiyattır; mağazada başka girilirse burası da değişir
+export const LISTE = { kese: [89.99, 2.99], sandik: [349.99, 9.99], hazine: [399.99, 11.99], noads: [499.99, 14.99], reklamsiz_hazine: [549.99, 15.99], kurtarma: [299.99, 8.99], kumbara: [299.99, 8.99], hosgeldin: [149.99, 4.99] };      // JETFOLD ürünleri [TRY, USD yaklaşık]
 /* Listeden ele geçen pay (vergi + mağaza payı düşülmüş), mağazaların kendi raporlarından:
    App Store 19.12.2026: Türkiye 5,54/9,99 = 16,62/29,99 = 0,555 (Kasım'da 0,673'tü: Apple payı %15'ten %30'a çıkmış görünüyor), öteki ülkeler 0,70.
    Google Play Kasım kazanç raporu: Türkiye 42,49/59,99 = 0,708; öteki ülkeler 0,85.
@@ -13,7 +13,7 @@ export const PAY = { ios: { TR: 0.555, diger: 0.7 }, android: { TR: 0.708, IN: 0
 const payi = (platform, ulke) => { const p = PAY[platform === "android" ? "android" : "ios"]; return p[ulke] || p.diger; };
 /* Dört ülke kendi parasıyla; 21.12'den beri iki mağazada aynı. */
 const ULKE4 = { IN: [0, "INR"], BR: [1, "BRL"], MX: [2, "MXN"], PH: [3, "PHP"] };
-export const LISTE4 = { altin1000: [25, 1.69, 6, 19], altin10000: [159, 9.9, 35, 109], altin100000: [699, 43.9, 159, 499], altin25000: [339, 20.9, 75, 239], altin5000: [109, 6.9, 25, 75], altin50000: [409, 24.9, 89, 289], baslangic: [29, 1.89, 7, 19], bombakasasi: [15, 0.99, 5, 9], buyuk: [79, 4.9, 19, 55], can24: [35, 2.19, 8, 25], cephanebuyuk: [45, 2.79, 9, 29], cephanekucuk: [9, 0.99, 5, 9], dev: [289, 17.9, 65, 199], devam: [25, 1.69, 6, 19], devamilk: [9, 0.99, 5, 9], haftasonu: [69, 4.9, 15, 49], kumbara: [9, 0.99, 5, 9], mini: [45, 2.79, 9, 29], reklamsiz: [25, 1.69, 6, 19], reklamsizdestek: [19, 1.09, 5, 15], setaltin: [55, 2.99, 15, 39], sethepsi: [129, 7.9, 29, 89], setusta: [69, 4.9, 15, 49], sezonyilbasi26: [55, 2.99, 15, 39], uclukasasi: [15, 0.99, 5, 9], usta: [139, 8.9, 29, 99], zorbolum: [15, 0.99, 5, 9], destekkucuk: [9, 0.99, 5, 9], destekorta: [15, 1.49, 7, 15], destekbuyuk: [19, 1.99, 9, 19] };
+export const LISTE4 = {};      // JETFOLD: ülkeye özel yerel fiyat yok (USD karşılığı kullanılır)
 export const urunKisa = (u) => String(u || "").replace(ON, "");
 export const netTl = (urun, ulke, kur, platform) => {
   const ad = urunKisa(urun), f = LISTE[ad], pay = payi(platform, ulke), d = ULKE4[ulke], y = d && LISTE4[ad];

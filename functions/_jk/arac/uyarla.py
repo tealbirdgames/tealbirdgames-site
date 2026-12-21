@@ -140,3 +140,7 @@ _sd = site / "functions/_jk/lib/sade.mjs"
 _t = _sd.read_text(encoding="utf-8")
 _t2 = re.sub(r'export const META_AD = \{[^\n]*\};', 'export const META_AD = {};      // JETFOLD: Knock Shot\'a özel ad kaldırıldı', _t, count=1)
 if _t2 != _t: _sd.write_text(_t2, encoding="utf-8")
+
+# 21 Ara akşam: Jetfold ürünleri ve fiyatları (Onur'un paketinde başka oyunun ürün listesi var)
+import jf_urun
+jf_urun.uygula(site)
