@@ -17,3 +17,7 @@ database_id = "32a217b1-977a-483a-b155-a192eb306d42"
 [vars]
 PLAY_RAPOR_KOVASI = "pubsite_prod_6164315922132760286"
 PLAY_PAKET = "com.tealbirdgames.jetfold"
+# App Store satış raporu için gizli olmayan bilgiler. Anahtarlar Cloudflare'de Secret: ASC_ISSUER, ASC_ANAHTAR_ID, ASC_P8
+ASC_SATICI = "95205607"
+ASC_UYGULAMA_SKU = "jetfold-ios"
+ASC_UYGULAMA_ID = "6842094546"
