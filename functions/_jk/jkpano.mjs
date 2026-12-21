@@ -2,6 +2,7 @@
 // Ön yüz /pano/jetfold/ (uyarla.py ile Onur'un genel.js'inden), uçlar /api/jfp/pano-*  →  Onur'un panoIsle'si, AYRI D1 (bağlama JFPANO).
 // Her istekte (en sık dakikada bir) kopru.mjs oyunun ham kaydından (DB > jf_ev) yeni satırları JFPANO'ya çevirir. Yetki: x-pano-anahtar = PANO_ANAHTAR.
 // Dış kaynaklar (AdMob, App Store, Google Play, Meta, Google Ads, Apple Ads, TikTok) henüz bağlanmadı: o uçlar "bağlı değil" döner, kartlar "rapor yok" yazar.
+import { jfOzel } from "./jfozel.mjs";
 import { panoIsle as onurPano, PANO_YOLLARI } from "./lib/pano.mjs";
 import { jkTazele } from "./kopru.mjs";
 import { SEMA_ONUR } from "./sema_onur.mjs";
@@ -51,6 +52,10 @@ export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
   const pano = String(ayar.panoAnahtar || "");
   if (pano.length < 24) return yanit(503, { ok: false, hata: "kapali", mesaj: "Pano kapalı: PANO_ANAHTAR tanımlı değil." });
   if (!esit((istek.baslik || {})["x-pano-anahtar"], pano)) return yanit(401, { ok: false, hata: "yetki", mesaj: "Anahtar geçersiz." });
+  if (ic === "/api/jf-ozel") {      // 21 Ara 2026: Pul Marketi sekmeleri + grafik kalitesi (yalnız okur, jf_ev'den)
+    if (!kaynak) return yanit(503, { ok: false, hata: "depo", mesaj: "Oyun veritabanı bağlı değil." });
+    try { return yanit(200, await jfOzel(kaynak, istek.sorgu || {}, simdi)); } catch (e) { return yanit(500, { ok: false, hata: "sorgu", mesaj: String((e && e.message) || e).slice(0, 160) }); }
+  }
   if (DIS[ic]) {      // dış kaynak: Onur'un ucu, kendi Response'unu döndürür
     if (!hedef || !ayar.istek || !ayar.env) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
     await semaKur(hedef);

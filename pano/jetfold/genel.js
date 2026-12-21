@@ -507,11 +507,12 @@
     satin: { baslik: 'Satın almalar', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'satin', kartlar: [['magaza', 'tam'], ['adimlar'], ['nedenler'], ['bakis'], ['urunler']] },
     bolumler: { baslik: 'Bölümler', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'bolum', kartlar: [['enCokKayip'], ['bolumAyrinti'], ['bolumAkis', 'tam']] },
     ulkeler: { baslik: 'Ülkeler ve cihazlar', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'cihaz', kartlar: [['ulkeYeni'], ['platform'], ['surum']] },
+    jfozel: { baslik: 'Market ve grafik', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'satin', ozel: true },      // 21 Ara 2026 (Jetfold'a özel)
     oyuncular: { baslik: 'Oyuncular', ana: true, alt: 'oyuncular', serit: 'oyuncuOzet', ozel: true },
     oyuncu: { baslik: 'Oyuncu geçmişi', geri: ['#oyuncular', 'Oyuncular'], alt: 'oyuncular', serit: 'tekOyuncu', ozel: true }
   };
   const MENU = [['PANO', [['#genel', 'Genel bakış', 'ev'], ['#oyuncular', 'Oyuncular', 'kisi'], ['#oyuncu-ozeti', 'Oyuncu özeti', 'kisi']]],
-    ['RAPORLAR', [['#gelir', 'Gelir ve gider', 'cuzdan'], ['#kampanyalar', 'Kampanyalar', 'megafon'], ['#getiri', 'Reklamdan gelenler', 'hedef'], ['#reklamlar', 'Oyun içi reklamlar', 'oynat'], ['#satin', 'Satın almalar', 'canta'], ['#bolumler', 'Bölümler', 'katman'], ['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]],
+    ['RAPORLAR', [['#gelir', 'Gelir ve gider', 'cuzdan'], ['#kampanyalar', 'Kampanyalar', 'megafon'], ['#getiri', 'Reklamdan gelenler', 'hedef'], ['#reklamlar', 'Oyun içi reklamlar', 'oynat'], ['#satin', 'Satın almalar', 'canta'], ['#jfozel', 'Market ve grafik', 'grafik'], ['#bolumler', 'Bölümler', 'katman'], ['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]],
     ['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]];
   const ALT = [['ozet', '#genel', 'Özet', 'ev'], ['oyuncular', '#oyuncular', 'Oyuncular', 'kisi'], ['kampanyalar', '#kampanyalar', 'Kampanyalar', 'megafon'], ['raporlar', '#gelir', 'Raporlar', 'grafik']];
 
@@ -547,6 +548,7 @@
     if (ro.ad === 'oyuncular') return oyuncularEkran(ic, no);
     if (ro.ad === 'oyuncu') return oyuncuEkran(ic, no, ro.k);
     if (ro.ad === 'getiri') return getiriEkran(ic, no);
+    if (ro.ad === 'jfozel') return jfOzelEkran(ic, no);
     aktifVarsayilan();
     ic.innerHTML = kartIzgara(e);
     for (const [kid] of e.kartlar) if (!kid.startsWith('#')) kartDoldur(kid, no);
@@ -556,6 +558,33 @@
   async function guncelYaz() { try { const d = await veriAl(sekme); const el = $('sonGuncel'); if (el) el.textContent = saatYaz(d.hesaplandi || d.zaman) + ' · Türkiye saati'; } catch (e) { /* kartlar kendi hatasını yazar */ } }
   const saatYaz = (ms) => (ms ? new Date(Number(ms) + H.SAAT_FARK).toISOString().slice(11, 16).replace(':', '.') : '—');
 
+
+  /* ───────── 21 Ara 2026: Jetfold'a özel — Pul Marketi sekmeleri ve grafik kalitesi (OTA 1.0.46) ───────── */
+  async function jfOzelEkran(ic, no) {
+    ic.innerHTML = '<div class="ana-icerik"><div class="yukleniyor">Yükleniyor…</div></div>';
+    const ar = H.aralik(sekme, bugun());
+    let d; try { d = await getir('/api/jfp/jf-ozel', { bas: ar.bas, bit: ar.bit }); } catch (e) { if (no === ekranNo) ic.innerHTML = '<div class="ana-icerik"><p class="bos">' + esc(e.message || 'Okunamadı.') + '</p></div>'; return; }
+    if (no !== ekranNo) return;
+    const SK = { one: 'Öne çıkan', kap: 'Kaplamalar', pul: 'Pul al' }, SC = { auto: 'Otomatik', high: 'Yüksek', mid: 'Orta', low: 'Düşük' }, LV = ['Düşük', 'Orta', 'Yüksek'];
+    const PF = (p) => (p === 'ios' ? 'iPhone' : p === 'android' ? 'Android' : 'Web');
+    const kart = (ikon, baslik, govde) => '<section class="kart tam"><div class="kart-bas"><h2>' + ik(ikon) + '<span class="kb">' + esc(baslik) + '</span></h2></div><div class="kart-govde">' + govde + '</div></section>';
+    const tablo = (bas, satir) => satir.length ? '<table class="tablo"><tr>' + bas.map((b) => '<th>' + esc(b) + '</th>').join('') + '</tr>' + satir.map((r) => '<tr>' + r.map((x) => '<td>' + esc(String(x)) + '</td>').join('') + '</tr>').join('') + '</table>' : '';
+    const sk = ['one', 'kap', 'pul'].map((s) => { const r = (d.sekme || []).find((x) => x.s === s) || { n: 0, k: 0 }; return [SK[s], r.k, r.n]; });
+    const skBos = sk.every((r) => !r[2]);
+    const secim = ['auto', 'high', 'mid', 'low'].map((s) => { const l = (d.secim || []).filter((x) => x.s === s); const k = l.reduce((a, x) => a + x.k, 0); return [SC[s], k, l.map((x) => PF(x.pf) + ' ' + x.k).join(' · ') || '—']; });
+    const oto = (d.oto || []).map((x) => [LV[x.a] || x.a, PF(x.pf), x.k, x.fps == null ? '—' : x.fps + ' kare/sn']);
+    const sv = d.surum || { yeni: 0, hepsi: 0 };
+    ic.innerHTML = '<div class="ana-icerik">'
+      + kart('canta', '1.0.46 güncellemesi', '<p>Bu aralıkta oynayan <b>' + sv.hepsi + '</b> oyuncunun <b>' + sv.yeni + '</b> tanesi yeni Pul Marketi ve grafik kalitesi sürümünde (1.0.46 ve sonrası).</p><p class="not">Ölçüm 21 Aralık 2026’da başladı; öncesi “0” değil, “ölçülmüyordu”.</p>')
+      + kart('canta', 'Pul Marketi sekmeleri', (skBos ? '<p class="bos">Bu aralıkta sekmelere dokunan olmadı.</p>' : tablo(['Sekme', 'Kişi', 'Dokunma'], sk))
+        + '<p class="not">Market “Öne çıkan” sekmesiyle açılır; sayılan, oyuncunun sekmeye kendisinin dokunması. “Pul al”a bakiyedeki “+” ve “Pul al ›” düğmesiyle geçenler de bu satırda.</p>')
+      + kart('grafik', 'Grafik kalitesi: oyuncunun seçtiği', (secim.some((r) => r[1]) ? tablo(['Seçim', 'Kişi', 'Platform'], secim) : '<p class="bos">Henüz Ayarlar’dan seçim yapan yok.</p>')
+        + '<p class="not">Her oyuncunun bu aralığın sonundaki son seçimi. Hiç dokunmayan oyuncu Otomatik’tedir ve burada sayılmaz.</p>')
+      + kart('grafik', 'Otomatik’in kendiliğinden düşürdükleri', (oto.length ? tablo(['İndiği seviye', 'Platform', 'Kişi', 'Ölçülen akıcılık'], oto) : '<p class="bos">Otomatik henüz kimseyi düşürmedi.</p>')
+        + '<p class="not">Otomatik, ana ekranda birkaç saniye akıcılığı ölçer; iki saniye üst üste 45 karenin altında Orta’ya, 30’un altında Düşük’e iner. Zayıf telefonlar (2 GB RAM ya da 4 çekirdek ve altı) zaten Orta’da başlar ve burada görünmez.</p>')
+      + '</div>';
+    seritCiz(); guncelYaz();
+  }
   async function kampanyaEkran(ic, no) {
     ic.innerHTML = '<div class="ana-icerik">' + kabuk('kurulumMaliyet', K.kurulumMaliyet, 'tam') + '</div><p style="margin:-4px 2px 14px">' + git('#getiri', 'Reklamdan gelen oyuncular ne getirdi') + '</p><div id="kmpListe"><div class="yukleniyor">Yükleniyor…</div></div>';
     kartDoldur('kurulumMaliyet', no); seritCiz(); guncelYaz();

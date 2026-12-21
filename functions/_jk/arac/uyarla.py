@@ -99,6 +99,9 @@ UCAK_CIZIM = ('<svg class="cizim" viewBox="0 0 300 160" aria-hidden="true">'
   '<g transform="translate(86 104) rotate(7)"><rect width="26" height="26" rx="3" fill="#7DC7A8" stroke="#3E8F6E" stroke-width="2.5" stroke-dasharray="3 2.5"/><rect x="5" y="5" width="16" height="16" rx="2" fill="#E6F7EF"/></g>'
   '<g transform="translate(118 112) rotate(-4)"><rect width="22" height="22" rx="3" fill="#F49AA9" stroke="#C25468" stroke-width="2.5" stroke-dasharray="3 2.5"/></g></svg>')
 g = g[:m.start()] + "const CIZIM = '" + UCAK_CIZIM + "';" + g[m.end():]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import jf_ekran
+g = jf_ekran.yama(g)      # 21 Ara 2026: Jetfold'a özel "Market ve grafik" ekranı
 (hedef / "genel.js").write_text(g, encoding="utf-8")
 for ad in ("genel-hesap.js", "genel.css"):
     (hedef / ad).write_text((kaynak / ad).read_text(encoding="utf-8"), encoding="utf-8")
