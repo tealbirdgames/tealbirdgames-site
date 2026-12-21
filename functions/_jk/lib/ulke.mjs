@@ -1,4 +1,4 @@
-// KNOCK SHOT — OYUNCU ÜLKESİ (PANO ÜLKE 1). Cloudflare'in isteğe eklediği ülke kodu (request.cf.country, 2 harf) oyuncu başına saklanır.
+// JETFOLD — OYUNCU ÜLKESİ (PANO ÜLKE 1). Cloudflare'in isteğe eklediği ülke kodu (request.cf.country, 2 harf) oyuncu başına saklanır.
 // SAKLANAN: oyuncu kimliği → son görülen ülke, ilk görülen ülke, son görüldüğü gün (UTC). SAKLANMAYAN: IP, şehir, bölge, saat dilimi, ASN.
 // YAZILDIĞI YER: başarılı /api/oynama, /api/kaydol, /api/skor (kimlik doğrulandıktan sonra; ek istek yok, yanıt değişmez). Ülke değişmediyse ve
 //   gün aynıysa satır güncellenmez (yazma 0). Kod yoksa / "XX" / "T1" (Tor) / biçim dışıysa hiçbir şey yazılmaz.

@@ -1,4 +1,4 @@
-// KNOCK SHOT — HAFTALIK YARIŞ (SIRALAMA 2): Arkadaşlar · Lig · Dünya. Puan = o hafta kazanılan yıldız. Hafta Pazartesi 00:00 (TÜRKİYE, UTC+3) başlar.
+// JETFOLD — HAFTALIK YARIŞ (SIRALAMA 2): Arkadaşlar · Lig · Dünya. Puan = o hafta kazanılan yıldız. Hafta Pazartesi 00:00 (TÜRKİYE, UTC+3) başlar.
 // EK DOSYA: eski uçlara (/api/siralama, /api/arkadas*, /api/liste ...) DOKUNMAZ; yalnız yeni uçlar ve ek tablolar. Çekirdek (cekirdek.mjs) değişmedi.
 //
 // ARKADAŞLIK (karşılıklı kabul): ayrı tablo YOK. Eski `arkadas(kim, kimi)` tablosu aynen kullanılır:

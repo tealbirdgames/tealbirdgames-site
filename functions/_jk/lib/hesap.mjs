@@ -1,4 +1,4 @@
-// KNOCK SHOT 1.2 — S1: SUNUCU HESAP SİSTEMİ (Apple / Google ile giriş → oyuncu kimliğine bağ). Tasarım: v5-birlesik\hesap-giris-tasarim-1\TASARIM.md §1.
+// JETFOLD 1.2 — S1: SUNUCU HESAP SİSTEMİ (Apple / Google ile giriş → oyuncu kimliğine bağ). Tasarım: v5-birlesik\hesap-giris-tasarim-1\TASARIM.md §1.
 // AYRI DOSYA: lib\cekirdek.mjs DEĞİŞMEZ; çekirdeğin `depo`sundan yalnız "oyuncu:<kimlik>" OKUNUR (anahtar denetimi, yedek.mjs gibi) ve günlük IP tuzu kullanılır.
 // Yalnız D1'de çalışır (yoksa 503 "depo"). HESAP_SIR tanımlı değilse uçlar 503 "hesap-kapali" döner (eski uçlar hiç etkilenmez).
 //
@@ -59,11 +59,11 @@ const te = new TextEncoder(), td = new TextDecoder();
 const metin = (v, en) => (typeof v === "string" && v.length <= en ? v : "");
 
 // ---------- sırdan türetilen anahtarlar (HMAC: nonce / bilet / konu; AES-GCM: anahtar ve Apple belirteci şifreleme) ----------
-// Her amaç için ayrı anahtar: sha256("knockshot-hesap-<amaç>-1|" + HESAP_SIR). Sır değişimi: HESAP_SIR_ESKI ile hem doğrulanır hem çözülür.
+// Her amaç için ayrı anahtar: sha256("jetfold-hesap-<amaç>-1|" + HESAP_SIR). Sır değişimi: HESAP_SIR_ESKI ile hem doğrulanır hem çözülür.
 const turevBellek = new Map();
 async function turev(sir, amac, tur) {
   const a = amac + "|" + tur + "|" + sir; if (turevBellek.has(a)) return turevBellek.get(a);
-  const ham = await crypto.subtle.digest("SHA-256", te.encode("knockshot-hesap-" + amac + "-1|" + sir));
+  const ham = await crypto.subtle.digest("SHA-256", te.encode("jetfold-hesap-" + amac + "-1|" + sir));
   const k = tur === "aes" ? await crypto.subtle.importKey("raw", ham, { name: "AES-GCM" }, false, ["encrypt", "decrypt"])
     : await crypto.subtle.importKey("raw", ham, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   if (turevBellek.size > 32) turevBellek.clear(); turevBellek.set(a, k); return k;

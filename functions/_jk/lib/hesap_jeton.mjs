@@ -1,4 +1,4 @@
-// KNOCK SHOT 1.2 — S2: GİRİŞ BELİRTECİ DOĞRULAMA (Apple / Google kimlik belirteci = ID token, JWT RS256) + APPLE KOD DEĞİŞİMİ VE İPTAL (ES256 client_secret).
+// JETFOLD 1.2 — S2: GİRİŞ BELİRTECİ DOĞRULAMA (Apple / Google kimlik belirteci = ID token, JWT RS256) + APPLE KOD DEĞİŞİMİ VE İPTAL (ES256 client_secret).
 // Tasarım: v5-birlesik\hesap-giris-tasarim-1\TASARIM.md §1.6. Kütüphane yok: yalnız Web Crypto (crypto.subtle) — Cloudflare Workers ve Node 20+ aynı.
 // Bu dosya VERİTABANINA DOKUNMAZ. Tek kullanım (aynı belirtecin ikinci kez kullanılmaması) ve nonce'ın kendi imzası lib/hesap.mjs'de denetlenir.
 //

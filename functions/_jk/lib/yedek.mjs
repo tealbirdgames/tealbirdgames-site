@@ -1,4 +1,4 @@
-// KNOCK SHOT — İLERLEME YEDEĞİ + KURTARMA KODU ("sonnet yedek 1").
+// JETFOLD — İLERLEME YEDEĞİ + KURTARMA KODU ("sonnet yedek 1").
 // NEDEN: kayıt yalnız cihazdaydı; uygulamayı silip kuran oyuncunun ilerlemesi gidiyordu.
 // AYRI DOSYA: lib\cekirdek.mjs (956887fb…) DEĞİŞMEZ; çekirdeğin `depo` tablosundan yalnız "oyuncu:<kimlik>" OKUNUR (anahtar denetimi) ve günlük IP tuzu kullanılır.
 // Yalnız D1'de çalışır (KV'de uçlar 503 "depo" döner).
@@ -52,11 +52,11 @@ const baytSay = (s) => new TextEncoder().encode(s).length;
 export const KOD_ALFABE = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const KOD_RE = /^[A-HJKMNP-Z2-9]{16}$/;
 export function kodNormal(s) { const k = String(s == null ? "" : s).toUpperCase().replace(/[\s\-_.]/g, ""); return KOD_RE.test(k) ? k : null; }
-export const kodKarma = (kod) => karma("knockshot-kurtarma-1|" + kod);
+export const kodKarma = (kod) => karma("jetfold-kurtarma-1|" + kod);
 const b64 = (u8) => { let s = ""; for (const x of u8) s += String.fromCharCode(x); return btoa(s); };
 const b64Coz = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 async function sifreAnahtari(kod, id) {
-  const ham = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("knockshot-kurtarma-sifre-1|" + kod + "|" + id));
+  const ham = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jetfold-kurtarma-sifre-1|" + kod + "|" + id));
   return crypto.subtle.importKey("raw", ham, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 // oyuncunun gizli anahtarı, kurtarma kodundan türetilen anahtarla (AES-GCM) şifrelenir: sunucuda kod da anahtar da düz durmaz; kod gelince çözülür

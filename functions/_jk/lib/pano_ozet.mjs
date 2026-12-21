@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO D1 AZALT 1 (17.12.2026): panonun D1 okumasını kısar. İki parça:
+// JETFOLD — PANO D1 AZALT 1 (17.12.2026): panonun D1 okumasını kısar. İki parça:
 //
 // 1) GÜNLÜK ÖZET (pano_gun_ozet): tamamlanmış günlerin (Türkiye günü, dünden geriye) pano sayıları BİR KEZ hesaplanıp saklanır, bir daha taranmaz.
 //    - Saklanan gün yoksa bir kez doldurulur (eksik günler bitişik parçalar hâlinde, tek tarama ile).

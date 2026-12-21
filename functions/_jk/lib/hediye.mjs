@@ -1,4 +1,4 @@
-// KNOCK SHOT — HEDİYE KODU ("hediye kod 1", Onur kararı 25.11). Onur / master kod üretir; oyuncu Ayarlar > "Hediye kodu"na yazınca BEDAVA ödül alır.
+// JETFOLD — HEDİYE KODU ("hediye kod 1", Onur kararı 25.11). Onur / master kod üretir; oyuncu Ayarlar > "Hediye kodu"na yazınca BEDAVA ödül alır.
 // ÖDÜL YALNIZ: altın, Üçlü atış, Buz bombası (oyun içi, bedava). Paralı ürün (reklamsız, setler, görünüm) AÇILMAZ — Apple 3.1.1: mağaza dışı kilit açma yok.
 // AYRI DOSYA: lib\cekirdek.mjs DEĞİŞMEZ; çekirdeğin `depo`sundan yalnız "oyuncu:<kimlik>" OKUNUR (anahtar denetimi, yedek.mjs gibi) ve günlük IP tuzu kullanılır.
 // Yalnız D1'de çalışır (KV'de uçlar 503 "depo").

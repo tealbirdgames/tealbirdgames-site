@@ -26,7 +26,7 @@ import { ILK_GUN } from "./gelir_aralik.mjs";
 export const KAYNAK = {
   ascTaban: "https://api.appstoreconnect.apple.com/v1",
   gcsTaban: "https://storage.googleapis.com/storage/v1/b",
-  uygulama: "6837682700",      // App Store uygulama numarası (functions/git yönlendirmesindeki id6837682700); env.ASC_UYGULAMA_ID ile değişir
+  uygulama: "JETFOLD-APP-STORE-NO",      // App Store uygulama numarası (functions/git yönlendirmesindeki idJETFOLD-APP-STORE-NO); env.ASC_UYGULAMA_ID ile değişir
   iosAraSaat: 3,               // son başarılı çekimden bu kadar saat sonra yeniden sor
   androidAraSaat: 12,
   denemeAraDk: 20,             // başarısız denemeden sonra bekle

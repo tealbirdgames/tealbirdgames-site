@@ -1,6 +1,6 @@
 // PANO SATIN 1. Makbuz, islem numarasi, fiyat, para birimi tutulmaz.
 // Sema once uygulanir. INSERT + tetikleyici tek atomik islem: tekrar ve eszamanli paketler sayilmaz.
-export const SATIN_URUNLER = ["reklamsiz", "baslangic", "mini", "buyuk", "usta", "dev", "setaltin", "setusta", "sethepsi", "cephanekucuk", "zorbolum", "cephanebuyuk", "bombakasasi", "uclukasasi", "can24", "haftasonu", "altin1000", "altin5000", "altin10000", "altin25000", "altin50000", "altin100000", "kumbara", "sezonyilbasi26"];
+export const SATIN_URUNLER = ["reklamsiz", "baslangic", "mini", "buyuk", "usta", "dev", "setaltin", "setusta", "sethepsi", "cephanekucuk", "zorbolum", "cephanebuyuk", "bombakasasi", "uclukasasi", "can24", "haftasonu", "altin1000", "altin5000", "altin10000", "altin25000", "altin50000", "altin100000", "kumbara", "sezonyilbasi26", "devamilk", "devam", "reklamsizdestek", "destekkucuk", "destekorta", "destekbuyuk"];
 const gun = ms => new Date(ms).toISOString().slice(0,10);
 const tam = (v,a,b) => Number.isInteger(v)&&v>=a&&v<=b;
 export function satinDogrula(r,simdi=Date.now()) {

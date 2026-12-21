@@ -1,10 +1,13 @@
-// KNOCK SHOT — CANLI AN 1 (19.12.2026): "şu an oyunda" gerçekten anlık.
+// JETFOLD — CANLI AN 1 (19.12.2026): "şu an oyunda" gerçekten anlık.
 // Oyun açıkken 30 sn'de bir POST /api/an { id, b: bölüm, y: "oyun" | "menu" | "cikti" } (text/plain; yalnız veri paylaşımına izin veren, kayıtlı oyuncu). IP okunmaz.
 // Oyuncu başına TEK satır (geçmiş tutulmaz). Bu işareti göndermeyen eski paketlerde tahmin: son 10 dk'da yeni bölüme geçen.
 import { ulkeKodu } from "./ulke.mjs";
+import { telefonYaz } from "./telefon.mjs";      // TELEFON 1
 export const AN_YOLLARI = ["/api/an"];
 export const AN = { tazeMs: 80000, tahminMs: 600000, enAzAraMs: 8000, enCok: 400 };
 export const SEMA_AN = ["CREATE TABLE IF NOT EXISTS canli_an (id TEXT PRIMARY KEY, zaman INTEGER NOT NULL, bolum INTEGER NOT NULL DEFAULT 0, yer TEXT NOT NULL DEFAULT '') WITHOUT ROWID", "CREATE INDEX IF NOT EXISTS canli_an_z ON canli_an (zaman)"];
+/* CANLI AN 2 (21.12, Onur): menüdeyken hangi ekranda (m). Bilinmeyen m sessizce yok sayılır. */
+export const NEREDE = ["magaza", "gunluk", "dunya", "siralama", "turnuva", "gorunum", "cark", "kumbara", "sezon", "yildiz", "profil", "ayar", "kazandi", "sonuc", "reklam"];
 const YER = ["oyun", "menu", "cikti"], kurulu = new WeakSet(), hata = (durum, kod) => ({ durum, govde: { ok: false, hata: kod } });
 const oku = async (db, sql, ...d) => { try { return (await db.prepare(sql).bind(...d).all()).results || []; } catch (e) { if (/no such (table|column)/i.test(String(e && e.message))) return []; throw e; } };
 export async function anIsle(istek, db, simdi = Date.now()) {
@@ -15,7 +18,8 @@ export async function anIsle(istek, db, simdi = Date.now()) {
   if (!kurulu.has(db)) { for (const s of SEMA_AN) await db.prepare(s).run(); kurulu.add(db); }
   // yalnız sıralamada kaydı olan oyuncu; çok sık işaret yazılmaz (yer / bölüm değiştiyse hemen)
   await db.prepare("INSERT INTO canli_an (id, zaman, bolum, yer) SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM skor WHERE id = ?1) ON CONFLICT(id) DO UPDATE SET zaman = excluded.zaman, bolum = excluded.bolum, yer = excluded.yer"
-    + " WHERE excluded.zaman - canli_an.zaman > " + AN.enAzAraMs + " OR excluded.yer <> canli_an.yer OR excluded.bolum <> canli_an.bolum").bind(p.id, simdi, p.b, p.y).run();
+    + " WHERE excluded.zaman - canli_an.zaman > " + AN.enAzAraMs + " OR excluded.yer <> canli_an.yer OR excluded.bolum <> canli_an.bolum").bind(p.id, simdi, p.b, p.y !== "cikti" && NEREDE.includes(p.m) ? p.m : p.y).run();
+  try { await telefonYaz(db, p.id, istek.ua, p.e, simdi); } catch { /* telefon adı yazılamazsa işaret yine geçerli */ }
   return { durum: 200, govde: { ok: true } };
 }
 export async function anSil(db, id) { try { await db.prepare("DELETE FROM canli_an WHERE id = ?").bind(id).run(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; } }      // oyuncu verisini silerken

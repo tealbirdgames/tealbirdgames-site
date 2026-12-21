@@ -11,7 +11,7 @@ import { EKRAN } from "./lib/ekran.mjs";
 EKRAN.olcumBas = { gecis: "2026-12-08", odullu: "2026-12-08", bant: "2099-01-01", yukleme: "2099-01-01" };
 
 export const JFP_ON = "/api/jfp/";
-export const JFP = { semaSurum: 2, bolumSayisi: 2000, kurulumHedefTl: 80 };
+export const JFP = { semaSurum: 3, bolumSayisi: 2000, kurulumHedefTl: 80 };
 import * as disGelir from "./dis/pano-gelir.mjs";
 import * as disPlay from "./dis/pano-play.mjs";
 import * as disMeta from "./dis/pano-meta.mjs";
@@ -41,6 +41,10 @@ async function semaKur(hedef) {
   const r = await hedef.prepare("SELECT deger FROM jk_durum WHERE ad = 'sema'").first();
   if (!r || r.deger !== JFP.semaSurum) {
     for (let i = 0; i < SEMA_ONUR.length; i += 40) await hedef.batch(SEMA_ONUR.slice(i, i + 40).map((s) => hedef.prepare(s)));
+    // 21 Ara 2026 (şema 3): köprü aynı anda gelen isteklerde satırları 2-3 kez işlemişti (reklam, satın alma, oyun günü sayaçları şişti).
+    // Toplanan sayaçlar silinir, köprü baştan (jf_ev rowid 0) sırayla yeniden işler; saklanan ekran sonuçları ve gün özetleri yeniden hesaplanır.
+    if (r && r.deger < 3) await hedef.batch(["DELETE FROM reklam_sayac", "DELETE FROM satin_sayac", "DELETE FROM oynama_oyuncu", "DELETE FROM skor", "DELETE FROM skor_bolum",
+      "DELETE FROM pano_sonuc", "DELETE FROM pano_gun_ozet", "UPDATE jk_durum SET deger = 0 WHERE ad IN ('son', 'zaman')"].map((s) => hedef.prepare(s)));
     await hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('sema', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(JFP.semaSurum).run();
   }
   semaHazir = JFP.semaSurum;

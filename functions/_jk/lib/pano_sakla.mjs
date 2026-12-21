@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO D1 1 (27.11.2026): pano istatistik sonuçlarını D1'de SAKLAR (bütün çalışma örnekleri aynı sonucu görür).
+// JETFOLD — PANO D1 1 (27.11.2026): pano istatistik sonuçlarını D1'de SAKLAR (bütün çalışma örnekleri aynı sonucu görür).
 //
 // NEDEN: pano her açılışta / öne gelişte / "Yenile"de bütün kartları yeniden hesaplıyordu. Çalışma örneği (isolate) belleği kısa ömürlü ve
 //   örnekler arasında paylaşılmadığı için günde 90–140 tam hesap oluyordu (~4M satır okuma; D1 ücretsiz sınırı günde 5M).
@@ -37,7 +37,7 @@ async function hazir(db) {
 const karmalar = new Map();
 export async function anahtarKarma(gizli) {
   let k = karmalar.get(gizli); if (k) return k;
-  const o = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("knockshot-pano-sonuc-1:" + gizli)));
+  const o = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("jetfold-pano-sonuc-1:" + gizli)));
   k = [...o.slice(0, 6)].map((x) => x.toString(16).padStart(2, "0")).join("");
   if (karmalar.size > 4) karmalar.clear(); karmalar.set(gizli, k); return k;
 }

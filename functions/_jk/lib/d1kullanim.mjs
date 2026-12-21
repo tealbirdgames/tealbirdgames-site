@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO D1 1 (27.11.2026): "Bugünkü veritabanı kullanımı" sayacı. YENİ GİZLİ ANAHTAR GEREKMEZ (Cloudflare API'sine sorulmaz).
+// JETFOLD — PANO D1 1 (27.11.2026): "Bugünkü veritabanı kullanımı" sayacı. YENİ GİZLİ ANAHTAR GEREKMEZ (Cloudflare API'sine sorulmaz).
 //
 // NASIL: yönlendirici (functions/api/[[yol]].js) D1 bağlamasını bir sayan sarmalayıcıdan geçirir. Her sorgunun D1 yanıtındaki
 //   meta.rows_read / rows_written değeri ÇALIŞMA ÖRNEĞİNİN BELLEĞİNDE toplanır. Toplam veritabanına SEYREK yazılır:

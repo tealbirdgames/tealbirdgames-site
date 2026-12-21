@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO TASARIM 3 (17.12.2026): yeni panonun (Genel bakış, Oyuncular, Oyuncu özeti, Gelir ve gider, Kampanyalar,
+// JETFOLD — PANO TASARIM 3 (17.12.2026): yeni panonun (Genel bakış, Oyuncular, Oyuncu özeti, Gelir ve gider, Kampanyalar,
 // Oyun içi reklamlar, Satın almalar, Bölümler, Ülkeler ve cihazlar) VERİ KATMANI. YALNIZ OKUR (bütün sorgular SELECT; tek yazma: pano_sonuc
 // önbelleği, lib/pano_sakla.mjs üzerinden, öbür pano uçlarıyla aynı).
 //
@@ -11,8 +11,8 @@
 //   Özel aralık: bas ≤ bit ≤ bugün, en çok EKRAN.enUzunGun gün, en eski bugün − EKRAN.enEskiGun.
 // RAPOR KAPSAMI: her kaynağın raporu her gün için ayrı izlenir. Raporu gelmemiş gün 0 SAYILMAZ: toplamdan dışarıda kalır ve "rapor yok" listesine girer.
 //   Karşılaştırma (önceki döneme göre %) YALNIZ iki dönemde de raporu olan eş günlerden yapılır; eş gün eksikse hangi günlerin karşılaştırıldığı yazılır.
-// PARA: harcama ve gelir kanal/kampanya hesapları lib/sade.mjs'ten (aynı kurallar: yalnız "Knock Shot"/"KS" adlı kampanyalar, Google'da betik verisi
-//   taze değilse GA4 "oyunu açan", AdMob'da yalnız "KS " birimleri ve olağan dışı tek satır; döviz → TL TCMB güncel döviz satış, lib/kur.mjs).
+// PARA: harcama ve gelir kanal/kampanya hesapları lib/sade.mjs'ten (aynı kurallar: yalnız "Jetfold"/"JF" adlı kampanyalar, Google'da betik verisi
+//   taze değilse GA4 "oyunu açan", AdMob'da yalnız "JF " birimleri ve olağan dışı tek satır; döviz → TL TCMB güncel döviz satış, lib/kur.mjs).
 // SATIN ALMA SAYAÇLARI (satin_sayac) canlıda henüz boş: adım hunisi "henüz ölçülmüyor" döner, sayı uydurulmaz. Mağaza geliri mağaza raporlarından.
 import { kampanyaKirilim } from "./kampanya_kirilim.mjs";      // PANO TAM 1
 import { ORAN_BAS, playNet, sadeHam, sadeHesapla, gunEkle, gunTr, tlYap, ulkeAd, SADE } from "./sade.mjs";
@@ -27,6 +27,7 @@ import { bekleyenOku, bekleyenGun } from "./satis_bekleyen.mjs";      // PANO SA
 import { kampanyaAdCoz, ACAN_ILK } from "./kuran_acan.mjs";
 import { acilisOzet } from "./acilis.mjs";
 import { takipler } from "./pano_takip.mjs";      // PANO TAKİP 1
+import { telefonlar } from "./telefon.mjs";      // TELEFON 1
 import { altinlar } from "./oyuncu_iz.mjs";      // ALTIN 1
 import { simdiOynayan, anListe } from "./canli_an.mjs";      // CANLI AN 1
 export { kampanyaAdCoz };
@@ -252,9 +253,9 @@ const KANAL_AD = { google: "Google", tiktok: "TikTok", meta: "Meta", apple: "App
 const KANALLAR = ["tiktok", "google", "meta", "apple"];
 function admobGun(h, gun, kur) {
   const t = { odullu: 0, gecis: 0, bant: 0, diger: 0, tl: 0, android: 0, ios: 0 };
-  for (const x of (h.gelir || []).filter((x) => x.kaynak === "admob" && x.gun === gun && /^Jetfold /.test(String(x.birim || "")))) {
+  for (const x of (h.gelir || []).filter((x) => x.kaynak === "admob" && x.gun === gun && /^(JF|Jetfold) /.test(String(x.birim || "")))) {
     const v = tlYap(x.tutar, x.para, kur) || 0, tur = String(x.tur || String(x.birim).split(" · ")[1] || "").toLowerCase();
-    t.tl += v; if (/^Jetfold iOS/i.test(x.birim)) t.ios += v; else t.android += v;      // PANO ADMOB BUGÜN 2: birim adı "KS iOS …" / "KS Android …"
+    t.tl += v; if (/^(JF|Jetfold) iOS/i.test(x.birim)) t.ios += v; else t.android += v;      // PANO ADMOB BUGÜN 2: birim adı "JF iOS …" / "JF Android …"
     if (tur === "rewarded" || tur === "rewarded_interstitial") t.odullu += v; else if (tur === "interstitial") t.gecis += v; else if (tur === "banner") t.bant += v; else t.diger += v;
   }
   return t;
@@ -405,10 +406,12 @@ function oyuncuHesap(h, ar, gs, kp) {
     for (const [id, g] of kayit) { if (!gl.includes(g)) continue; const m = gunler.get(id); if (!m) continue; const e = m.get(g) || { n: 0, k: 0 }; kisi++; gecti += e.k; oynadi += e.n; }
     return { ort: kisi ? yuv(gecti / kisi, 1) : null, denemeOrt: kisi ? yuv(oynadi / kisi, 1) : null, kisi, bugunDahil: gl.includes(bugun) };
   };
+  // KURULUM EN AZ 1 (21.12, Onur): mağaza raporu günler geriden gelir. Kaydolan herkes kurmuştur → raporsuz günde en az kaydolan kadar kurulum vardır.
+  const kurTahmin = (() => { let n = 0, eksik = 0, son = null; for (const [p, kap] of [["ios", kp.iosKurulum], ["android", kp.androidKurulum]]) { let r = 0, k = 0; for (const g of ar.gunler) { const kay = yeniGun(g)[p] || 0; if (kap(g)) { r += kur(g, p); k += kay; if (p === "android" && (!son || g > son)) son = g; } else { n += kay; if (kay) eksik++; } } n += Math.max(r, k); if (k > r) eksik++; } const bl = topla(ar.gunler, (g) => yeniGun(g).bilinmiyor || 0); n += bl; return { n: yuv(n), enAz: eksik + bl > 0, androidSon: son }; })();
   const paylasan = [...kayit.entries()].filter(([id, g]) => ar.gunler.includes(g) && gunler.has(id)).length;
   return {
     yeni: { ...yeni(ar.gunler), kars: yeniK, onceki: yeni(ar.onceki.gunler), gunluk: ar.gunler.map((g) => ({ gun: g, n: yeniGun(g).toplam })), paylasan },
-    kurulum: { ...kurK, ios: { deger: yuv(topla(ar.gunler.filter(kp.iosKurulum), (g) => kur(g, "ios"))), raporlu: ar.gunler.filter(kp.iosKurulum).length },
+    kurulum: { ...kurK, tahmin: kurTahmin, ios: { deger: yuv(topla(ar.gunler.filter(kp.iosKurulum), (g) => kur(g, "ios"))), raporlu: ar.gunler.filter(kp.iosKurulum).length },
       android: { deger: yuv(topla(ar.gunler.filter(kp.androidKurulum), (g) => kur(g, "android"))), raporlu: ar.gunler.filter(kp.androidKurulum).length }, gunSayisi: ar.n },
     oran: oran(ar.gunler), oncekiOran: oran(ar.onceki.gunler),
     ertesi: donus(cG, 1), oncekiErtesi: donus(oG, 1), yedinci: donus(cG, 7), oncekiYedinci: donus(oG, 7),
@@ -646,7 +649,9 @@ export async function kartGunleri(db, idler, ox = null, P = null) {
     for (const r of await oku(db, KART_SATIN_SQL, j)) if (r.g) { const e = al(r.id, r.g), n = Number(r.n) || 0; e[4] += n; const t = P ? netTl(r.u, r.ulke, P.kur, r.p) : null; if (t !== null) e[7] += n * t; }      // P7: oyuncunun kendi ülkesi ve mağazasıyla
     if (!P) continue;
     for (const r of await oku(db, KART_GELIR_SQL, j)) if (r.g) al(r.id, r.g)[6] += (Number(r.m) || 0) / 1e6;
-    for (const r of await oku(db, KART_OLCUM_SQL, j)) { if (!r.g || (sonDag && r.g <= sonDag)) continue; const t = olcumTl(r.para, Number(r.m) || 0, P.kur); if (t !== null) al(r.id, r.g)[6] += t; }
+    const son = new Map();      // BUGÜN GELİR 1: bugün oyuncu dağıtımdan SONRA reklam görmüş olabilir → dağıtım payı ile oyunun ölçümünden büyük olanı
+    for (const r of await oku(db, KART_OLCUM_SQL, j)) { const bg = r.g === P.bugun; if (!r.g || (sonDag && r.g <= sonDag && !bg)) continue; const t = olcumTl(r.para, Number(r.m) || 0, P.kur); if (t === null) continue; if (bg) son.set(r.id, (son.get(r.id) || 0) + t); else al(r.id, r.g)[6] += t; }
+    for (const [id, t] of son) { const e = al(id, P.bugun); e[6] = Math.max(e[6], t); }
   }
   if (P) for (const x of m.values()) for (const e of Object.values(x)) { e[6] = Math.round(e[6] * 1e4) / 1e4; e[7] = Math.round(e[7] * 100) / 100; }
   return m;
@@ -698,6 +703,7 @@ export async function oyuncuKartlari(db, s, X) {
   const kartlar = await kartlariKur(db, adaylar, X);
   const gunler = await kartGunleri(db, adaylar.map((r) => r.id), X.ox || null, { bugun, kur: X.kur });
   const kimlik = adaylar.map((r) => r.id);      // kartlariKur aynı sırayı korur
+  const tel = await telefonlar(db, kimlik); for (let i = 0; i < kartlar.length; i++) kartlar[i].telefon = tel.has(kimlik[i]) ? tel.get(kimlik[i]).ad : null;
   const alt = await altinlar(db, kimlik); for (let i = 0; i < kartlar.length; i++) kartlar[i].altin = alt.has(kimlik[i]) ? alt.get(kimlik[i]).altin : null;
   for (let i = 0; i < kartlar.length; i++) { kartlar[i].gun = gunler.get(kimlik[i]) || {}; if (anlar) { const a = anlar.get(kimlik[i]); kartlar[i].simdi = !!a; if (a) { kartlar[i].anZaman = a.an; kartlar[i].yer = a.yer; kartlar[i].oynadigi = a.kesin ? a.bolum : null; } } }
   return cevap(200, { ok: true, liste, bugun, zaman: simdi, bolumSayisi: X.bolumSayisi, ...ek, kartlar });
@@ -716,7 +722,7 @@ export async function kaynakDamga(db) {
 // HIRS 1: ilk açılış sayacı (kimliksiz) + oturum ve bildirime dokunma (reklam_sayac; 7 günden uzun aralıkta okunmaz: okuma yükü)
 // HIRS 1 (Onur 18.12): hangi ürüne bakıldı. yer = "<nereden>_<ürün>" (mg mağaza, gc kazanma penceresi, tb top bitti, cb can bitti, vz son soru …); ürün bazında toplanır
 export const URUN_BAKIS_SQL = "SELECT yer, olay, SUM(say) AS n, COUNT(DISTINCT id) AS k FROM reklam_sayac WHERE gun >= ? AND gun <= ? AND olay IN ('urun_bakildi', 'satin_basla', 'satin_iptal', 'satin_bitti') GROUP BY yer, olay";
-const VZ_SQL = "SELECT yer, SUM(say) AS n FROM reklam_sayac WHERE gun >= ? AND gun <= ? AND olay = 'hirs' AND yer IN ('vz_soru', 'vz_al', 'vz_cikti', 'nd_soru', 'nd_pahali', 'nd_yontem', 'nd_bakti', 'uc_verildi', 'uc_kullandi', 'uc_teklif', 'kmb_yetmedi') GROUP BY yer";
+const VZ_SQL = "SELECT yer, SUM(say) AS n FROM reklam_sayac WHERE gun >= ? AND gun <= ? AND olay = 'hirs' AND yer IN ('vz_soru', 'vz_al', 'vz_cikti', 'nd_soru', 'nd_pahali', 'nd_yontem', 'nd_bakti', 'uc_verildi', 'uc_kullandi', 'uc_teklif', 'kmb_yetmedi', 'ek_puan') GROUP BY yer";
 export function urunBakis(satir, vz) {
   const m = new Map(), al = (u) => { if (!m.has(u)) m.set(u, { urun: u, bakildi: 0, basladi: 0, iptal: 0, bitti: 0, kaynak: {} }); return m.get(u); };
   for (const r of satir || []) { const i = String(r.yer).indexOf("_"); if (i < 1) continue; const kay = r.yer.slice(0, i), u = r.yer.slice(i + 1), x = al(kay === "kmb" ? "kumbara" : kay === "szn" ? "sezon" : u), n = Number(r.n) || 0;
@@ -724,7 +730,7 @@ export function urunBakis(satir, vz) {
   const v = (y) => Number(((vz || []).find((r) => r.yer === y) || {}).n) || 0;
   let son = 0; for (const r of satir || []) if (r.olay === "satin_bitti" && String(r.yer).startsWith("vz_")) son += Number(r.n) || 0;
   return { liste: [...m.values()].sort((a, b) => b.bakildi - a.bakildi || b.basladi - a.basladi), soru: { soruldu: v("vz_soru"), devam: v("vz_al"), cikti: v("vz_cikti"), aldi: son },
-    neden: { soruldu: v("nd_soru"), pahali: v("nd_pahali"), yontem: v("nd_yontem"), bakti: v("nd_bakti") }, uclu: { verildi: v("uc_verildi"), kullandi: v("uc_kullandi"), teklif: v("uc_teklif") }, kumbaraHatirlat: v("kmb_yetmedi") };      // SATIŞ 5 ÖNERİ 1 (13SURUM31)
+    neden: { soruldu: v("nd_soru"), pahali: v("nd_pahali"), yontem: v("nd_yontem"), bakti: v("nd_bakti") }, uclu: { verildi: v("uc_verildi"), kullandi: v("uc_kullandi"), teklif: v("uc_teklif") }, kumbaraHatirlat: v("kmb_yetmedi"), puanSoruldu: v("ek_puan") };      // SATIŞ 5 ÖNERİ 1 (13SURUM31)
 }
 /* NEDEN 1 (19.12, Onur): "Neden vazgeçtin?" sorusuna kim ne dedi (oyuncu + o gün vazgeçtiği ürünler). Soru oyuncuya bir kez sorulur. */
 export const NEDEN_SQL = "SELECT r.id AS id, r.gun AS gun, MAX(CASE WHEN r.yer <> 'nd_soru' THEN r.yer END) AS cevap, s.ad AS ad, s.bolum AS bolum, k.kod AS kod,"
@@ -737,7 +743,7 @@ async function nedenKisi(db, ar, opak) {
 /* SATIN ALAN 1 (21.12, Onur): kim, neyi aldı; kim ödemede hata aldı. Deneme alımları (mağaza doğrulaması test = 1) girmez. Tutar yaklaşık: ülkenin liste fiyatı − vergi − mağaza payı. */
 const KISI_EK = " LEFT JOIN skor s ON s.id = r.id LEFT JOIN sira_kod k ON k.id = r.id LEFT JOIN oyuncu_ulke u ON u.id = r.id";
 export const ALAN_SQL = "SELECT r.id AS id, r.gun AS gun, r.urun AS urun, r.platform AS platform, SUM(r.say) AS n, s.ad AS ad, s.bolum AS bolum, k.kod AS kod, u.ulke AS ulke FROM satin_sayac r" + KISI_EK
-  + " WHERE r.gun >= ? AND r.gun <= ? AND NOT EXISTS (SELECT 1 FROM satin_dogrulama d WHERE d.id = r.id AND d.test = 1 AND d.urun = 'com.tealbirdgames.knockshot.' || r.urun AND d.gun BETWEEN date(r.gun, '-1 day') AND date(r.gun, '+1 day')) GROUP BY r.id, r.gun, r.urun, r.platform ORDER BY r.gun DESC, r.id LIMIT 500";
+  + " WHERE r.gun >= ? AND r.gun <= ? AND NOT EXISTS (SELECT 1 FROM satin_dogrulama d WHERE d.id = r.id AND d.test = 1 AND d.urun = 'com.ornek.jetfold.' || r.urun AND d.gun BETWEEN date(r.gun, '-1 day') AND date(r.gun, '+1 day')) GROUP BY r.id, r.gun, r.urun, r.platform ORDER BY r.gun DESC, r.id LIMIT 500";
 export const HATA_SQL = "SELECT r.id AS id, r.gun AS gun, r.yer AS yer, r.platform AS platform, SUM(r.say) AS n, s.ad AS ad, s.bolum AS bolum, k.kod AS kod, u.ulke AS ulke,"
   + " (SELECT GROUP_CONCAT(DISTINCT h.yer) FROM reklam_sayac h WHERE h.gun = r.gun AND h.id = r.id AND h.olay = 'hirs' AND h.yer LIKE 'sh\\_%' ESCAPE '\\') AS neden,"
   + " (SELECT COUNT(*) FROM satin_sayac a WHERE a.id = r.id AND a.gun >= r.gun AND a.urun = SUBSTR(r.yer, INSTR(r.yer, '_') + 1)) AS aldi FROM reklam_sayac r" + KISI_EK
@@ -750,6 +756,23 @@ async function alanlarOku(db, ar, opak, kur) {
   return { alanlar: a, hatalar: b };
 }
 async function urunBakisOku(db, ar) { return !JF_SATIN_ADIM || ar.bit < SATIN_SAYAC_BAS ? null : urunBakis(await oku(db, URUN_BAKIS_SQL, ar.bas, ar.bit), await oku(db, VZ_SQL, ar.bas, ar.bit)); }
+// AKTİF PENCERE 1 (21.12, Onur): bugün / dün / son 7 gün → giren, birden fazla giren, bir kez giren, bölüm oynamadan çıkan. 2 dk bellekte.
+// Giriş sayısı: oturum_basla (18.12 akşamından beri); kaydı olmayan eski pakette o gün oynadıysa 1 giriş sayılır (alt sınır).
+export function pencereHesap(gunler, oy, rkKisi, oturum, kayit) {      // oy: [{id,gun,n}] · rkKisi: [{id,gun}] · oturum: [{id,gun,n}] · kayit: [[id,gun]]
+  const G = new Set(gunler), gun = new Map(), oyn = new Set(), koy = (id, g, n) => { if (!G.has(g)) return; let m = gun.get(id); if (!m) gun.set(id, m = new Map()); m.set(g, Math.max(m.get(g) || 0, n)); };
+  for (const r of oy) { koy(r.id, r.gun, 1); if (G.has(r.gun) && Number(r.n) > 0) oyn.add(r.id); } for (const r of rkKisi) koy(r.id, r.gun, 1); for (const [id, g] of kayit) koy(id, g, 1); for (const r of oturum) koy(r.id, r.gun, Number(r.n) || 1);
+  let cok = 0, tek = 0, bos = 0; for (const [id, m] of gun) { let n = 0; for (const x of m.values()) n += x; if (n > 1) cok++; else tek++; if (!oyn.has(id)) bos++; }
+  return { giren: gun.size, cok, tek, bos };
+}
+let pencereBellek = null;
+async function aktifPencere(db, bugun, X, simdi) {
+  if (pencereBellek && pencereBellek.gun === bugun && simdi - pencereBellek.zaman < 120000) return pencereBellek.v;
+  const lo = gunEkle(bugun, -6), gl = Array.from({ length: 7 }, (_, i) => gunEkle(lo, i));
+  const [oy, rk, ot, ky] = await Promise.all([gunOzetleri(db, TUR_OY, lo, bugun, X), gunOzetleri(db, TUR_RK, lo, bugun, X), oku(db, "SELECT gun, id, SUM(say) AS n FROM reklam_sayac WHERE gun >= ? AND gun <= ? AND olay = 'oturum_basla' GROUP BY gun, id", lo, bugun), oku(db, "SELECT id, zaman FROM sira_kod WHERE zaman >= ?", trBas(lo))]);
+  const oyS = aktifSatirlari(oy), rkS = []; for (const [g, v] of rk) for (const x of v.k || []) rkS.push({ id: x[0], gun: g });
+  const kay = ky.map((r) => [r.id, gunTr(Number(r.zaman))]), h = (gunler) => pencereHesap(gunler, oyS, rkS, ot, kay);
+  const v = { bugun: h([bugun]), dun: h([gunEkle(bugun, -1)]), hafta: h(gl) }; pencereBellek = { gun: bugun, zaman: simdi, v }; return v;
+}
 async function acilisEk(db, ar) {
   const a = await acilisOzet(db, ar.bas, ar.bit), r = ar.n <= 7 ? await oku(db, "SELECT olay AS o, SUM(say) AS n, COUNT(DISTINCT id) AS k FROM reklam_sayac WHERE gun >= ? AND gun <= ? AND olay IN ('oturum_basla', 'bildirim_dokunma') GROUP BY olay", ar.bas, ar.bit) : [];
   const al = (o) => { const x = r.find((y) => y.o === o); return x ? { say: Number(x.n) || 0, kisi: Number(x.k) || 0 } : null; };
@@ -780,11 +803,11 @@ export async function ekranIsle(db, s, X) {
   }
   if (parca) return hata(400, "parca", "parca: canli | oyuncular | getiri | kirilim");
   const ar = ekranAralik(s, bugun); if (ar.hata) return ar.hata;
-  const uret = async () => { const g = ekranHesapla(await ekranHam(db, ar, bugun, X.ox || null), ar, { kur: X.kur, simdi: X.simdi, hedef: X.hedef, bolumSayisi: X.bolumSayisi }); g.oyuncu.aktif.ek = await acilisEk(db, ar); g.satin.bakis = await urunBakisOku(db, ar); if (g.satin.bakis && g.satin.bakis.neden.soruldu && X.opak) g.satin.bakis.neden.kisiler = await nedenKisi(db, ar, X.opak); if (X.opak && ar.bit >= SATIN_SAYAC_BAS) Object.assign(g.satin, await alanlarOku(db, ar, X.opak, X.kur)); return cevap(200, g); };
+  const uret = async () => { const g = ekranHesapla(await ekranHam(db, ar, bugun, X.ox || null), ar, { kur: X.kur, simdi: X.simdi, hedef: X.hedef, bolumSayisi: X.bolumSayisi }); g.oyuncu.aktif.ek = await acilisEk(db, ar); if (X.ox) { try { g.oyuncu.aktif.pencere = await aktifPencere(db, bugun, X.ox, X.simdi); } catch (e) { g.oyuncu.aktif.pencere = null; } } g.satin.bakis = await urunBakisOku(db, ar); if (g.satin.bakis && g.satin.bakis.neden.soruldu && X.opak) g.satin.bakis.neden.kisiler = await nedenKisi(db, ar, X.opak); if (X.opak && ar.bit >= SATIN_SAYAC_BAS) Object.assign(g.satin, await alanlarOku(db, ar, X.opak, X.kur)); return cevap(200, g); };
   const o = X.sakla ? await X.sakla("e11|" + await kaynakDamga(db) + "|" + ar.bas + "|" + ar.bit + "|" + bugun + "|" + X.kur + "|" + X.hedef, ar.bugunDahil ? EKRAN.oyunTazeSn : null, uret) : await uret();
   if (o.durum !== 200) return o;
   // PANO GETİRİ DÜZELT 3 EK: canlı paket dağılımı istekte (güncel paket değişince önbellek beklenmez); ham satırlar yanıttan çıkar
   const u = o.govde.ulke, c = u && u.cihaz ? u.cihaz : null, { paketHam, ...cs } = c || {};
   const ulke = c ? { ...u, cihaz: { ...cs, paket: paketDagilim(paketHam, X.bilgi || null) } } : u;
-  return { ...o, govde: { ...o.govde, ulke, zaman: X.simdi, toplamKayitli: await tk(), kurBilgi: X.kurBilgi || null } };      // PANO KUR 1: sağ üstteki kurlar istekte eklenir
+  return { ...o, govde: { ...o.govde, ulke, zaman: X.simdi, toplamKayitli: await tk(), kurBilgi: X.kurBilgi || null, magazaPuan: X.magazaPuan || null, magazaDurum: X.magazaDurum || null } };      // PANO KUR 1: sağ üstteki kurlar istekte eklenir
 }

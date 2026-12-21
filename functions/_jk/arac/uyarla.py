@@ -10,8 +10,10 @@ import sys, re, pathlib, shutil
 kok, site = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 
 
-def zorunlu(metin, eski, yeni, ad, say=None):
+def zorunlu(metin, eski, yeni, ad, say=None, hazir=None):
     n = metin.count(eski)
+    if n == 0 and hazir and re.search(hazir, metin):      # 21 Ara akşam: Onur'un paketi bu yeri zaten Jetfold'a çevirmiş
+        print("  (zaten Jetfold:", ad + ")"); return metin
     if n == 0 or (say is not None and n != say):
         sys.exit(f"UYARLAMA DURDU: {ad} bulunamadı ya da sayısı beklenenden farklı ({n}). Onur'un dosyası değişmiş; uyarla.py'yi güncelle.")
     return metin.replace(eski, yeni)
@@ -25,12 +27,12 @@ shutil.copytree(kok / "lib", lib_h)
 YAMA = {
     "sade.mjs": [
         ('export const ksAdi = (ad) => /^\\s*(knock\\s*shot|ks)/i.test(String(ad || ""));',
-         'export const ksAdi = (ad) => /^\\s*(jetfold|jf\\b)/i.test(String(ad || ""));      // JETFOLD: yalnız adı "Jetfold"/"JF" ile başlayan kampanyalar', "sade ksAdi"),
-        ('x.kaynak === "admob" && /^KS /.test(String(x.birim || ""))', 'x.kaynak === "admob" && /^Jetfold /.test(String(x.birim || ""))', "sade AdMob birimi"),
+         'export const ksAdi = (ad) => /^\\s*(jetfold|jf\\b)/i.test(String(ad || ""));      // JETFOLD: yalnız adı "Jetfold"/"JF" ile başlayan kampanyalar', "sade ksAdi", r"export const ksAdi = \(ad\) => /\^\\s\*\(jetfold\|jf"),
+        ('x.kaynak === "admob" && /^KS /.test(String(x.birim || ""))', 'x.kaynak === "admob" && /^Jetfold /.test(String(x.birim || ""))', "sade AdMob birimi", r'x\.kaynak === "admob" && /\^\(JF\|Jetfold\) /'),
     ],
     "ekran.mjs": [
-        ('x.kaynak === "admob" && x.gun === gun && /^KS /.test(String(x.birim || ""))', 'x.kaynak === "admob" && x.gun === gun && /^Jetfold /.test(String(x.birim || ""))', "ekran AdMob birimi"),
-        ("if (/^KS iOS/i.test(x.birim))", "if (/^Jetfold iOS/i.test(x.birim))", "ekran AdMob iOS"),
+        ('x.kaynak === "admob" && x.gun === gun && /^KS /.test(String(x.birim || ""))', 'x.kaynak === "admob" && x.gun === gun && /^Jetfold /.test(String(x.birim || ""))', "ekran AdMob birimi", r'x\.gun === gun && /\^\(JF\|Jetfold\) /'),
+        ("if (/^KS iOS/i.test(x.birim))", "if (/^Jetfold iOS/i.test(x.birim))", "ekran AdMob iOS", r"if \(/\^\(JF\|Jetfold\) iOS/i"),
         # Jetfold: satın alma sayacı (iap) ilk günden (8 Ara) beri var; adım sayaçları (ürüne bakma, ödeme başladı…) ve "Neden vazgeçtin?" sorusu oyunda yok
         ('export const SATIN_SAYAC_BAS = "2026-12-17";', 'export const SATIN_SAYAC_BAS = "2026-12-08";      // JETFOLD: iap sayacı\nexport const JF_SATIN_ADIM = false;      // JETFOLD: adım sayaçları ve neden sorusu oyunda yok → "henüz ölçülmüyor"', "satın alma başlangıcı"),
         ("adimlar: olcer ? { olculuyor: true", "adimlar: (olcer && JF_SATIN_ADIM) ? { olculuyor: true", "satın alma adımları"),
@@ -38,15 +40,21 @@ YAMA = {
     ],
     "tiktokads.mjs": [
         ('export const bizimMi = (ad, id) => KS_TIKTOK_KAMPANYA.has(String(id ?? "")) || (/^\\s*(knock\\s*shot|ks)\\b/i.test(String(ad ?? "")) && !/jetfold/i.test(String(ad ?? "")));',
-         'export const bizimMi = (ad, id) => /^\\s*(jetfold|jf)\\b/i.test(String(ad ?? "")) && !/knock\\s*shot/i.test(String(ad ?? ""));      // JETFOLD', "tiktok bizimMi"),
+         'export const bizimMi = (ad, id) => /^\\s*(jetfold|jf)\\b/i.test(String(ad ?? "")) && !/knock\\s*shot/i.test(String(ad ?? ""));      // JETFOLD', "tiktok bizimMi", r"KS_TIKTOK_KAMPANYA\.has\(String\(id \?\? \"\"\)\) \|\| \(/\^\\s\*\(jetfold\|jf\)"),
     ],
 }
 for ad, l in YAMA.items():
     p = lib_h / ad
     s = p.read_text(encoding="utf-8")
-    for eski, yeni, aciklama in l:
-        s = zorunlu(s, eski, yeni, aciklama, 1)
+    for t in l:
+        eski, yeni, aciklama = t[:3]
+        s = zorunlu(s, eski, yeni, aciklama, 1, t[3] if len(t) > 3 else None)
     p.write_text(s, encoding="utf-8")
+
+# 21 Ara akşam: Onur'un Jetfold paketinde bizimMi Knock Shot kampanya kimliklerini (KS_TIKTOK_KAMPANYA) hâlâ "bizim" sayıyor → yalnız ad kuralı
+_tt = lib_h / "tiktokads.mjs"; _s = _tt.read_text(encoding="utf-8")
+_s2 = re.sub(r"export const bizimMi = \(ad, id\) => [^\n]*", lambda m: 'export const bizimMi = (ad, id) => /^\\s*(jetfold|jf)\\b/i.test(String(ad ?? "")) && !/knock\\s*shot/i.test(String(ad ?? ""));      // JETFOLD', _s, count=1)
+if _s2 != _s: _tt.write_text(_s2, encoding="utf-8")
 
 # ── 2) dış kaynak uçları ──
 dis_h = site / "functions/_jk/dis"
@@ -113,7 +121,7 @@ g = jf_ekran.yama(g)      # 21 Ara 2026: Jetfold'a özel "Market ve grafik" ekra
 for ad in ("genel-hesap.js", "genel.css"):
     (hedef / ad).write_text((kaynak / ad).read_text(encoding="utf-8"), encoding="utf-8")
 i = (kaynak / "index.html").read_text(encoding="utf-8")
-i = zorunlu(i, "<title>Knock Shot · Pano</title>", "<title>Jetfold · Pano</title>", "başlık", 1)
+i = zorunlu(i, "<title>Knock Shot · Pano</title>", "<title>Jetfold · Pano</title>", "başlık", 1, r"<title>Jetfold · Pano</title>")
 i = i.replace('href="/pano/manifest.webmanifest"', 'href="/pano/jetfold/manifest.webmanifest"')
 i = i.replace('href="/pano/simge-192.png"', 'href="/pano/jetfold/simge-192.png"').replace('href="/pano/simge-180.png"', 'href="/pano/jetfold/simge-180.png"')
 i = re.sub(r'(href|src)="/pano/(genel[^"]*)"', r'\1="/pano/jetfold/\2"', i)

@@ -2,23 +2,21 @@
 // Raporu henüz gelmemiş günlerde mağazanın anında doğruladığı gerçek satışlar (satin_dogrulama: test = 0, durum = satin) sayılır; tutar YAKLAŞIK
 // (liste fiyatı, vergi ve mağaza payı düşülmüş). O günün raporu gelince yalnız rapor kullanılır: aynı satış iki kez sayılmaz.
 import { tlKur } from "./kur.mjs";      // PANO KUR 1
-const ON = "com.tealbirdgames.knockshot.";
-// 19.12.2026 mağaza liste fiyatları [TRY, USD] (yılbaşı indirimli; 02.01.2027'de eski fiyatlar dönünce güncellenir)
-export const LISTE = { kumbara: [9.99, 0.49], sezonyilbasi26: [44.99, 1.49], reklamsiz: [45.99, 0.69], haftasonu: [154.99, 2.49], can24: [91.99, 1.49], uclukasasi: [23.99, 0.39], bombakasasi: [29.99, 0.49], cephanebuyuk: [75.99, 1.19],
-  zorbolum: [29.99, 0.49], cephanekucuk: [14.99, 0.19], sethepsi: [244.99, 3.99], setusta: [119.99, 1.99], setaltin: [91.99, 1.49], altin100000: [1379.99, 21.99], altin50000: [769.99, 11.99], altin25000: [459.99, 7.49],
-  altin10000: [214.99, 3.49], altin5000: [119.99, 1.99], altin1000: [29.99, 0.49], dev: [459.99, 7.49], usta: [214.99, 3.49], buyuk: [119.99, 1.99], mini: [60.99, 0.99], baslangic: [29.99, 0.49] };
+const ON = "com.ornek.jetfold.";
+// 21.12.2026 mağaza liste fiyatları (Onur'un tablosu, iki mağazada aynı) [TRY, USD] (yılbaşı indirimli; 16.01.2027'de eski fiyatlar dönünce güncellenir)
+export const LISTE = { altin1000: [14.99, 0.29], altin10000: [89.99, 1.79], altin100000: [399.99, 7.99], altin25000: [189.99, 3.49], altin5000: [59.99, 1.19], altin50000: [229.99, 4.49], baslangic: [16.99, 0.29], bombakasasi: [8.99, 0.29], buyuk: [44.99, 0.89], can24: [19.99, 0.39], cephanebuyuk: [24.99, 0.49], cephanekucuk: [5.99, 0.29], dev: [159.99, 2.99], devam: [14.99, 0.29], devamilk: [2.99, 0.29], haftasonu: [39.99, 0.79], kumbara: [5.99, 0.29], mini: [24.99, 0.49], reklamsiz: [14.99, 0.29], reklamsizdestek: [9.99, 0.29], setaltin: [29.99, 0.59], sethepsi: [69.99, 1.39], setusta: [39.99, 0.79], sezonyilbasi26: [29.99, 0.59], uclukasasi: [7.99, 0.29], usta: [79.99, 1.59], zorbolum: [6.99, 0.29], destekkucuk: [4.99, 0.29], destekorta: [6.99, 0.39], destekbuyuk: [8.99, 0.49] };      // SON PAKET (21.12): Devam Paketi, ilk alış / sonrakiler. USD ve dört ülke ÖNERİLEN fiyattır; mağazada başka girilirse burası da değişir
 /* Listeden ele geçen pay (vergi + mağaza payı düşülmüş), mağazaların kendi raporlarından:
    App Store 19.12.2026: Türkiye 5,54/9,99 = 16,62/29,99 = 0,555 (Kasım'da 0,673'tü: Apple payı %15'ten %30'a çıkmış görünüyor), öteki ülkeler 0,70.
    Google Play Kasım kazanç raporu: Türkiye 42,49/59,99 = 0,708; öteki ülkeler 0,85.
    20.12.2026 Play sipariş sayfasıyla karşılaştırıldı: Hindistan'da %18 vergi fiyatın içinde (39 rupi → 15,63 TL = 0,72); Brezilya 0,85 ve Almanya tutuyor. */
 export const PAY = { ios: { TR: 0.555, diger: 0.7 }, android: { TR: 0.708, IN: 0.72, diger: 0.85 } };
 const payi = (platform, ulke) => { const p = PAY[platform === "android" ? "android" : "ios"]; return p[ulke] || p.diger; };
-/* 19.12: Google Play'de ucuzlatılan dört ülke, kendi parasıyla. App Store fiyatı değişmedi. */
+/* Dört ülke kendi parasıyla; 21.12'den beri iki mağazada aynı. */
 const ULKE4 = { IN: [0, "INR"], BR: [1, "BRL"], MX: [2, "MXN"], PH: [3, "PHP"] };
-export const LISTE4 = { kumbara: [9, 0.99, 5, 9], altin1000: [19, 1.49, 7, 19], reklamsiz: [39, 2.49, 9, 29], altin5000: [69, 5.49, 25, 69], cephanekucuk: [9, 0.79, 3, 9], baslangic: [19, 1.49, 7, 19], altin10000: [119, 9.9, 45, 119], bombakasasi: [19, 1.49, 7, 19], uclukasasi: [15, 1.29, 6, 15], mini: [35, 2.99, 12, 35], zorbolum: [19, 1.49, 7, 19], cephanebuyuk: [45, 3.49, 15, 45], can24: [49, 3.99, 17, 49], buyuk: [69, 5.49, 25, 69], setaltin: [49, 3.99, 17, 49], setusta: [69, 5.49, 25, 69], usta: [119, 9.9, 45, 119], haftasonu: [89, 6.9, 29, 89], sethepsi: [139, 10.9, 49, 139], altin25000: [249, 19.9, 89, 249], altin50000: [399, 32.9, 139, 399], dev: [249, 19.9, 89, 249], altin100000: [699, 59.9, 249, 699], sezonyilbasi26: [49, 3.99, 17, 49] };
+export const LISTE4 = { altin1000: [25, 1.69, 6, 19], altin10000: [159, 9.9, 35, 109], altin100000: [699, 43.9, 159, 499], altin25000: [339, 20.9, 75, 239], altin5000: [109, 6.9, 25, 75], altin50000: [409, 24.9, 89, 289], baslangic: [29, 1.89, 7, 19], bombakasasi: [15, 0.99, 5, 9], buyuk: [79, 4.9, 19, 55], can24: [35, 2.19, 8, 25], cephanebuyuk: [45, 2.79, 9, 29], cephanekucuk: [9, 0.99, 5, 9], dev: [289, 17.9, 65, 199], devam: [25, 1.69, 6, 19], devamilk: [9, 0.99, 5, 9], haftasonu: [69, 4.9, 15, 49], kumbara: [9, 0.99, 5, 9], mini: [45, 2.79, 9, 29], reklamsiz: [25, 1.69, 6, 19], reklamsizdestek: [19, 1.09, 5, 15], setaltin: [55, 2.99, 15, 39], sethepsi: [129, 7.9, 29, 89], setusta: [69, 4.9, 15, 49], sezonyilbasi26: [55, 2.99, 15, 39], uclukasasi: [15, 0.99, 5, 9], usta: [139, 8.9, 29, 99], zorbolum: [15, 0.99, 5, 9], destekkucuk: [9, 0.99, 5, 9], destekorta: [15, 1.49, 7, 15], destekbuyuk: [19, 1.99, 9, 19] };
 export const urunKisa = (u) => String(u || "").replace(ON, "");
 export const netTl = (urun, ulke, kur, platform) => {
-  const ad = urunKisa(urun), f = LISTE[ad], pay = payi(platform, ulke), d = platform === "android" && ULKE4[ulke], y = d && LISTE4[ad];
+  const ad = urunKisa(urun), f = LISTE[ad], pay = payi(platform, ulke), d = ULKE4[ulke], y = d && LISTE4[ad];
   if (y) { const k = tlKur(d[1], kur); return k > 0 ? y[d[0]] * k * pay : null; }
   return !f ? null : ulke === "TR" ? f[0] * pay : kur > 0 ? f[1] * kur * pay : null;
 };

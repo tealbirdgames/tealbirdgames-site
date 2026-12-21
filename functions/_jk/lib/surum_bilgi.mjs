@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO SÜRÜM 1: panodaki "Sürüm" kolonu = platform + mağaza sürümü + paket etiketi, güncel / eski.
+// JETFOLD — PANO SÜRÜM 1: panodaki "Sürüm" kolonu = platform + mağaza sürümü + paket etiketi, güncel / eski.
 // YENİ VERİ YAZILMAZ, ŞEMA DEĞİŞMEZ, İSTEMCİ DEĞİŞMEZ. Yalnız sunucuya zaten gelen veri okunur:
 //  - ETİKET: oynama kaydındaki "surum" (oyunun BK_SURUM'u; ör. "12HIZ2", "birlesik-24", gömülü "12SON4" / "SADE 5"). Paylaşan her oyuncuda var.
 //  - PLATFORM + KABUK DERLEMESİ: reklam_sayac (REKLAM KAYDI 1). İstemci bunları YALNIZ reklam sayacı olan pakette yollar (oynama.js).

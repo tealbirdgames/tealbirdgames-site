@@ -1,5 +1,5 @@
 import { OYNADI_SQL } from "./huni.mjs";
-// KNOCK SHOT — AD GEÇMİŞİ (PANO 2). Oyuncu adını değiştirince "eski → yeni" satırı tutulur; pano "İsim değişiklikleri" bölümünde okur.
+// JETFOLD — AD GEÇMİŞİ (PANO 2). Oyuncu adını değiştirince "eski → yeni" satırı tutulur; pano "İsim değişiklikleri" bölümünde okur.
 //
 // YAZMA: yalnız lib/siralama.mjs > yazmaSonrasi (kaydol / skor / avatar sonrası), ad GERÇEKTEN değiştiyse 1 küçük satır. Ek okuma YOK
 //        (eski ad, dizinYaz'ın zaten okuduğu skor satırından gelir). Oyuncu başına en çok AD.oyuncuEnCok satır tutulur (eskisi silinir).

@@ -1,4 +1,4 @@
-// KNOCK SHOT — İLK AÇILIŞ SAYACI (ks-hirs-1, 18.12.2026). POST /api/acilis { platform, derleme, olay: "acildi" | "kabul" } → { ok }
+// JETFOLD — İLK AÇILIŞ SAYACI (ks-hirs-1, 18.12.2026). POST /api/acilis { platform, derleme, olay: "acildi" | "kabul" } → { ok }
 // Kurulum başına bir kez. KİMLİK YOK, IP okunmaz: yalnız (gün, platform, ülke, derleme, olay) başına sayı artar.
 // Sınır: mağazadan inen uygulama ilk açılışta gömülü paketi çalıştırır; sayaç canlı paketle başlar. Gömülü paket de bu sürümü taşıyınca (sonraki mağaza sürümü) bütün ilk açılışlar sayılır.
 import { ulkeKodu } from "./ulke.mjs";

@@ -1,5 +1,5 @@
 import { HUNI_SQL, huniOzet, OYNADI_SQL } from "./huni.mjs";
-// KNOCK SHOT — PANO (PANO GERÇEK 1). Onur'un panosu için YALNIZ OKUYAN uçlar. Ayrı dosya; lib/cekirdek.mjs ve öbür modüller DEĞİŞMEZ.
+// JETFOLD — PANO (PANO GERÇEK 1). Onur'un panosu için YALNIZ OKUYAN uçlar. Ayrı dosya; lib/cekirdek.mjs ve öbür modüller DEĞİŞMEZ.
 //
 // SALT OKUNUR: bu dosyadaki bütün sorgular SELECT'tir. Tablo kurmaz, bakım yapmaz, sayaç yazmaz (test: test/pano_birim.mjs her sorguyu kaydeder).
 // YETKİ: yeni ortam değişkeni PANO_ANAHTAR (gizli, ≥ 24 karakter). Tanımsızsa uçlar KAPALIDIR (503). YONETICI_ANAHTAR de kabul edilir.
@@ -26,6 +26,7 @@ import { kullanimUcu } from "./d1kullanim.mjs";
 import { cihazlar, surumEkle, surumKolon, surumDis, dagilim, reklamPaketleri, sonPaket } from "./surum_bilgi.mjs";
 import { oyuncuSadeIsle, OYUNCU_SADE_YOLU, gunlukOzet, reklamGunluk, kayitAni } from "./oyuncu_sade.mjs";      // PANO SADE 1: sade Oyuncular ekranı (yalnız okur)
 import { TAKIP_YOLU, takipYaz } from "./pano_takip.mjs";      // PANO TAKİP 1
+import { telefonlar } from "./telefon.mjs";      // TELEFON 1
 import { oyuncuIzi, altinlar } from "./oyuncu_iz.mjs";      // OYUNCU İZİ 1
 import { oyuncuDetaylari, detayDis } from "./oyuncu_detay.mjs";      // PANO OYUNCU DETAY 1: teklif / satın alma / kayıt (platform, kaynak)      // PANO SÜRÜM 1: "Sürüm" kolonu (platform + mağaza sürümü + etiket)
 import { SADE, SADE_YOLU, sadeAralik, sadeHam, sadeHesapla, gunTr as sadeGunTr } from "./sade.mjs";      // PANO SADE 1
@@ -81,8 +82,8 @@ const sifreOnbellek = new Map();
 async function sifreAl(gizli) {
   let s = sifreOnbellek.get(gizli); if (s) return s;
   const ozet = async (e) => crypto.subtle.digest("SHA-256", yazi.encode(e + gizli));
-  s = { aes: await crypto.subtle.importKey("raw", await ozet("knockshot-pano-kimlik-1:"), "AES-GCM", false, ["encrypt", "decrypt"]),
-    iv: await crypto.subtle.importKey("raw", await ozet("knockshot-pano-iv-1:"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]) };
+  s = { aes: await crypto.subtle.importKey("raw", await ozet("jetfold-pano-kimlik-1:"), "AES-GCM", false, ["encrypt", "decrypt"]),
+    iv: await crypto.subtle.importKey("raw", await ozet("jetfold-pano-iv-1:"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]) };
   if (sifreOnbellek.size > 4) sifreOnbellek.clear(); sifreOnbellek.set(gizli, s); return s;
 }
 export async function opakYap(id, gizli) {
@@ -375,7 +376,7 @@ async function oyuncuUcu(db, s, z, ayar, A) {
     ad: a ? a.ad : null, kod: a ? a.kod : null, surum: sp.etiket, paketGun: sp.gun, sur: surumDis(sp.etiket, cihaz, await paketBilgiAl(ayar)), ilkGun: gunler[0], sonGun: gunler[gunler.length - 1], gunSayisi: gunler.length,
     toplamDeneme: r.length, ulastigiBolum: ulasilan, yildiz: a ? a.yildiz : o.yildiz, takildi, son14, adGecmisi: await adGecmisOyuncu(db, id),
     ulke: await ulkeTek(db, id),      // PANO ÜLKE 1: son görülen ülke (yoksa null)
-    satin: await satinOyuncu(db, id), ...await reklamGelirOyuncu(db,id), reklam: await reklamOyuncuOzet(db, id, z.bugun), iz: await oyuncuIzi(db, id), altin: (await altinlar(db, [id])).get(id) || null,      // ALTIN 1
+    satin: await satinOyuncu(db, id), ...await reklamGelirOyuncu(db,id), reklam: await reklamOyuncuOzet(db, id, z.bugun), iz: await oyuncuIzi(db, id), altin: (await altinlar(db, [id])).get(id) || null, telefon: (await telefonlar(db, [id])).get(id) || null,      // ALTIN 1
     ...(({ teklif, kayit }) => ({ teklif, kayit }))(detayDis((await oyuncuDetaylari(db, [id])).get(id))),      // PANO OYUNCU DETAY 1: reklamsız teklifi + ilk kayıt (platform, kaynak)
     gunluk: gunlukOzet(r), reklamGunluk: await reklamGunluk(db, id), kayitZaman: await kayitAni(db, id), akis: akisOzet(r), bantGunluk: await oku(db, "SELECT gun, SUM(say) AS n FROM reklam_sayac WHERE id = ? AND olay = 'banner_gosterim' GROUP BY gun ORDER BY gun DESC LIMIT 60", id),      // PANO TASARIM 3: gün gün olay akışı (oynama sırasıyla; saat tutulmaz)
          // PANO SADE 1: gün gün bölümler (kazanma / kaybetme), gün gün reklam olayları, gerçek kayıt anı (EKLEME)
@@ -524,7 +525,7 @@ async function panoIsle0(istek, db, ayar, simdi = Date.now(), A = PANO) {
     const rk = await eksikEkle(db, reklamSatirlari(await gunOzetleri(db, TUR_RK, ar.baslangic, ar.bitis, ox)), ar.baslangic, ar.bitis);      // PANO D1 AZALT 1: reklam sayaçları günlük özetten
     return cevap(200, { ...sadeHesapla(await sadeHam(db, ar, undefined, { reklam: rk.sadeReklam }), ar, { kur: ayar.kur || SADE.kur, simdi, grafik }), bugun, zaman: simdi, ...(g && g.govde && g.govde.hesaplandi ? { grafikHesaplandi: g.govde.hesaplandi } : {}) });
   }      // PANO D1 1: bugünkü veritabanı kullanımı (canlı, 1 satır)
-  if (yol === EKRAN_YOLU) return await ekranIsle(db, s, { simdi, kur: ayar.kur || SADE.kur, kurBilgi: ayar.kurBilgi || null, coz: (k) => opakCoz(k, ayar.panoAnahtar), hedef: ayar.hedef || EKRAN.kurulumHedefTl, bolumSayisi: ayar.bolumSayisi || 135,      // PANO TASARIM 3
+  if (yol === EKRAN_YOLU) return await ekranIsle(db, s, { simdi, kur: ayar.kur || SADE.kur, kurBilgi: ayar.kurBilgi || null, magazaPuan: ayar.magazaPuan || null, magazaDurum: ayar.magazaDurum || null, coz: (k) => opakCoz(k, ayar.panoAnahtar), hedef: ayar.hedef || EKRAN.kurulumHedefTl, bolumSayisi: ayar.bolumSayisi || 135,      // PANO TASARIM 3
     bilgi: await paketBilgiAl(ayar), opak: (id) => opakYap(id, ayar.panoAnahtar), ox, koruma: korAktif,
     sakla: async (anahtar, tazeSn, uret) => damgala(await sakli(db, "h1|" + anahtar, simdi, taze, uret, tazeSn ? { ...S, tazeSn } : S), S) });
   if (yol === "/api/pano-canli") return await canliUcu(db, ayar, simdi);

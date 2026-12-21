@@ -6,10 +6,10 @@ export const IZ_SQL = "SELECT gun, olay, yer, SUM(say) AS n FROM reklam_sayac WH
 const YER = { ek_gunluk: "gunluk", ek_siralama: "siralama", ek_turnuva: "turnuva", ek_harita: "harita", ek_dunya: "harita", ek_koleksiyon: "gorunum", ek_cark: "cark", ek_profil: "profil" };
 const URUN = { urun_bakildi: "bakti", satin_basla: "basladi", satin_iptal: "iptal", satin_hata: "hata", satin_bekliyor: "bekliyor", satin_bitti: "aldi", teklif_goruldu: "teklif" };
 const ODUL = { odullu_teklif: "gordu", odullu_tamam: "izledi", odullu_yarim: "yarida", odullu_yok: "gelmedi", odullu_pasif: "gelmedi" };
-const DIGER = { adyazdi: "adYazdi", nd_soru: "ndSoru", sek_dunya: "siraSekme", sek_ulke: "siraSekme", sek_arkadas: "siraSekme", davet: "davet", nd_pahali: "ndPahali", nd_yontem: "ndYontem", nd_bakti: "ndBakti", uc_kullandi: "ucluDenedi", uc_teklif: "ucluTeklif", kmb_yetmedi: "kumbaraHatirlat", ek_yetmedi: "altinYetmedi", vz_soru: "vazSoru", vz_al: "vazAldi" };
+const DIGER = { adyazdi: "adYazdi", nd_soru: "ndSoru", sek_dunya: "siraSekme", sek_ulke: "siraSekme", sek_arkadas: "siraSekme", davet: "davet", nd_pahali: "ndPahali", nd_yontem: "ndYontem", nd_bakti: "ndBakti", uc_kullandi: "ucluDenedi", uc_teklif: "ucluTeklif", kmb_yetmedi: "kumbaraHatirlat", ek_yetmedi: "altinYetmedi", vz_soru: "vazSoru", vz_al: "vazAldi", ek_puan: "puanSoruldu", ek_gn_cikti: "guncSoruldu", ek_gn_kur: "guncAldi", ek_gn_sonra: "guncSonra" };
 /* satırlar → { gunler: [gün…], yerler: {ad: {gün: n}}, urunler: {kod: {adim: {gün: n}}}, oduller: {yer: {adim: {gün: n}}}, diger: {ad: {gün: n}}, reklam: { engelli, saglam, hata, yuklendi } } */
 export function izKur(satirlar) {
-  const o = { yerler: {}, urunler: {}, oduller: {}, diger: {}, reklam: { engelli: 0, saglam: 0, hata: 0, yuklendi: 0 } }, G = new Set();
+  const o = { yerler: {}, yapti: {}, urunler: {}, oduller: {}, diger: {}, reklam: { engelli: 0, saglam: 0, hata: 0, yuklendi: 0 } }, G = new Set();
   const ek = (k, a, r) => { const x = k[a] || (k[a] = {}); x[r.gun] = (x[r.gun] || 0) + (Number(r.n) || 0); G.add(r.gun); };
   for (const r of satirlar || []) {
     const y = String(r.yer || "");
@@ -24,7 +24,7 @@ export function izKur(satirlar) {
       ek(o.urunler[k] || (o.urunler[k] = {}), URUN[r.olay], r);
     }
     else if (ODUL[r.olay]) { const k = y.replace(/_[a-z0-9]+$/, ""); ek(o.oduller[k] || (o.oduller[k] = {}), ODUL[r.olay], r); }
-    else if (r.olay === "hirs") { if (YER[y]) ek(o.yerler, YER[y], r); else if (DIGER[y]) ek(o.diger, DIGER[y], r); }
+    else if (r.olay === "hirs") { if (/^ek_(y_|g_|yp$)/.test(y)) ek(o.yapti, y.slice(3), r); else if (YER[y]) ek(o.yerler, YER[y], r); else if (DIGER[y]) ek(o.diger, DIGER[y], r); }
     else if (r.olay === "reklam_hata") o.reklam.hata += Number(r.n) || 0;
     else if (r.olay === "reklam_yuklendi") { const m = /^yol[a-z]([a-z])([a-z])\d/.exec(y); if (m) { if (m[1] === "h" && m[2] === "g") o.reklam.engelli += Number(r.n) || 0; else if (m[1] === "g") o.reklam.saglam += Number(r.n) || 0; } else if (/^(gecis|odullu|banner)$/.test(y)) o.reklam.yuklendi += Number(r.n) || 0; }
   }

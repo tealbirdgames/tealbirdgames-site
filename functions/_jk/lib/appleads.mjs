@@ -1,4 +1,4 @@
-// KNOCK SHOT — APPLE ADS GÜNLÜK ÖZETİ (PANO GELENLER 1). Apple Ads PLATFORM API v1 (https://api.ads.apple.com/v1).
+// JETFOLD — APPLE ADS GÜNLÜK ÖZETİ (PANO GELENLER 1). Apple Ads PLATFORM API v1 (https://api.ads.apple.com/v1).
 // NEDEN Platform API: Campaign Management API (api.searchads.apple.com/api/v5) Apple belgesinde "deprecated", 26 Ocak 2027'de kapanıyor (kaynak: NOT.txt).
 //
 // GİZLİ DEĞERLER YALNIZ ORTAM DEĞİŞKENİ (Cloudflare Pages > Settings > Variables and Secrets). Kodda, depoda, yanıtta değer YOK:
@@ -117,7 +117,7 @@ function gunSatirlari(rows, anahtar) {      // rapor satırı × gün → düz k
 }
 
 /* PANO REKLAM KARNESİ 1: kampanyanın ülkeleri + durumu. Apple kampanyası ülke listesiyle kurulur (countriesOrRegions); alan yoksa
-   kampanya adındaki iki büyük harfli bölge kodu (ör. "KS IN Search" → IN; "EU"/"AB" = Avrupa grubu) kullanılır. Bilinmiyorsa boş kalır, karne "ülke bilinmiyor" der. */
+   kampanya adındaki iki büyük harfli bölge kodu (ör. "JF IN Search" → IN; "EU"/"AB" = Avrupa grubu) kullanılır. Bilinmiyorsa boş kalır, karne "ülke bilinmiyor" der. */
 const BOLGE = (() => { try { return new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }); } catch (e) { return null; } })();
 const bolgeMi = (k) => k === "EU" || (!!BOLGE && !!BOLGE.of(k));
 const kodDuz = (x) => { const k = String(x).trim().toUpperCase(); return k === "UK" ? "GB" : k === "AB" ? "EU" : k; };

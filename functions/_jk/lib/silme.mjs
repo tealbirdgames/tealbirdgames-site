@@ -30,6 +30,7 @@
 //  4) /api/yonetici-sil: aynı ek temizlik, yanıtta neyin silindiği (sayılar) ve eksik adımlar. Eksik varsa bekleyen satırı yazılır
 //     (anahtar karması YOK: yalnız bakım ve yöneticinin kendi yeniden denemesi tamamlar).
 import { takipSil } from "./pano_takip.mjs";      // PANO TAKİP 1
+import { telefonSil } from "./telefon.mjs";      // TELEFON 1
 import { anSil } from "./canli_an.mjs";      // CANLI AN 1
 import { KIMLIK_RE, ANAHTAR_RE, karma } from "./cekirdek.mjs";
 import { oynamaSil } from "./oynama.mjs";
@@ -54,7 +55,7 @@ const hata = (durum, kod, mesaj, ek) => cevap(durum, { ok: false, hata: kod, mes
 // silinecek satır sayıları (yanıtta "neyi sildi" için). Tablo henüz yoksa (modül hiç kurulmamış) 0.
 async function say(db, sql, ...d) { try { const r = await db.prepare(sql).bind(...d).first(); return (r && Number(r.n)) || 0; } catch (e) { return 0; } }
 export const ADIMLAR = [
-  ["oynama", async (db, id) => { await anSil(db, id); await takipSil(db, id); return { kayit: await oynamaSil(db, id) }; }],
+  ["oynama", async (db, id) => { await anSil(db, id); await telefonSil(db, id); await takipSil(db, id); return { kayit: await oynamaSil(db, id) }; }],
   ["siralama", async (db, id) => { const o = { kod: await say(db, "SELECT COUNT(*) AS n FROM sira_kod WHERE id = ?", id), arkadas: await say(db, "SELECT COUNT(*) AS n FROM arkadas WHERE kim = ? OR kimi = ?", id, id),
     engel: await say(db, "SELECT COUNT(*) AS n FROM engel WHERE kim = ? OR kimi = ?", id, id), skor: await say(db, "SELECT COUNT(*) AS n FROM skor WHERE id = ?", id) }; await siralamaSil(db, id); return o; }],
   ["yaris", async (db, id) => { const o = { puan: await say(db, "SELECT COUNT(*) AS n FROM yaris_puan WHERE id = ?", id), lig: await say(db, "SELECT COUNT(*) AS n FROM yaris_lig WHERE id = ?", id),

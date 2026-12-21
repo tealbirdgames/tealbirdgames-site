@@ -1,4 +1,4 @@
-// KNOCK SHOT — YÜKSELİŞ (ks-hirs-1, 18.12.2026, Onur). Kazanma penceresindeki "sıralamada yükselme" için TEK istek.
+// JETFOLD — YÜKSELİŞ (ks-hirs-1, 18.12.2026, Onur). Kazanma penceresindeki "sıralamada yükselme" için TEK istek.
 //   POST /api/yukselis { id, anahtar, bolum, yildiz, eskiBolum, eskiYildiz, eskiZaman? }
 // İsteğe bağlı gun (oyuncunun yerel günü, sunucu gününe ±1): yanıta pay = ülkesinin o gün kazandığı bölüm sayısı eklenir (yalnız veri paylaşanlar: alt sınır). Bütün ülkeler tek sorgu, 10 dk paylaşılır.
 //   → { ok, pay?, ulke: { kod, once, sonra, toplam, ust[], alt[] } | null, dunya: {…}, arkadas: {…} }

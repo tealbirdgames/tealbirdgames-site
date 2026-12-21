@@ -1,4 +1,4 @@
-// KNOCK SHOT — SIRALAMA DİZİNİ (OYUN 24). Oyuncu kayıtlarının asıl yeri yine çekirdeğin deposu ("oyuncu:<kimlik>"); burası onun SIRALI KOPYASIdır.
+// JETFOLD — SIRALAMA DİZİNİ (OYUN 24). Oyuncu kayıtlarının asıl yeri yine çekirdeğin deposu ("oyuncu:<kimlik>"); burası onun SIRALI KOPYASIdır.
 // Amaç: hiçbir istek bütün oyuncuları okumasın. Sayfa = dizinden N satır; "kendi sıran" = küçük özet tablolarının toplamı + kendi kovanda kısa tarama.
 //
 //   skor        (id, ad, avatar, bolum, yildiz, bz, rs, nb, ny)   dizin: (nb, ny, bz, rs)      nb = -bolum, ny = -yildiz → tek yönlü (artan) sıra

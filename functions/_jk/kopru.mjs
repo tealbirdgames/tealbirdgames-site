@@ -70,10 +70,14 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
   const dur = Object.fromEntries((await tum(hedef, "SELECT ad, deger FROM jk_durum")).map((r) => [r.ad, r.deger]));
   if (dur.zaman && simdi - dur.zaman < K.araSn * 1000) return { islenen: 0, son: dur.son || 0, atlandi: true };
   let son = dur.son || 0, islenen = 0, birikme = false;
+  if (dur.son === undefined) await hedef.prepare("INSERT OR IGNORE INTO jk_durum (ad, deger) VALUES ('son', 0)").run();
   for (let i = 0; i < K.enCokParti; i++) {
     const l = await tum(kaynak, "SELECT rowid AS r, t, g, u, v, pf, cc, ev, lv, a, b, c, s FROM jf_ev WHERE rowid > ? ORDER BY rowid LIMIT ?", son, K.parti);
     if (!l.length) break;
     const ust = l[l.length - 1].r;
+    // 21 Ara: aynı anda gelen pano istekleri aynı satırları 2-3 kez işliyordu (sayaçlar şişti). Önce aralığı kap: 'son' hâlâ bizim okuduğumuz değerse ilerlet.
+    const kap = await hedef.prepare("UPDATE jk_durum SET deger = ? WHERE ad = 'son' AND deger = ?").bind(ust, son).run();
+    if (!kap.meta || !kap.meta.changes) break;      // başka bir istek bu aralığı aldı
     // inceleme cihazı ayıklama
     const uler = [...new Set(l.map((r) => r.u))];
     const var_ = new Set((await tum(hedef, "SELECT id FROM sira_kod WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify(uler))).map((r) => r.id));
@@ -96,7 +100,8 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
     // geç gelen satır: Onur'un günlük özetleri (pano_gun_ozet, kesin=1) o günden itibaren yeniden hesaplanır (KS'de bunu oynama_paket tetikleyicisi yapar; bizde oynama'ya doğrudan yazılıyor)
     const enEski = satir.reduce((m, r) => (m === null || r.g < m ? r.g : m), null);
     if (enEski) ek.push(hedef.prepare("UPDATE pano_gun_ozet SET kesin = 0 WHERE kesin = 1 AND gun >= ?").bind(enEski));
-    await yaz(hedef, [...deyimler(hedef, satir), ...ek, hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('son', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(ust)]);
+    try { await yaz(hedef, [...deyimler(hedef, satir), ...ek]); }
+    catch (e) { await hedef.prepare("UPDATE jk_durum SET deger = ? WHERE ad = 'son' AND deger = ?").bind(son, ust).run(); throw e; }      // yazılamadıysa aralığı geri bırak
     son = ust; islenen += l.length;
     if (l.length < K.parti) break;
     if (i === K.enCokParti - 1) birikme = true;      // daha satır var: bir sonraki istek beklemeden sürdürür
@@ -104,6 +109,7 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
   if (islenen) await hedef.batch([
     hedef.prepare("DELETE FROM skor_bolum"),
     hedef.prepare("INSERT INTO skor_bolum (bolum, sayi) SELECT bolum, COUNT(*) FROM skor GROUP BY bolum")]);
+  if (birikme) await hedef.prepare("DELETE FROM pano_sonuc").run().catch(() => {});      // geride satır varken saklanan ekran yarım veriyle hesaplanmış olabilir
   if (!birikme) await hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('zaman', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(simdi).run();
   const bk = (await tum(hedef, "SELECT COUNT(*) AS n FROM jk_bekle"))[0];
   return { islenen, son, birikme, bekleyen: bk ? bk.n : 0 };

@@ -7,7 +7,7 @@ import { kanalBul, bolgeBul } from "./getiri.mjs";
 
 export const ACAN_ILK = "2026-12-16";      // kaynak etiketinin (1300) ilk günü
 
-// kampanya adından kısa başlık: "Knock Shot - Android - Yükleme - Hindistan" → { platform: "Android", yer: "Hindistan" }
+// kampanya adından kısa başlık: "Jetfold - Android - Yükleme - Hindistan" → { platform: "Android", yer: "Hindistan" }
 const YER = { tr: "Türkiye", "türkiye": "Türkiye", turkiye: "Türkiye", in: "Hindistan", hindistan: "Hindistan", us: "ABD", abd: "ABD", eu: "Avrupa", avrupa: "Avrupa", en: "İngilizce", uk: "Birleşik Krallık", gb: "Birleşik Krallık",
   brezilya: "Brezilya", meksika: "Meksika", filipinler: "Filipinler" };
 export function kampanyaAdCoz(ad) {

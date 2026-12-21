@@ -243,6 +243,20 @@ function collect(map,row){
   if(!Number.isSafeInteger(original[4])||!Number.isSafeInteger(original[5]))throw new Error('play-tutar-siniri');
 }
 
+/* MAĞAZA PUANI 1 (21.12, Onur): Play Console rapor dosyalarından genel puan + yorumlar (kovayı zaten kurulum için okuyoruz) */
+export async function playPuanDosya(env,now,fetcher=fetch){
+  const {bucket,packageName}=playOptions(env),token=await playToken(env.PLAY_SERVIS_JSON,fetcher,now);
+  const bu=month(shortDate(now,'UTC')),aylar=[bu,month(dateAdd(beginMonth(shortDate(now,'UTC')),-1))],yorumlar=[];let puan=null;
+  for(const ym of aylar){
+    if(!puan)try{const b=await objectBytes(fetcher,token,bucket,`stats/ratings/ratings_${packageName}_${ym}_overview.csv`,MAX_CSV);
+      if(b)for(const [gun,app,ort] of records(b,['Date','Package Name','Total Average Rating']))if(app===packageName&&Number(ort)>=1&&Number(ort)<=5&&(!puan||gun>puan.gun))puan={gun,ort:Number(ort)};}catch{}
+    try{const b=await objectBytes(fetcher,token,bucket,`reviews/reviews_${packageName}_${ym}.csv`,MAX_CSV);
+      if(b)for(const [app,ms,yildiz,metin,dil,bag] of records(b,['Package Name','Review Submit Millis Since Epoch','Star Rating','Review Text','Reviewer Language','Review Link']))
+        if(app===packageName&&Number(yildiz)>=1)yorumlar.push({no:(/review[iI]d=([^&\s]+)/.exec(bag)||[])[1]||ms,yildiz:Number(yildiz),metin:String(metin||'').slice(0,600),zaman:Number(ms)||0,yer:String(dil||'').toUpperCase().slice(0,5),ad:''});}catch{}
+  }
+  return {puan,yorumlar};
+}
+
 export async function playMonthly(kind,{bucket,packageName},months,token,fetcher){
   const groups=new Map(),available=[];
   for(const ym of months){

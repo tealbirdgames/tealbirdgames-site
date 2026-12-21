@@ -29,6 +29,7 @@
     zil: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     takvim: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2"/>',
     sag: '<path d="m9 6 6 6-6 6"/>', asagi: '<path d="m6 9 6 6 6-6"/>', yukari: '<path d="m6 15 6-6 6 6"/>', sol: '<path d="m15 6-6 6 6 6"/>',
+    yildiz: '<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z"/>',
     telefon: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     gecmis: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/>',
     lira: '<circle cx="12" cy="12" r="9"/><path d="M10 6.5v11c3.5 0 6-2 6-5.5M8 11.5l6-2.5M8 14.5l6-2.5"/>',
@@ -120,9 +121,9 @@
     if (a.bugun === 'kismi') p.push('Bugünün AdMob sayısı gecikmeli ve eksik gelir; pano açıkken 10 dakikada bir yenilenir, gün bitince kesinleşir');
     const tr = /Istanbul/.test(a.saatDilimi || '');      // PANO ADMOB BUGÜN 2: AdMob günü hesabın rapor saat diliminde
     if (a.bugun === 'yok') p.push(tr ? 'Bugünün AdMob raporu henüz gelmedi' : "Bugünün AdMob raporu henüz yok (AdMob günü Türkiye saatiyle ~11:00'de başlar)");
-    if (uzun) p.push(tr ? "AdMob günü Türkiye saatiyle sayılır (AdMob sitesindeki 'Bugün' ile aynı). Yalnız Jetfold reklam birimleri" : 'AdMob günü ' + (a.saatDilimi || 'America/Los_Angeles') + ' saat dilimiyle sayılır (Pasifik: Türkiye saatiyle ~11:00 – ertesi gün ~11:00). Yalnız Jetfold reklam birimleri');
+    if (uzun) p.push(tr ? "AdMob günü Türkiye saatiyle sayılır (AdMob sitesindeki 'Bugün' ile aynı). Yalnız Jetfold (JF) reklam birimleri" : 'AdMob günü ' + (a.saatDilimi || 'America/Los_Angeles') + ' saat dilimiyle sayılır (Pasifik: Türkiye saatiyle ~11:00 – ertesi gün ~11:00). Yalnız Jetfold (JF) reklam birimleri');
     return (dugmeli ? admobYenileSatir(a) : '') + (p.length ? '<p class="not">' + esc(p.join('. ')) + '.</p>' : ''); };
-  // PANO ADMOB BUGÜN 2: Android / iOS ayrı (AdMob raporundaki KS birimleri)
+  // PANO ADMOB BUGÜN 2: Android / iOS ayrı (AdMob raporundaki JF birimleri)
   const admobPlatform = (a) => (a.deger === null || !a.tur ? '' : '<div class="sayilar" style="--s:2;margin:6px 0 10px"><div><div class="et">Android</div><div class="d">' + esc(admobTl(a.tur.android || 0)) + '</div></div><div><div class="et">iOS</div><div class="d">' + esc(admobTl(a.tur.ios || 0)) + '</div></div></div>');
   const admobTl = (v) => (Math.abs(v) < 1000 ? tl2(v) : tl(v, 0));      // AdMob tutarı kuruşla (sitedeki 23,98 TL ile karşılaştırılabilsin)
   const admobKars = (a, ar) => karsCumle(a, ar, { birim: (n) => admobTl(n) });
@@ -185,9 +186,13 @@
   K.yeniOyuncularMasa = { baslik: () => 'Yeni oyuncular', ikon: 'kisi',
     govde: (d, ar) => { const o = d.oyuncu, y = o.yeni, son = y.gunluk.slice(-7);
       return '<div class="yeni-ust"><div><div class="buyuk">' + esc(sayi(yeniSay(y, ar))) + '</div><p class="alt"><b>kaydoldu</b> · ' + oynayanYazi(y) + '</p>' + karsCumle(y.kars, ar) + '</div><div>' + sutunlar(son.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === son.length - 1 }))) + '</div></div><hr class="ayrac">'
-        + '<div class="sayilar" style="--s:3"><div><div class="et">Kurulum</div><div class="d">' + deger(o.kurulum.deger, (v) => esc(sayi(v))) + '</div></div><div><div class="et">Kuran ve oynayan</div><div class="d">' + deger(o.oran.yuzde, (v) => esc(yuzde(v))) + '</div></div><div><div class="et">İlk gün ort.</div><div class="d">' + (o.ilkGun.ort === null ? '—' : esc(sayi(o.ilkGun.ort, 1)) + ' bölüm') + '</div></div></div>'
-        + '<p style="font-weight:700;margin:14px 0 0">' + esc(donusCumle(o)) + '</p>' + eksikNot(o.kurulum.eksik)
+        + '<div class="sayilar" style="--s:3"><div><div class="et">Kurulum</div><div class="d">' + (o.kurulum.tahmin ? '<span class="soluk" style="font-size:.6em">' + (o.kurulum.tahmin.enAz ? 'en az ' : '') + '</span>' + esc(sayi(Math.max(o.kurulum.tahmin.n, yeniSay(y, ar)))) : deger(o.kurulum.deger, (v) => esc(sayi(v)))) + '</div></div><div><div class="et">Kuran ve oynayan</div><div class="d">' + deger(o.oran.yuzde, (v) => esc(yuzde(v))) + '</div></div><div><div class="et">İlk gün ort.</div><div class="d">' + (o.ilkGun.ort === null ? '—' : esc(sayi(o.ilkGun.ort, 1)) + ' bölüm') + '</div></div></div>'
+        + '<p style="font-weight:700;margin:14px 0 0">' + esc(donusCumle(o)) + '</p>'
+        + (o.kurulum.tahmin && o.kurulum.tahmin.enAz ? '<p class="not">Mağazaların bildirdiği kurulum ' + (o.kurulum.deger === null ? 'henüz yok' : esc(sayi(o.kurulum.deger))) + '; ' + (o.kurulum.tahmin.androidSon ? 'Google Play raporu ' + esc(gunAy(o.kurulum.tahmin.androidSon)) + ' gününe kadar geldi' : 'raporlar 1-3 gün geriden gelir') + '. Gelmeyen günlerde kaydolan kadar saydık.</p>' : '') + pencereHtml(o.aktif && o.aktif.pencere)
         + '<hr class="ayrac"><div class="ikili"><span class="alt">Kaydolan başına ' + (o.maliyet.tl === null ? '—' : esc(tl2(o.maliyet.tl))) + '</span>' + git('#oyuncu-ozeti', 'Oyuncu özetini aç') + '</div>'; } };
+  // AKTİF PENCERE 1: aktif oynayan = birden fazla giren
+  const pencereHtml = (p) => (!p ? '' : '<hr class="ayrac"><h3 class="md-yb">Oyuna girenler</h3><div class="kaydir"><table class="tablo pencere"><thead><tr><th></th><th>Giren</th><th>Aktif<small>birden fazla girdi</small></th><th>1 kez girdi</th><th>Oynamadı<small>açıp kapattı</small></th></tr></thead><tbody>'
+    + [['Bugün', p.bugun], ['Dün', p.dun], ['Son 7 gün', p.hafta]].map(([a, x]) => '<tr><td><b>' + a + '</b></td><td>' + esc(sayi(x.giren)) + '</td><td class="kar"><b>' + esc(sayi(x.cok)) + '</b></td><td>' + esc(sayi(x.tek)) + '</td><td>' + esc(sayi(x.bos)) + '</td></tr>').join('') + '</tbody></table></div><p class="not">Eski ve yeni bütün oyuncular. Aynı kişi bir satırda bir kez sayılır. Giriş sayısı 18 Aralık akşamından beri tutuluyor.</p>');
   const donusCumle = (o) => (o.ertesi.yuzde === null && o.yedinci.yuzde === null ? 'Dönüş: bu aralıkta ölçülecek grup yok.' : 'Ertesi gün ' + (o.ertesi.yuzde === null ? '—' : yuzde(o.ertesi.yuzde)) + (o.ertesi.sonTam ? ' (dün)' : '') + ', 7. gün ' + (o.yedinci.yuzde === null ? '—' : yuzde(o.yedinci.yuzde)) + ' geri döndü.');
   K.uyarilar = { baslik: (d) => (d.uyarilar.length ? d.uyarilar.length + ' uyarı' : 'Uyarı yok'), ikon: 'zil', sinif: 'uyari-kart',
     govde: (d, ar) => '<p class="alt">' + esc(oncekiDe(ar)) + ' ' + (d.oncekiUyariSayisi ? d.oncekiUyariSayisi + ' uyarı vardı.' : 'uyarı yoktu.') + '</p>'
@@ -222,7 +227,7 @@
     govde: (d, ar) => { const y = d.oyuncu.yeni;
       const l = y.gunluk.length > 14 ? y.gunluk.slice(-14) : y.gunluk;
       return '<div class="sayilar" style="--s:2"><div><div class="et">Kaydolan</div><div class="d">' + esc(sayi(yeniSay(y, ar))) + '</div></div><div><div class="et">En az bir bölüm oynayan</div><div class="d">' + esc(sayi(y.oynayan)) + '</div></div></div>' + karsCumle(y.kars, ar)
-        + sutunlar(l.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === l.length - 1 }))) + '<div class="ikili" style="margin-top:12px"><span class="alt">Kaydolan, gün gün · ' + esc(H.AY_UZUN[Number(ar.bit.slice(5, 7)) - 1]) + '</span>' + git('#oyuncular', 'Oyuncu kartları') + '</div>'
+        + sutunlar(l.map((x, i) => ({ et: String(Number(x.gun.slice(8, 10))), n: x.n, son: i === l.length - 1 }))) + '<div class="ikili" style="margin-top:12px"><span class="alt">Kaydolan, gün gün · ' + esc(H.AY_UZUN[Number(ar.bit.slice(5, 7)) - 1]) + '</span>' + git('#oyuncular', 'Oyuncu kartları') + '</div>' + pencereHtml(d.oyuncu.aktif && d.oyuncu.aktif.pencere)
         + '<p class="not">Kaydolan: o gün (Türkiye saati) oyunu açıp Kabul’e basan. iPhone ' + esc(sayi(y.ios)) + ' · Android ' + esc(sayi(y.android)) + (y.bilinmiyor ? ' · bilinmiyor ' + esc(sayi(y.bilinmiyor)) : '') + '.</p>'; } };
   K.kurulumOyun = { baslik: () => 'Kurulumdan oyuna', ikon: 'telefon',
     govde: (d, ar) => { const o = d.oyuncu, r = o.oran;
@@ -273,6 +278,27 @@
         + '<hr class="ayrac"><div id="' + yer + '">' + (ayni ? '<p class="alt">Ana aralık toplamı: kartın tarihi ana tarihle aynı (' + esc(H.etiket(sekme)) + ').</p>' : '<div class="yukleniyor">Yükleniyor…</div>') + '</div>'
         + '<p class="not">' + esc(a.tanim.giren) + ' ' + esc(a.tanim.oynayan) + ' ' + esc(a.tanim.gecen) + ' ' + esc(a.tanim.tekil) + '</p>';
     } };
+  // PUAN 1 (21.12, Onur): kaç kez istendi + App Store'daki genel puan. Kişi kişi yıldızı mağazalar vermez.
+  K.puan = { baslik: () => 'Oyunun puanı', ikon: 'yildiz',
+    govde: (d) => { const p = d.magazaPuan && d.magazaPuan.ort ? d.magazaPuan : null, n = d.satin && d.satin.bakis ? d.satin.bakis.puanSoruldu || 0 : 0, y = (v) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+      return (p ? '<div class="orta">★ ' + esc(y(p.ort)) + '</div><p class="alt">App Store · ' + esc(sayi(p.adet)) + ' oy</p>' + p.ulkeler.slice(0, 5).map((x) => '<div class="satir"><span class="ad">' + esc(ulkeAd(x.ulke)) + '</span><b>★ ' + esc(y(x.ort)) + ' · ' + esc(sayi(x.adet)) + ' oy</b></div>').join('') : '<p class="bos">App Store puanı şu an alınamadı.</p>')
+        + '<hr class="ayrac"><div class="satir"><span class="ad">Oyunda puan istendi</span><b>' + esc(sayi(n)) + ' kez</b></div><p class="not">İstendi: 5. bölümden sonra Apple’dan ya da Google’dan puan penceresi istendi; açıp açmamaya onlar karar verir. Kimin kaç yıldız verdiğini ikisi de bildirmez. Sayım yeni oyun paketiyle başlar. Google Play puanı Play Console’da görünür.</p>'; } };
+  // MAĞAZA PUANI 1 (21.12, Onur): iki mağazadaki puan, yıldızlar ve son yorumlar; sürüm yalnız küçük satır
+  let mdHepsi = false, mdSon = null; const mdS = { sira: 'yeni', yildiz: '', yer: '' };
+  K.magazaDurum = { tarihsiz: 1, baslik: () => 'Mağaza puanı ve yorumlar', ikon: 'yildiz',
+    govde: (d) => { mdSon = d; const m = d.magazaDurum || {}, ap = d.magazaPuan && d.magazaPuan.ort ? d.magazaPuan : null, y2 = (v) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 2 }), yil = (n) => '<span class="md-y" aria-label="' + n + ' yıldız">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>';
+      const dagU = ap && ap.ulkeler.every((q) => q.dagilim) ? ap.ulkeler : null;      // Apple'ın yıldız dağılımı: yazısız verilenler de içinde
+      const bir = (ad, x, puan, alt, dag) => { x = x || {}; const l = x.yorumlar || [], dagN = dag ? dag.reduce((t, q) => t + q.adet, 0) : 0, say = [5, 4, 3, 2, 1].map((n, i) => [n, dag ? dag.reduce((t, q) => t + q.dagilim[i], 0) : l.filter((q) => q.yildiz === n).length]), en = Math.max(1, ...say.map((q) => q[1]));
+        const sur = [x.yayinda, x.siradaki].filter(Boolean).map((q) => esc(q.surum) + ' ' + esc(q.yazi.toLocaleLowerCase('tr-TR'))).join(' · ');
+        return '<div class="md-m"><h3>' + ad + '</h3>' + (puan ? '<div class="md-p">★ ' + esc(y2(puan)) + '</div>' : '<p class="bos">Puan henüz okunamadı.</p>') + '<p class="alt">' + alt + '</p>'
+          + (l.length || dag ? say.map((q) => '<div class="md-b"><span>' + q[0] + ' ★</span><i><b style="width:' + Math.round(q[1] / en * 100) + '%"></b></i><span>' + q[1] + '</span></div>').join('') + (dag ? '<p class="md-az">' + (say.slice(1).some((q) => q[1]) ? '5’ten az veren: ' + esc(dag.flatMap((q) => [4, 3, 2, 1].map((n, i) => (q.dagilim[i + 1] ? q.dagilim[i + 1] + ' kişi ' + n + ' yıldız (' + ulkeAd(q.ulke) + ')' : '')).filter(Boolean)).join(', ')) + '.' : 'Herkes 5 yıldız vermiş.') + '</p><p class="not">' + dagN + ' kişinin ' + l.length + ' tanesi yorum yazdı. Apple yalnız yorum yazanın adını gösteriyor.</p>' : '<p class="not">Yıldız dağılımı, okunan ' + l.length + ' değerlendirmeden.</p>') : '')
+          + (x.yorumHata ? '<p class="not">Yeni yorumlar okunamadı (' + esc(x.yorumHata) + ').</p>' : '') + (sur ? '<p class="not">Sürüm: ' + sur + '</p>' : '') + '</div>'; };
+      const hepsi = [['App Store', m.ios], ['Google Play', m.android]].flatMap(([ad, x]) => ((x && x.yorumlar) || []).filter((q) => q.metin).map((q) => ({ ...q, m: ad }))), sirali = hepsi.filter((q) => (!mdS.yildiz || q.yildiz === Number(mdS.yildiz)) && (!mdS.yer || q.m === mdS.yer)).sort((a, b) => (mdS.sira === 'dusuk' ? a.yildiz - b.yildiz : mdS.sira === 'yuksek' ? b.yildiz - a.yildiz : mdS.sira === 'eski' ? 2 * (a.zaman - b.zaman) : 0) || b.zaman - a.zaman), mdSec = (k, ad, l) => '<select data-md="' + k + '" aria-label="' + ad + '">' + l.map(([v, t]) => '<option value="' + v + '"' + (mdS[k] === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>', gor = sirali.slice(0, mdHepsi ? 60 : 5), ip = d.satin && d.satin.bakis ? d.satin.bakis.puanSoruldu || 0 : 0;
+      return '<div class="md">' + bir('App Store', m.ios, ap && ap.ort, ap ? esc(sayi(ap.adet)) + ' oy · ' + ap.ulkeler.slice(0, 4).map((q) => esc(ulkeAd(q.ulke)) + ' ' + esc(y2(q.ort)) + ' (' + esc(sayi(q.adet)) + ')').join(', ') : d.magazaPuan && d.magazaPuan.hata ? 'Apple cevap vermedi (' + esc(d.magazaPuan.hata) + ').' : '', dagU) + bir('Google Play', m.android, m.android && m.android.puan && m.android.puan.ort, m.android && m.android.puan ? 'Google’ın ' + esc(new Date(m.android.puan.gun + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })) + ' raporu' : 'Google puan raporunu 1-2 gün geriden verir.') + '</div>'
+        + '<hr class="ayrac"><h3 class="md-yb">Yorumlar</h3>' + (hepsi.length ? '<div class="suzgec md-suz">' + mdSec('sira', 'Sıralama', [['yeni', 'En yeni'], ['eski', 'En eski'], ['dusuk', 'En düşük yıldız'], ['yuksek', 'En yüksek yıldız']]) + mdSec('yildiz', 'Yıldız', [['', 'Yıldız: hepsi'], ...[5, 4, 3, 2, 1].map((n) => [String(n), n + ' yıldız'])]) + mdSec('yer', 'Mağaza', [['', 'Mağaza: hepsi'], ['App Store', 'App Store'], ['Google Play', 'Google Play']]) + '</div>' : '') + (gor.length ? gor.map((q) => '<div class="md-yo">' + yil(q.yildiz) + ' <span class="alt">' + esc([q.m, q.ad, q.yer, q.zaman ? new Date(q.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) : ''].filter(Boolean).join(' · ')) + '</span><p>' + esc(q.metin) + '</p></div>').join('') + (sirali.length > 5 ? '<button type="button" class="md-hep" id="mdHepsi">' + (mdHepsi ? 'Daha az göster' : 'Hepsini göster (' + sirali.length + ')') + '</button>' : '') : '<p class="bos">' + (hepsi.length ? 'Bu seçime uyan yorum yok.' : 'Yazılı yorum yok.') + '</p>')
+        + '<p class="not">Oyunda puan ' + esc(sayi(ip)) + ' kez istendi.' + (m.zaman ? ' Son bakış ' + esc(new Date(m.zaman).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })) + '.' : '') + '</p>'; } };
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#mdHepsi'); if (!b) return; mdHepsi = !mdHepsi; const g = b.closest('.kart-govde'); if (g && mdSon) g.innerHTML = K.magazaDurum.govde(mdSon); });
+  document.addEventListener('change', (e) => { const b = e.target.closest && e.target.closest('[data-md]'); if (!b) return; mdS[b.dataset.md] = b.value; const g = b.closest('.kart-govde'); if (g && mdSon) g.innerHTML = K.magazaDurum.govde(mdSon); });
   K.takip = { baslik: () => 'Takip ettiklerim', ikon: 'kisi', govde: () => { if (!takip.veri) takipAl(); return takipOzet(); } };
   K.toplamKayitli = { baslik: () => 'Toplam kayıtlı oyuncu', ikon: 'kisi', govde: (d, ar) => toplamKayitliHtml(d.toplamKayitli || (canli && canli.toplamKayitli), ar, d) };
   K.geriDonen = { baslik: () => 'Geri dönenler', ikon: 'gecmis',
@@ -393,7 +419,7 @@
         : '<div class="orta">' + olcmuyor('henüz sayılmıyor') + '</div><p class="alt">Jetfold bu adımları henüz göndermiyor; satın alınan ürünler ayrıca sayılıyor.</p>')
         + (s.teklif.goruldu ? '<hr class="ayrac"><div class="satir"><span class="ad">Reklamsız teklifini gördü</span><b>' + esc(sayi(s.teklif.goruldu)) + '</b></div><div class="satir"><span class="ad">Kabul etti</span><b>' + esc(sayi(s.teklif.kabul)) + '</b></div><div class="satir"><span class="ad">Geçti</span><b>' + esc(sayi(s.teklif.ret)) + '</b></div><p class="not">Oyunun reklamsız teklif sayacı.</p>' : ''); } };
   // HIRS 1: hangi ürüne bakıldı (oyunun kendi sayacı)
-  const URUN_AD = { hosgeldin: '1.000 + 1.000 altın (hoş geldin)', reklamsiz: 'Reklamları kaldır', baslangic: 'Başlangıç paketi', mini: 'Mini paket', buyuk: 'Büyük paket', usta: 'Usta paketi', dev: 'Dev paket', setaltin: 'Altın Set', setusta: 'Usta Seti', sethepsi: 'Tam Set', cephanekucuk: 'Küçük Cephane', zorbolum: 'Zor Bölüm Seti', cephanebuyuk: 'Büyük Cephane', bombakasasi: 'Bomba Kasası', uclukasasi: 'Üçlü Atış Kasası', can24: '24 Saat Sınırsız Can', haftasonu: 'Hafta Sonu Paketi', altin1000: '1.000 altın', altin5000: '5.000 altın', altin10000: '10.000 altın', altin25000: '25.000 altın', altin50000: '50.000 altın', altin100000: '100.000 altın', kumbara: 'Kumbara', sezon: 'Yılbaşı sezon kartı', sezonyilbasi26: 'Yılbaşı sezon kartı', magaza: 'Mağaza teklifi' };
+  const URUN_AD = { hosgeldin: '1.000 + 1.000 altın (hoş geldin)', reklamsiz: 'Reklamsız + 1.000 altın', reklamsizdestek: 'Reklamsız + 1.000 altın (reklamı açılmayana)', destekkucuk: 'Oyuna destek (küçük)', destekorta: 'Oyuna destek (orta)', destekbuyuk: 'Oyuna destek (büyük)', baslangic: 'Başlangıç paketi', mini: 'Mini paket', buyuk: 'Büyük paket', usta: 'Usta paketi', dev: 'Dev paket', setaltin: 'Altın Set', setusta: 'Usta Seti', sethepsi: 'Tam Set', cephanekucuk: 'Küçük Cephane', zorbolum: 'Zor Bölüm Seti', cephanebuyuk: 'Büyük Cephane', bombakasasi: 'Bomba Kasası', uclukasasi: 'Üçlü Atış Kasası', can24: '24 Saat Sınırsız Can', haftasonu: 'Hafta Sonu Paketi', altin1000: '1.000 altın', altin5000: '5.000 altın', altin10000: '10.000 altın', altin25000: '25.000 altın', altin50000: '50.000 altın', altin100000: '100.000 altın', kumbara: 'Kumbara', sezon: 'Yılbaşı sezon kartı', sezonyilbasi26: 'Yılbaşı sezon kartı', devamilk: 'Devam paketi (ilk alış)', devam: 'Devam paketi', magaza: 'Mağaza teklifi' };
   const YER_AD = { mg: 'mağazada', gc: 'bölüm sonunda', tb: 'top bitince', cb: 'can bitince', bt: 'bölüm başında', an: 'ana sayfada', rt: 'reklam sonrasında', vz: 'son soruda', kmb: 'kumbarada', szn: 'sezon kartında' };
   /* NEDEN 1: "Neden vazgeçtin?" cevapları */
   const NEDEN_AD = { pahali: 'Pahalı geldi', yontem: 'Ödeme yöntemim yok', bakti: 'Sadece baktım' };
@@ -484,7 +510,7 @@
   function kabuk(kid, tanim, ek = '') {
     const r = kartTarih.get(kid);
     return '<section class="kart ' + (tanim.sinif || '') + ' ' + ek + '" data-kart="' + esc(kid) + '"><div class="kart-bas"><h2>' + ik(tanim.ikon) + '<span class="kb">…</span></h2>'
-      + '<button type="button" class="cip' + (r ? ' farkli' : '') + '" data-cip="' + esc(kid) + '">' + ik('takvim', 'k') + '<span>' + esc(H.etiket(r || sekme)) + '</span>' + ik('asagi', 'k') + '</button></div><div class="kart-govde"><div class="yukleniyor">Yükleniyor…</div></div></section>';
+      + (tanim.tarihsiz ? '' : '<button type="button" class="cip' + (r ? ' farkli' : '') + '" data-cip="' + esc(kid) + '">' + ik('takvim', 'k') + '<span>' + esc(H.etiket(r || sekme)) + '</span>' + ik('asagi', 'k') + '</button>') + '</div><div class="kart-govde"><div class="yukleniyor">Yükleniyor…</div></div></section>';
   }
   function tanimAl(kid) { if (kid.startsWith('kmp:')) return { baslik: () => '', ikon: 'megafon' }; return K[kid.split('@')[0]]; }
   async function kartDoldur(kid, no) {
@@ -509,8 +535,8 @@
   /* ───────── ekranlar ───────── */
   const EKRANLAR = {
     genel: { baslik: 'Genel bakış', ana: true, alt: 'ozet', serit: 'oyuncu',
-      kartlar: [['gelirGider', 's8 o1 kahraman'], ['yeniOyuncularMasa', 's6 o3'], ['uyarilar', 's4 o2'], ['toplamKayitli', 's12 o2'], ['kampanyaMasa', 's6 o4'], ['#Diğer raporlar', 'o5'], ['reklamOzet', 's3 o6'], ['satinOzet', 's3 o7'], ['bolumOzet', 's3 o8'], ['ulkeOzet', 's3 o9']] },
-    'oyuncu-ozeti': { baslik: 'Oyuncu özeti', geri: ['#genel', 'Genel bakış'], alt: 'oyuncular', serit: 'oyuncu', kartlar: [['yeniDetay', 'tam'], ['takip'], ['aktif'], ['toplamKayitli'], ['kurulumOyun'], ['geriDonen'], ['ilkGun'], ['maliyet']] },
+      kartlar: [['gelirGider', 's8 o1 kahraman'], ['yeniOyuncularMasa', 's6 o3'], ['uyarilar', 's4 o2'], ['magazaDurum', 's12 o2'], ['toplamKayitli', 's12 o2'], ['kampanyaMasa', 's6 o4'], ['#Diğer raporlar', 'o5'], ['reklamOzet', 's3 o6'], ['satinOzet', 's3 o7'], ['bolumOzet', 's3 o8'], ['ulkeOzet', 's3 o9']] },
+    'oyuncu-ozeti': { baslik: 'Oyuncu özeti', geri: ['#genel', 'Genel bakış'], alt: 'oyuncular', serit: 'oyuncu', kartlar: [['yeniDetay', 'tam'], ['takip'], ['puan'], ['aktif'], ['toplamKayitli'], ['kurulumOyun'], ['geriDonen'], ['ilkGun'], ['maliyet']] },
     gelir: { baslik: 'Gelir ve gider', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'harcama', kartlar: [['sonuc', 'tam'], ['harcama'], ['kazanc'], ['gunluk', 'tam']] },
     kampanyalar: { baslik: 'Kampanyalar', geri: ['#genel', 'Genel bakış'], alt: 'kampanyalar', serit: 'harcama', ozel: true },
     getiri: { baslik: 'Reklamdan gelenler', geri: ['#kampanyalar', 'Kampanyalar'], alt: 'kampanyalar', serit: 'harcama', ozel: true },      // PANO REKLAM GETİRİ 1
@@ -580,6 +606,55 @@
   async function guncelYaz() { try { const d = await veriAl(sekme); kurCiz(d.kurBilgi); const el = $('sonGuncel'); if (el) el.textContent = saatYaz(d.hesaplandi || d.zaman) + ' · Türkiye saati'; } catch (e) { /* kartlar kendi hatasını yazar */ } }
   const saatYaz = (ms) => (ms ? new Date(Number(ms) + H.SAAT_FARK).toISOString().slice(11, 16).replace(':', '.') : '—');
 
+  // KAMPANYA SÜZGEÇ 1 (21.12, Onur): platform, telefon, ülke ve durum süzgeci + sıralama + tablo görünümü. Ülke, çok ülkeli kampanyada ülke dökümünden okunur.
+  const KMP_BOS = { kanal: '', tel: '', ulke: '', durum: '', sira: 'harcama', gor: 'kart' };
+  let kmpS = { ...KMP_BOS }; try { kmpS = { ...KMP_BOS, ...JSON.parse(localStorage.getItem('ks_pano_kmp') || '{}') }; } catch (e) { /* ilk açılış */ }
+  const KMP_SIRA = [['harcama', 'En çok harcanan'], ['kuran', 'En çok kuran'], ['oynayan', 'En çok oynayan'], ['pahali', 'Kuran başına en pahalı'], ['ucuz', 'Kuran başına en ucuz'], ['oynayanPahali', 'Oynayan başına en pahalı'], ['oynayanUcuz', 'Oynayan başına en ucuz'], ['tik', 'En çok tıklanan']];
+  const KMP_TERS = { pahali: 'ucuz', oynayanPahali: 'oynayanUcuz' };      // tablo başlığına ikinci basış ters çevirir
+  const KMP_DURUM = [['iyi', 'İyi'], ['pahali', 'Pahalı'], ['az', 'Yorum için az'], ['sifir', 'Kurulum yok']];
+  const kmpYer = (a) => { a = String(a || ''); if (a === 'US') return 'ABD'; if (a === 'GB') return 'Birleşik Krallık'; if (/^[A-Z]{2}$/.test(a)) return ulkeAd(a); const b = ['Türkiye', 'Hindistan', 'ABD', 'Brezilya', 'Meksika', 'Filipinler', 'Avrupa', 'Birleşik Krallık'].find((x) => a.toLocaleLowerCase('tr').includes(x.toLocaleLowerCase('tr'))); return b || (a === '?' || !a ? 'Bilinmiyor' : a); };
+  function kmpSuzgecHtml() {
+    const sec = (id, ad, ilk, l) => '<select data-kmp="' + id + '" aria-label="' + ad + '">' + (ilk ? '<option value="">' + ilk + '</option>' : '') + l.map(([v, t]) => '<option value="' + esc(v) + '"' + (kmpS[id] === v ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>';
+    return '<div class="suzgec kmp-suz">' + sec('tel', 'Telefon', 'Telefon: hepsi', [['Android', 'Android'], ['iPhone', 'iPhone']]) + sec('kanal', 'Platform', 'Platform: hepsi', [['google', 'Google'], ['meta', 'Meta'], ['tiktok', 'TikTok'], ['apple', 'Apple']]) + sec('ulke', 'Ülke', 'Ülke: hepsi', kmpS.ulke ? [[kmpS.ulke, kmpS.ulke]] : []) + sec('durum', 'Durum', 'Durum: hepsi', KMP_DURUM) + sec('sira', 'Sıralama', '', KMP_SIRA).replace('<select ', '<select class="kmp-sira" ') + '</div>'
+      + '<div class="gorunum" role="group" aria-label="Görünüm"><button type="button" data-kmpgor="kart">Kartlar</button><button type="button" data-kmpgor="tablo">Tablo</button><button type="button" data-kmpgor="sil" hidden>Süzgeci temizle</button></div>';
+  }
+  function kmpSatirlar(liste, kir) {      // süzülmüş satırlar: { c, v: { tl, tik, kuran, acan }, parca }
+    const l = []; for (const c of liste) {
+      if (kmpS.tel && c.platform !== kmpS.tel) continue; if (kmpS.kanal && c.kanal !== kmpS.kanal) continue; if (kmpS.durum && c.durum !== kmpS.durum) continue;
+      let v = { tl: c.tl, tik: c.tik, kuran: c.kurulum, acan: c.acan }, parca = false;
+      if (kmpS.ulke && !(c.yer && kmpYer(c.yer) === kmpS.ulke)) { const u = (((kir || {})[c.kanal + '|' + c.ad] || {}).ulkeler || []).filter((x) => kmpYer(x.ad) === kmpS.ulke); if (!u.length) continue; const t = (a) => (u.some((x) => x[a] !== null) ? u.reduce((n, x) => n + (x[a] || 0), 0) : null); v = { tl: t('tl') || 0, tik: t('tik') || 0, kuran: t('kuran'), acan: t('acan') }; parca = true; }
+      v.birim = v.kuran > 0 && v.tl > 0 ? v.tl / v.kuran : null; v.oyn = v.acan > 0 && v.tl > 0 ? v.tl / v.acan : null; l.push({ c, v, parca });
+    }
+    const az = (f) => (a, b) => (f(a) ?? Infinity) - (f(b) ?? Infinity) || b.v.tl - a.v.tl, cok = (f) => (a, b) => (f(b) ?? -1) - (f(a) ?? -1) || b.v.tl - a.v.tl;
+    return l.sort({ kuran: cok((x) => x.v.kuran), oynayan: cok((x) => x.v.acan), ucuz: az((x) => x.v.birim), pahali: cok((x) => x.v.birim), oynayanUcuz: az((x) => x.v.oyn), oynayanPahali: cok((x) => x.v.oyn), tik: cok((x) => x.v.tik) }[kmpS.sira] || cok((x) => x.v.tl));
+  }
+  function kmpKur(d, no) {
+    const liste = d.kampanya.liste; let kir = null;
+    const kaydet = () => { try { localStorage.setItem('ks_pano_kmp', JSON.stringify(kmpS)); } catch (e) { /* saklanamazsa bu açılışta geçerli */ } };
+    const sy = (v) => (v === null || v === undefined ? '—' : esc(sayi(v))), pr = (v) => (v === null || v === undefined ? '—' : esc(tl2(v)));
+    const ciz = () => {
+      if (no !== ekranNo || !$('kmpGovde')) return; const l = kmpSatirlar(liste, kir), t = (a) => l.reduce((n, x) => n + (x.v[a] || 0), 0), ol = l.filter((x) => x.v.kuran > 0), suz = kmpS.tel || kmpS.kanal || kmpS.ulke || kmpS.durum;
+      document.querySelectorAll('[data-kmpgor]').forEach((b) => { if (b.dataset.kmpgor === 'sil') b.hidden = !suz; else b.classList.toggle('acik', b.dataset.kmpgor === kmpS.gor); if (b.dataset.kmpgor !== 'sil') b.setAttribute('aria-pressed', String(b.dataset.kmpgor === kmpS.gor)); });
+      $('kmpBaslik').textContent = l.length + (suz ? ' / ' + liste.length : '') + ' kampanya';
+      $('kmpOzet').innerHTML = suz && l.length ? '<div class="kmp-oz"><span>Harcama <b>' + esc(tl(t('tl'), 0)) + '</b></span><span>Kuran <b>' + sy(t('kuran')) + '</b></span><span>Oynayan <b>' + sy(t('acan')) + '</b></span><span>Kuran başı <b>' + (ol.length ? pr(ol.reduce((n, x) => n + x.v.tl, 0) / ol.reduce((n, x) => n + x.v.kuran, 0)) : '—') + '</b></span></div>' : '';
+      if (!l.length) { $('kmpGovde').innerHTML = '<p class="bos">' + (kmpS.ulke && !kir ? 'Ülke dökümü yükleniyor…' : 'Bu süzgece uyan kampanya yok.') + '</p>'; return; }
+      if (kmpS.gor === 'tablo') {
+        const bas = [['', 'Kampanya'], ['harcama', 'Harcama'], ['kuran', 'Kuran'], ['oynayan', 'Oynayan'], ['pahali', 'Kuran başı'], ['oynayanPahali', 'Oynayan başı'], ['tik', 'Tıklama']], onS = (k) => kmpS.sira === k || KMP_TERS[k] === kmpS.sira, diz = [0, 1, 2, 3, 4, 5, 6]; if (innerWidth < 700) { const i = bas.findIndex(([k]) => k && onS(k)); if (i > 1) { diz.splice(i, 1); diz.splice(1, 0, i); } }
+        $('kmpGovde').innerHTML = '<section class="kart"><div class="kaydir"><table class="tablo"><thead><tr>' + diz.map((i) => { const [k, a] = bas[i], on = onS(k); return '<th>' + (k ? '<button type="button" class="kmp-th' + (on ? ' acik' : '') + '" data-kmpsira="' + k + '">' + a + (on ? (/ucuz/i.test(kmpS.sira) ? ' ↑' : ' ↓') : '') + '</button>' : a) + '</th>'; }).join('') + '</tr></thead><tbody>'
+          + l.map(({ c, v, parca }) => { const h = ['<td class="sar"><b>' + esc(c.kanalAd + ' · ' + (parca ? kmpS.ulke : c.yer || 'çok ülke')) + '</b><br><span class="alt">' + esc([c.platform, c.durduruldu ? 'durduruldu' : ''].filter(Boolean).join(' · ')) + '</span></td>', '<td>' + esc(tl(v.tl, 0)) + '</td>', '<td>' + sy(v.kuran) + '</td>', '<td>' + sy(v.acan) + '</td>', '<td>' + pr(v.birim) + '</td>', '<td>' + pr(v.oyn) + '</td>', '<td>' + sy(v.tik) + '</td>']; return '<tr>' + diz.map((i) => h[i]).join('') + '</tr>'; }).join('') + '</tbody></table></div></section>';
+        return;
+      }
+      $('kmpGovde').innerHTML = '<div class="liste-izgara">' + l.map(({ c, v, parca }) => '<div class="kmp-kutu">' + (parca ? '<p class="kmp-parca">' + esc(kmpS.ulke) + ': ' + esc(tl(v.tl, 0)) + ' · ' + sy(v.kuran) + ' kuran · ' + sy(v.acan) + ' oynayan. Kart bütün ülkelerin toplamı.</p>' : '') + kabuk('kmp:' + c.kanal + '|' + c.ad, { ikon: 'megafon' }) + '</div>').join('') + '</div>';
+      for (const { c } of l) kartDoldur('kmp:' + c.kanal + '|' + c.ad, no);
+    };
+    const ulkeler = () => { const e = document.querySelector('[data-kmp="ulke"]'); if (!e) return; const h = new Set(); for (const c of liste) { if (c.yer) h.add(kmpYer(c.yer)); for (const u of (((kir || {})[c.kanal + '|' + c.ad] || {}).ulkeler || [])) if (u.tl > 0.5 || u.kuran > 0) h.add(kmpYer(u.ad)); } if (kmpS.ulke) h.add(kmpS.ulke);
+      e.innerHTML = '<option value="">Ülke: hepsi</option>' + [...h].sort((a, b) => a.localeCompare(b, 'tr')).map((a) => '<option' + (a === kmpS.ulke ? ' selected' : '') + '>' + esc(a) + '</option>').join(''); };
+    document.querySelectorAll('[data-kmp]').forEach((e) => { e.onchange = () => { kmpS[e.dataset.kmp] = e.value; kaydet(); ciz(); }; });
+    document.querySelectorAll('[data-kmpgor]').forEach((b) => { b.onclick = () => { if (b.dataset.kmpgor === 'sil') { kmpS = { ...KMP_BOS, sira: kmpS.sira, gor: kmpS.gor }; document.querySelectorAll('[data-kmp]').forEach((e) => { e.value = kmpS[e.dataset.kmp]; }); } else kmpS.gor = b.dataset.kmpgor; kaydet(); ciz(); }; });
+    $('kmpGovde').onclick = (ev) => { const b = ev.target.closest('[data-kmpsira]'); if (!b) return; const k = b.dataset.kmpsira; kmpS.sira = KMP_TERS[k] && kmpS.sira === k ? KMP_TERS[k] : k; const e = document.querySelector('[data-kmp="sira"]'); if (e) e.value = kmpS.sira; kaydet(); ciz(); };
+    ulkeler(); ciz();
+    kirilimAl(sekme).then((x) => { if (no !== ekranNo) return; kir = x.kampanya; ulkeler(); if (kmpS.ulke) ciz(); }).catch(() => {});
+  }
 
   /* ───────── 21 Ara 2026: Jetfold'a özel — Pul Marketi sekmeleri ve grafik kalitesi (OTA 1.0.46) ───────── */
   async function jfOzelEkran(ic, no) {
@@ -612,20 +687,17 @@
     kartDoldur('kurulumMaliyet', no); seritCiz(); guncelYaz();
     try {
       const d = await veriAl(sekme); if (no !== ekranNo) return;
-      const k = d.kampanya, sira = siralama.get('kmp') || 'pahali';
-      const l = k.liste.slice().sort(sira === 'pahali' ? (a, b) => (b.birimTl ?? -1) - (a.birimTl ?? -1) || b.tl - a.tl : (a, b) => b.tl - a.tl);
+      const k = d.kampanya, l = k.liste;
       const tkK = (d.para.gider.kanallar || []).find((x) => x.id === 'tiktok'), tikTl = tkK ? (Number(tkK.tl) || 0) - k.liste.reduce((a, c) => a + (c.kanal === 'tiktok' ? Number(c.tl) || 0 : 0), 0) : 0;
-      $('kmpListe').innerHTML = (gadsHata ? '<div class="hata-kutu">Google Ads bağlantısı çalışmıyor (' + esc(gadsHata) + '). Google kuran sayısı eksik olabilir.</div>' : '') + '<div class="liste-bas"><h2>' + l.length + ' kampanya</h2><a class="git" href="#" id="kmpSira">' + (sira === 'pahali' ? 'En çok harcayandan başla' : 'En pahalıdan başla') + '</a></div>'
+      $('kmpListe').innerHTML = (gadsHata ? '<div class="hata-kutu">Google Ads bağlantısı çalışmıyor (' + esc(gadsHata) + '). Google kuran sayısı eksik olabilir.</div>' : '') + kmpSuzgecHtml() + '<div class="liste-bas"><h2 id="kmpBaslik"></h2></div><div id="kmpOzet"></div>'
         + '<p style="font-weight:700;margin:6px 2px 10px">Kurulum başına hedef en fazla ' + esc(tl(k.hedefTl)) + '.</p><div style="display:flex;gap:10px;margin:0 2px 16px">' + (k.sayac.iyi ? '<span class="rozet iyi">' + k.sayac.iyi + ' iyi</span>' : '') + (k.sayac.pahali ? '<span class="rozet kotu">' + k.sayac.pahali + ' pahalı</span>' : '') + (k.sayac.az ? '<span class="rozet gri">' + k.sayac.az + ' yorum için az</span>' : '') + (k.sayac.tiklama ? '<span class="rozet gri">' + k.sayac.tiklama + ' tıklama</span>' : '') + (k.sayac.sifir ? '<span class="rozet kotu">' + k.sayac.sifir + ' kurulum yok</span>' : '') + (k.sayac.olcmez ? '<span class="rozet gri">' + k.sayac.olcmez + ' ölçülemiyor</span>' : '') + '</div>'
-        + '<div class="liste-izgara">' + l.map((c) => kabuk('kmp:' + c.kanal + '|' + c.ad, { ikon: 'megafon' })).join('') + '</div>'
+        + '<div id="kmpGovde"></div>'
         + (tikTl > 1 ? '<p class="not">Kapanan TikTok tıklama kampanyaları listede yok, harcaması toplam gidere dahil: ' + esc(tl(tikTl, 0)) + '.</p>' : '')
         + (d.para.gider.haric.length ? '<p class="not">Sayılmayan kampanyalar (adı "Jetfold" ya da "JF" ile başlamıyor): ' + esc(d.para.gider.haric.map((x) => x.kanalAd + ' · ' + x.ad + ' ' + tl(x.tl, 0)).join('; ')) + '.</p>' : '')
         + '<p class="not"><b>Kuran:</b> oyunu telefonuna yükleyen (her reklam platformunun kendi sayısı; birkaç saat geç gelebilir, o zaman “en az” yazar). <b>Oynayan:</b> oyunu açıp Kabul’e basan, yani oyuna giren (bizim oyuncu kaydımız; Google’da GA4 daha çok saydıysa o). Oynayan 16.12’den önce ölçülmüyordu, 16.12 de eksik. TikTok’un oynayanı Google Play bilgisinden eşleme. iPhone’da Google yalnız ilk açılışı sayar, kuran ve oynayan aynı çıkar; Meta ve TikTok’ta iPhone oynayanı kampanyaya bağlanamaz (Apple kuralı). İyi: kuran başı fiyat hedefin altında; 10’dan az kurulumla yorum yapılmaz.</p>';
-      $('kmpSira').onclick = (ev) => { ev.preventDefault(); siralama.set('kmp', sira === 'pahali' ? 'harcama' : 'pahali'); ekranCiz(); };
-      for (const c of l) kartDoldur('kmp:' + c.kanal + '|' + c.ad, no);
+      kmpKur(d, no);
     } catch (e) { if (e instanceof YetkiHata) return girisGoster('Anahtar geçersiz.'); $('kmpListe').innerHTML = '<div class="hata-kutu">Veri alınamadı: ' + esc(e.message) + '</div>'; }
   }
-  const siralama = new Map();
   let gadsHata = '';
 
   /* ───────── canlı şerit ───────── */
@@ -669,7 +741,7 @@
   }
 
   /* ───────── oyuncular ───────── */
-  const oyListe = { canli: null, kayit: null, ara: null, araYazi: '', canliAcik: 3, kayitAcik: 3, suzgec: { ulke: '', platform: '', sira: 'son', geri: false, reklamsiz: false, satin: false, surum: '', odullu: '' }, tumSuzgec: false,
+  const oyListe = { canli: null, kayit: null, ara: null, araYazi: '', canliAcik: 60, kayitAcik: 3, suzgec: { ulke: '', platform: '', sira: 'son', geri: false, reklamsiz: false, satin: false, surum: '', odullu: '' }, tumSuzgec: false,
     gorunum: depoOku('ks.pano.oyGorunum') === 'liste' ? 'liste' : 'kart', tablo: null, tabloAralik: '', tabloAcik: 50, sirali: 12, sut: 'son', yon: -1 };      // PANO LİSTE 1
   // CANLI AN 1: şu an oyunda olanlar (5 sn'de bir); k → { an, yer, bolum, kesin }. Henüz gelmediyse sunucunun kart bilgisi
   let anlar = null, anCanli = { n: 0, kesin: 0 };
@@ -692,7 +764,8 @@
     return (l.length ? l.slice(0, 8).map((k) => '<div class="satir" data-oyac="' + esc(k.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(k.ad || 'Adsız') + (k.kod ? ' <small class="soluk">#' + esc(k.kod) + '</small>' : '') + '</div><div class="alt">' + esc(oyunda(k) ? neredeYaz(k) : sonYaz(k) ? 'Son ' + sonYaz(k) : '') + (k.altin === null || k.altin === undefined ? '' : ' · ' + esc(sayi(k.altin)) + ' altın') + '</div></div><b>Bölüm ' + esc(sayi(k.bolum || 0)) + '</b></div>').join('') : '<p class="bos">Henüz kimseyi takip etmiyorsun. Oyuncu kartındaki ☆ işaretine bas.</p>') + '<p style="margin:12px 0 0">' + git('#takip', 'Takip ettiklerimi aç') + '</p>';
   }
   const oyunda = (k) => (anlar ? anlar.has(k.k) : k.simdi !== undefined ? k.simdi : k.dakikaOnce !== null && k.dakikaOnce <= 10);
-  const neredeYaz = (k) => { const a = anlar && anlar.get(k.k); return !a || !a.kesin ? 'Şu an oyunda' : a.yer === 'oyun' && a.bolum ? 'Şu an ' + a.bolum + '. bölümde' : 'Şu an menüde'; };
+  const neredeYaz = (k) => { const a = anlar && anlar.get(k.k); return !a || !a.kesin ? 'Şu an oyunda' : a.yer === 'oyun' && a.bolum ? 'Şu an ' + a.bolum + '. bölümde' : NEREDE[a.yer] ? 'Şu an ' + NEREDE[a.yer] : 'Şu an ana ekranda'; };
+  const NEREDE = { magaza: 'mağazada', gunluk: 'günlük ödüllerde', dunya: 'dünyalar haritasında', siralama: 'sıralamada', turnuva: 'turnuvada', gorunum: 'görünümlerde', cark: 'şans çarkında', kumbara: 'kumbarada', sezon: 'sezon kartında', yildiz: 'yıldız yolunda', profil: 'profilinde', ayar: 'ayarlarda', kazandi: 'kazanma ekranında', sonuc: 'bölüm sonunda', reklam: 'reklam izliyor' };
   // canlı paket rozeti (PANO GETİRİ DÜZELT 3 EK): son oynadığı paket = şu anki canlı paket → yeşil "son güncelleme", değilse gri "eski paket: X"
   // PANO PAKET ETİKET 2: etiket = oyunun gönderdiği en yeni paket (reklam paketi ya da oynama kaydı); yanında o paketin günü
   // SADE SÜRÜM 1: kartta yalnız "Güncel sürüm / 1 eski sürüm / 2 eski sürüm"; iç ad (13SURUM..) ve gün yalnız üstüne gelince görünür
@@ -705,14 +778,13 @@
     const r = kartTarih.get(kid) || sekme, ar = H.aralik(r, bugun()), x = H.kartDonem(k, ar), canliMi = oyunda(k);
     const o = x.onceki, f = o ? x.gecti - o.gecti : null;
     const kars = !o ? (x.oncekiNeden === 'veri' ? oncekiDe(ar) + ' oynama kaydı yok.' : oncekiDe(ar) + ' kayıtlı değildi.') : f === 0 ? oncekiE(ar) + ' göre aynı sayıda bölüm.' : oncekiE(ar) + ' göre ' + Math.abs(f) + ' bölüm ' + (f > 0 ? 'fazla' : 'az');
-    return '<section class="kart oy-k" data-oy="' + esc(kid) + '" data-oyac="' + esc(k.k) + '" tabindex="0" role="link" aria-label="' + esc((k.ad || 'Adsız') + ' ayrıntısı') + '"><div class="oy-bas"><span class="avatar" style="background:' + renk(k.k) + '">' + esc(harf(k.ad)) + '</span><div style="flex:1;min-width:0"><div class="oy-ad">' + esc(k.ad || 'Adsız') + '</div><div class="oy-alt">' + (k.kod ? '#' + esc(k.kod) : '') + (k.ulke ? ' · ' + esc(ulkeAd(k.ulke)) : '') + '</div></div>' + takipBtn(k)
+    return '<section class="kart oy-k" data-oy="' + esc(kid) + '" data-oyac="' + esc(k.k) + '" tabindex="0" role="link" aria-label="' + esc((k.ad || 'Adsız') + ' ayrıntısı') + '"><div class="oy-bas"><span class="avatar" style="background:' + renk(k.k) + '">' + esc(harf(k.ad)) + '</span><div style="flex:1;min-width:0"><div class="oy-ad">' + esc(k.ad || 'Adsız') + '</div><div class="oy-alt">' + (k.kod ? '#' + esc(k.kod) : '') + (k.ulke ? ' · ' + esc(k.ulke === 'US' ? 'ABD' : ulkeAd(k.ulke)) : '') + '</div></div>' + takipBtn(k)
       + '<button type="button" class="cip' + (kartTarih.get(kid) ? ' farkli' : '') + '" data-cip="' + esc(kid) + '">' + ik('takvim', 'k') + '<span>' + esc(H.etiket(r)) + '</span>' + ik('asagi', 'k') + '</button></div>'
-      + '<div class="oy-cihaz"><span>' + esc([AD_PLATFORM[k.platform] || 'Cihaz bilinmiyor', k.magaza, k.kayitGunu ? 'Kayıt ' + gunAy(k.kayitGunu) : ''].filter(Boolean).join(' · ')) + paketRozet(k.paketEtiket, k.paket, true, k.paketGun, k.paketGeri) + '</span><b>' + (k.bitti ? 'Bitirdi' : 'Bölüm ' + esc(k.bolum)) + '</b></div>'
-      + (k.altin === null || k.altin === undefined ? '' : '<p class="alt" style="margin:0 0 8px">Elinde <b>' + esc(sayi(k.altin)) + ' altın</b> var</p>')
-      + '<div class="sayilar"><div><div class="et">Geçtiği bölüm</div><div class="d">' + esc(sayi(x.gecti)) + '</div></div><div><div class="et">Reklam</div><div class="d">' + esc(sayi(x.reklam)) + '</div></div><div><div class="et">Ödüllü izledi</div><div class="d">' + esc(sayi(x.odullu)) + '</div></div><div><div class="et">Alışveriş</div><div class="d">' + (x.satin ? esc(sayi(x.satin)) + ' satış' : '0') + '</div></div></div>'
-      + '<p class="alt ' + (f > 0 ? 'iyi' : f < 0 ? 'kotu' : '') + '">' + esc(kars) + (x.kazancTl > 0 ? ' <span class="kar" title="Seçili aralıkta tahmini reklam geliri + satın alma">· Kazanç ' + esc(tl2(x.kazancTl)) + '</span>' : '') + '</p>'
+      + '<div class="oy-cihaz"><span class="oy-tel">' + ik('telefon', 'k') + '<b>' + esc(k.telefon || AD_PLATFORM[k.platform] || 'Cihaz bilinmiyor') + '</b>' + paketRozet(k.paketEtiket, k.paket, true, k.paketGun, k.paketGeri) + '</span><b class="oy-blm">' + (k.bitti ? 'Bitirdi' : 'Bölüm ' + esc(k.bolum)) + '</b></div>'
+      + '<div class="sayilar bes">' + [['Geçti', sayi(x.gecti)], ['Reklam', sayi(x.reklam)], ['Ödüllü', sayi(x.odullu)], ['Satış', sayi(x.satin || 0)], ['Altın', k.altin === null || k.altin === undefined ? '–' : sayi(k.altin)]].map((c) => '<div><div class="et">' + c[0] + '</div><div class="d">' + esc(c[1]) + '</div></div>').join('') + '</div>'
       + '<div class="oy-alt-satir">' + (canliMi ? '<span class="simdi"><span class="nokta canli"></span>' + esc(neredeYaz(k)) + '</span>' : '<span>' + (sonYaz(k) ? 'Son ' + esc(sonYaz(k)) : '') + '</span>')
-      + '<span>' + (k.kayitGunu === bugun() ? 'İlk günü' : k.geriDondu ? 'Geri döndü' : k.geriDondu === false ? 'Dönmedi' : '') + '</span>' + git('#oyuncu/' + encodeURIComponent(k.k), 'Geçmiş') + '</div></section>';
+      + (f ? '<span class="' + (f > 0 ? 'iyi' : 'kotu') + '" title="' + esc(kars) + '">' + (f > 0 ? '+' : '−') + Math.abs(f) + ' bölüm</span>' : '') + (x.kazancTl > 0 ? '<span class="kar" title="Seçili aralıkta tahmini reklam geliri + satın alma">' + esc(tl2(x.kazancTl)) + '</span>' : '')
+      + '<span class="oy-gun">' + (k.kayitGunu === bugun() ? 'İlk günü' : k.kayitGunu ? 'Kayıt ' + gunAy(k.kayitGunu) : '') + (k.geriDondu ? ' · geri döndü' : '') + '</span></div></section>';
   }
   function suz(l, ar) {
     const s = oyListe.suzgec;
@@ -747,7 +819,7 @@
     ['kazanc', 'Kazanç', (k, x) => x.kazancTl, (k, x) => (x.kazancTl > 0 ? esc(tl2(x.kazancTl)) : '–'), false, 2],
     ['altin', 'Altın', (k) => (k.altin === null || k.altin === undefined ? -1 : k.altin), (k) => (k.altin === null || k.altin === undefined ? '–' : esc(sayi(k.altin)))],
     ['ulke', 'Ülke', (k) => (k.ulke ? ulkeAd(k.ulke) : ''), (k) => esc(k.ulke ? ulkeAd(k.ulke) : '–'), true],
-    ['cihaz', 'Cihaz', (k) => AD_PLATFORM[k.platform] || '', (k) => esc(AD_PLATFORM[k.platform] || '–'), true],
+    ['cihaz', 'Cihaz', (k) => AD_PLATFORM[k.platform] || '', (k) => esc(AD_PLATFORM[k.platform] || '–') + (k.telefon ? '<div class="alt">' + esc(k.telefon) + '</div>' : ''), true],
     ['surum', 'Sürüm', (k) => (k.magaza || '') + ' ' + (k.paketEtiket || ''), (k) => k.paketEtiket ? '<span' + (k.paket === 'guncel' ? ' class="iyi"' : '') + ' title="' + esc([k.magaza, k.paketEtiket].filter(Boolean).join(' · ')) + '">' + esc(surumSade(k.paketEtiket, k.paket, k.paketGeri)) + '</span>' : '–', true],
     ['kayit', 'Kayıt', (k) => k.kayit || 0, (k) => (k.kayitGunu ? esc(gunAy(k.kayitGunu)) : '–')]
   ];
@@ -771,17 +843,22 @@
   const suzgecVar = () => { const s = oyListe.suzgec; return !!(s.ulke || s.platform || s.surum || s.odullu || s.geri || s.reklamsiz || s.satin); };
   const tabloGerek = () => oyListe.gorunum === 'liste' || oyListe.suzgec.sira !== 'son' || suzgecVar();      // PANO KAPANIS 1 (P18): süzgeç ekrandaki birkaç karta değil, aralıktaki bütün oyunculara uygulanır
   // 5 sn'de bir: yalnız Oyuncular açıkken ve sayfa görünürken
+  function canliKoy(c) { const e = oyListe.canli; if (e && anlar && c) { const v = new Set(c.kartlar.map((k) => k.k)); c.kartlar = [...e.kartlar.filter((k) => anlar.has(k.k) && !v.has(k.k)), ...c.kartlar]; } oyListe.canli = c; }      // saklanan (en çok 25 sn eski) liste, ekrandaki yeni kartı silmesin
   let anSuruyor = false, tabloZaman = 0;
   async function anTazele() {
     if (ONIZLEME || anSuruyor || document.hidden || rota().ad !== 'oyuncular' || !oyuncularCiz) return; anSuruyor = true;
     try {
       const v = await getir('/api/jfp/pano-ekran', { parca: 'an' }), m = new Map(v.liste.map((x) => [x.k, x]));
       const iz = (q) => (q ? [...q.values()].map((x) => x.k + x.yer + (x.kesin ? x.bolum : '')).sort().join() : null), degisti = iz(m) !== iz(anlar);
-      anlar = m; anCanli = { n: v.simdiOyunda, kesin: v.kesin }; if (canli) canli.simdiOyunda = v.simdiOyunda;
       const bilinen = new Set(oyListe.canli ? oyListe.canli.kartlar.map((k) => k.k) : []);
-      if (v.liste.some((x) => !bilinen.has(x.k))) { try { oyListe.canli = await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'canli' }); } catch (e) { /* sonraki turda */ } }
+      let yeniKart = false; const eksik = v.liste.filter((x) => !bilinen.has(x.k));
+      // SAYI = KART: kart listesi sunucuda 25 sn saklanır; yeni gelenin kartı tek tek ve hemen alınır, sayı kartlarla AYNI anda çizilir
+      if (eksik.length) { yeniKart = true; try {
+        if (oyListe.canli && eksik.length <= 8) { const g = (await Promise.all(eksik.map((x) => getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'tek', k: x.k }).catch(() => null)))).flatMap((r) => (r && r.kartlar) || []); oyListe.canli.kartlar = [...g, ...oyListe.canli.kartlar.filter((k) => !g.some((y) => y.k === k.k))]; }
+        else canliKoy(await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'canli' })); } catch (e) { /* sonraki turda */ } }
+      anlar = m; anCanli = { n: v.simdiOyunda, kesin: v.kesin }; if (canli) canli.simdiOyunda = v.simdiOyunda;
       if (tabloGerek() && Date.now() - tabloZaman > 30000 && bugunSecili(H.aralik(sekme, bugun()))) { tabloZaman = Date.now(); await tabloAl(H.aralik(sekme, bugun())).catch(() => {}); }
-      if (degisti && rota().ad === 'oyuncular' && oyuncularCiz) { oyuncularCiz(); seritCiz(); }
+      if ((degisti || yeniKart) && rota().ad === 'oyuncular' && oyuncularCiz) { oyuncularCiz(); seritCiz(); }
     } catch (e) { /* sonraki turda */ } finally { anSuruyor = false; }
   }
   async function oyuncularEkran(ic, no) {
@@ -818,9 +895,9 @@
       }
       const td = $('tabloDaha'); if (td) td.onclick = () => { oyListe.tabloAcik += 100; ciz(); };
       if (oyListe.canli) {
-        const l = suz(oyListe.canli.kartlar.filter(oyunda), ar).sort((a, b) => takip.set.has(b.k) - takip.set.has(a.k)), cn = anlar ? anCanli.n : oyListe.canli.simdiOyunda, tahmin = anlar ? cn - anCanli.kesin : 0;
+        const l = suz(oyListe.canli.kartlar.filter(oyunda), ar).sort((a, b) => takip.set.has(b.k) - takip.set.has(a.k)), cn = anlar ? anCanli.n : oyListe.canli.simdiOyunda, tahmin = anlar ? cn - anCanli.kesin : 0, bekleyen = suzgecVar() ? 0 : cn - l.length;
         $('canliBaslik2').innerHTML = 'Şu an oynayanlar <span style="display:inline-block;min-width:1.6em;padding:2px 10px;margin-left:6px;border-radius:999px;background:#E6F6EC;color:#127A3A;font-size:.8em;text-align:center">' + esc(sayi(cn)) + ' kişi</span>';
-        $('canliAlt').textContent = 'Anlık, 5 saniyede bir yenilenir · son 5 saatte ' + sayi(oyListe.canli.sonSaat) + ' kişi' + (tahmin > 0 ? ' · ' + sayi(tahmin) + ' kişi eski pakette: son 10 dakikaya göre tahmin' : '');
+        $('canliAlt').textContent = 'Anlık, 5 saniyede bir yenilenir · son 5 saatte ' + sayi(oyListe.canli.sonSaat) + ' kişi' + (tahmin > 0 ? ' · ' + sayi(tahmin) + ' kişi eski pakette: son 10 dakikaya göre tahmin' : '') + (bekleyen > 0 ? ' · ' + sayi(bekleyen) + ' kart yükleniyor' : '');
         $('canliListe').innerHTML = l.length ? '<div class="liste-izgara">' + l.slice(0, oyListe.canliAcik).map((k) => oyuncuKart(k, 'oy:' + k.k)).join('') + '</div>' + (l.length > oyListe.canliAcik ? '<button type="button" class="genis-dugme" id="canliTum">' + l.length + ' oyuncunun tümünü gör' + ik('asagi', 'k') + '</button>' : '') : '<p class="bos">Şu an oynayan yok.</p>';
         const b = $('canliTum'); if (b) b.onclick = () => { oyListe.canliAcik = 1e9; ciz(); };
       }
@@ -851,7 +928,7 @@
       try { oyListe.ara = await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'ara', ara: v }); ciz(); } catch (e) { $('araSonuc').innerHTML = '<div class="hata-kutu">' + esc(e.message) + '</div>'; } }, 350); };
     try {
       const [c, k] = await Promise.all([getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'canli' }), getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'kayit', ...(sekme.tur === 'ozel' ? { bas: ar.bas, bit: ar.bit } : { aralik: sekme.tur }) })]);
-      oyListe.canli = c; oyListe.kayit = k; ciz(); anTazele();
+      canliKoy(c); oyListe.kayit = k; ciz(); anTazele();
     } catch (e) { if (e instanceof YetkiHata) return girisGoster('Anahtar geçersiz.'); if (no === ekranNo) $('kayitListe').innerHTML = '<div class="hata-kutu">Oyuncular alınamadı: ' + esc(e.message) + '</div>'; }
   }
   let oyuncularCiz = null;
@@ -875,7 +952,7 @@
     if (tur === 'hero') {
       const f = c.gecti - p.gecti;
       return '<div class="oy-bas"><span class="avatar buyuk-a" style="background:' + renk(o.k) + '">' + esc(harf(o.ad)) + '</span><div style="flex:1;min-width:0"><div class="oy-ad" style="font-size:24px">' + esc(o.ad || 'Adsız') + ' <span class="soluk" style="font-size:16px;font-weight:500">' + (o.kod ? '#' + esc(o.kod) : '') + '</span></div><div class="oy-alt">' + esc(o.ulkeAd || '') + '</div></div>' + takipBtn(o) + cip(kid) + '</div>'
-        + '<p style="font-weight:700;margin:16px 0 4px">' + esc([AD_PLATFORM[o.platform] || 'Cihaz bilinmiyor', o.surum ? 'Sürüm ' + o.surum : '', o.kayitGunu ? 'Kayıt ' + gunAy(o.kayitGunu) : ''].filter(Boolean).join(' · ')) + paketRozet(o.paketEtiket, o.paketDurum, false, o.paketGun, o.paketGeri) + '</p><p class="alt">' + esc(o.kaynakYazi || 'Geliş kaynağı bilinmiyor') + '</p>' + (o.altin ? '<p style="font-weight:700;margin:8px 0 0">Elinde ' + esc(sayi(o.altin.altin)) + ' altın var' + (o.altin.zaman ? ' <span class="soluk" style="font-weight:500">· ' + esc(gunAy(H.gunTr(o.altin.zaman)) + ' ' + saatYaz(o.altin.zaman)) + '</span>' : '') + '</p>' : '') + '<hr class="ayrac">'
+        + '<p style="font-weight:700;margin:16px 0 4px">' + esc([AD_PLATFORM[o.platform] || 'Cihaz bilinmiyor', o.telefon ? o.telefon.ad : '', o.telefon && o.telefon.os && o.platform === 'android' ? 'Android ' + o.telefon.os : '', o.surum ? 'Sürüm ' + o.surum : '', o.kayitGunu ? 'Kayıt ' + gunAy(o.kayitGunu) : ''].filter(Boolean).join(' · ')) + paketRozet(o.paketEtiket, o.paketDurum, false, o.paketGun, o.paketGeri) + '</p><p class="alt">' + esc(o.kaynakYazi || 'Geliş kaynağı bilinmiyor') + '</p>' + (o.altin ? '<p style="font-weight:700;margin:8px 0 0">Elinde ' + esc(sayi(o.altin.altin)) + ' altın var' + (o.altin.zaman ? ' <span class="soluk" style="font-weight:500">· ' + esc(gunAy(H.gunTr(o.altin.zaman)) + ' ' + saatYaz(o.altin.zaman)) + '</span>' : '') + '</p>' : '') + '<hr class="ayrac">'
         + '<div class="sayilar" style="--s:4"><div><div class="et">Oynadı</div><div class="d">' + c.gun + ' gün</div></div><div><div class="et">Geçti</div><div class="d">' + esc(sayi(c.gecti)) + ' bölüm</div></div><div><div class="et">Kazandı</div><div class="d">' + esc(sayi(c.yildiz)) + ' yıldız</div></div><div><div class="et">Denedi</div><div class="d">' + esc(sayi(c.deneme)) + ' kez</div></div></div>'
         + '<p class="alt ' + (!yok && f > 0 ? 'iyi' : !yok && f < 0 ? 'kotu' : '') + '">' + esc(yok ? yok : f === 0 ? oncekiE(ar) + ' göre aynı sayıda bölüm geçti.' : oncekiE(ar) + ' göre ' + Math.abs(f) + ' bölüm ' + (f > 0 ? 'fazla' : 'az') + ' geçti.') + '</p>'
         + '<p style="font-weight:600;margin:10px 0 0">' + esc(sayi(c.deneme)) + ' deneme · ' + esc(sayi(c.basarili)) + ' başarılı · ' + esc(sayi(c.basarisiz)) + ' başarısız</p>' + cevapHtml(o);
@@ -901,7 +978,7 @@
   /* OYUNCU İZİ 1 (19.12, Onur): nereye kaç kez girdi, hangi ürüne / teklife baktı, ödüllü reklamı izledi mi, neden reklam görmedi */
   const IZ_YER = { acilis: 'Oyunu açtı', magaza: 'Mağaza', gunluk: 'Günlük', cark: 'Şans çarkı', kumbara: 'Kumbara', sezon: 'Sezon kartı', harita: 'Harita', siralama: 'Sıralama', turnuva: 'Turnuva', gorunum: 'Görünüm', profil: 'Profil' };
   const IZ_ODUL = { ikiKat: 'Bölüm ödülü 2 kat', odulluGecis: 'Bölüm arası ödüllü', gunlukGuc: 'Günlük güç', gunlukIkiKat: 'Günlük ödül 2 kat', gucTanitim: 'Güç deneme', topBitti: 'Top bitince', canBitti: 'Can bitince', yildizYolu: 'Yıldız yolu', seriHediye: 'Seri hediyesi', cark: 'Çark', magazaAltin: 'Bedava altın' };
-  const IZ_DIGER = { altinYetmedi: 'Bir şey almak istedi, altını yetmedi', adYazdi: 'Adını yazdı', siraSekme: 'Sıralama sekmesi değiştirdi', davet: 'Arkadaş çağırdı', bildirim: 'Bildirime dokundu', ucluDenedi: 'Hediye üçlü atışı kullandı', ucluTeklif: 'Küçük Cephane önerisini gördü', kumbaraHatirlat: 'Altını yetmedi, kumbara hatırlatıldı', vazSoru: 'Teklifi kapatırken son soruyu gördü', vazAldi: 'Son soruda satın almaya bastı' };
+  const IZ_DIGER = { puanSoruldu: 'Oyuna puan vermesi istendi', guncSoruldu: 'Güncelleme penceresini gördü', guncAldi: 'Güncelle’ye bastı', guncSonra: 'Güncellemeye “Daha sonra” dedi', altinYetmedi: 'Bir şey almak istedi, altını yetmedi', adYazdi: 'Adını yazdı', siraSekme: 'Sıralama sekmesi değiştirdi', davet: 'Arkadaş çağırdı', bildirim: 'Bildirime dokundu', ucluDenedi: 'Hediye üçlü atışı kullandı', ucluTeklif: 'Küçük Cephane önerisini gördü', kumbaraHatirlat: 'Altını yetmedi, kumbara hatırlatıldı', vazSoru: 'Teklifi kapatırken son soruyu gördü', vazAldi: 'Son soruda satın almaya bastı' };
   /* NEDEN 1 EK (21.12, Onur): sorulan soru ve verdiği cevap kartın en üstünde; tarihten bağımsız (ömürde bir kez sorulur) */
   function cevapHtml(o) {
     const d = (o.iz && o.iz.diger) || {}, v = [['ndPahali', 'pahali'], ['ndYontem', 'yontem'], ['ndBakti', 'bakti']].find(([a]) => Object.keys(d[a] || {}).length), g = Object.keys((v ? d[v[0]] : d.ndSoru) || {}).sort().pop();
@@ -911,18 +988,25 @@
   }
   function izHtml(o, ar) {
     const iz = o.iz; if (!iz) return '<p class="bos">İz kaydı yok.</p>';
-    const T = (x) => Object.entries(x || {}).reduce((t, [g, n]) => t + (g >= ar.bas && g <= ar.bit ? n : 0), 0), kez = (n) => esc(sayi(n)) + ' kez';
+    const T = (x) => Object.entries(x || {}).reduce((t, [g, n]) => t + (g >= ar.bas && g <= ar.bit ? n : 0), 0), kez = (n) => '<span style="white-space:nowrap">' + esc(sayi(n)) + ' kez</span>';
     const bas = (t) => '<p style="font-weight:700;margin:14px 0 2px">' + t + '</p>', sat = (a, alt, b) => '<div class="satir"><div><div class="ad">' + esc(a) + '</div>' + (alt ? '<div class="alt">' + esc(alt) + '</div>' : '') + '</div><b>' + b + '</b></div>';
     const r = iz.reklam || {}; let h = '';
     if (r.engelli && !r.saglam && !r.yuklendi) h += '<p class="rozet kotu" style="display:block;white-space:normal;padding:10px 12px">Neden reklam görmüyor: telefonunda reklam adresi engelli (reklam engelleyici ya da özel DNS). Oyun istedi, ' + esc(sayi(r.hata)) + ' kez engellendi.</p>';
     else if (r.engelli) h += '<p class="not">Telefonunda reklam adresi zaman zaman engelli.</p>';
+    /* IZ 34: girdi → kullandı mı. "Kullanmadı" yalnız kullanımı da sayan paketin (yp) olduğu günlerde yazılır. */
+    const yp = iz.yapti || {}, Y = (k) => T(yp[k]), al = (u) => T(((iz.urunler || {})[u] || {}).aldi);
+    const girdiOlculen = (k) => Object.entries(iz.yerler[k] || {}).some(([g, n]) => n && g >= ar.bas && g <= ar.bit && (yp.yp || {})[g]);
+    const YAPTI = { cark: [[Y('y_cark'), 'kez ücretsiz çevirdi'], [Y('y_cark2'), 'kez reklamla çevirdi']], gunluk: [[Y('y_gunluk'), 'kez günlük ödülü aldı'], [Y('y_gunluk2'), 'kez 2 katını aldı'], [Y('y_gorev'), 'görev ödülü aldı'], [Y('y_yildiz') + Y('y_yildiz2'), 'yıldız yolu ödülü aldı']],
+      sezon: [[Y('y_sezon'), 'kez sezon ödülü aldı'], [al('sezonyilbasi26'), 'kart satın aldı']], kumbara: [[al('kumbara'), 'kez kırdı']], magaza: [[Y('y_alguc'), 'kez altınla güç aldı']], gorunum: [[Y('y_algor'), 'görünüm aldı']] };
+    const yaptiYazi = (k) => { const l = YAPTI[k]; if (!l) return ''; const v = l.filter((x) => x[0]).map((x) => sayi(x[0]) + ' ' + x[1]); return v.length ? v.join(' · ') : k === 'magaza' || k === 'gorunum' ? '' : girdiOlculen(k) ? { cark: 'girdi, çevirmedi', kumbara: 'girdi, kırmadı' }[k] || 'girdi, ödül almadı' : ''; };
     const y = Object.keys(IZ_YER).map((k) => [k, T(iz.yerler[k])]).filter((x) => x[1]).sort((a, b) => (a[0] === 'acilis' ? -1 : b[0] === 'acilis' ? 1 : b[1] - a[1]));
-    h += bas('Gezdiği yerler') + (y.length ? y.map(([k, n]) => sat(IZ_YER[k], '', kez(n))).join('') : '<p class="alt">Bu tarihlerde kayıt yok.</p>');
+    h += bas('Gezdiği yerler') + (y.length ? y.map(([k, n]) => sat(IZ_YER[k], yaptiYazi(k), kez(n))).join('') : '<p class="alt">Bu tarihlerde kayıt yok.</p>');
     const u = Object.entries(iz.urunler || {}).map(([k, v]) => ({ k, t: T(v.teklif), b: T(v.bakti), s: T(v.basladi), i: T(v.iptal), g: T(v.gecti), a: T(v.aldi), e: T(v.hata), w: T(v.bekliyor) })).filter((x) => x.t + x.b + x.s + x.a + x.g + x.e + x.w).sort((a, b) => (b.a - a.a) || (b.s - a.s) || (b.b + b.t - a.b - a.t));
     h += bas('Teklif ve ürünler') + (u.length ? u.map((x) => sat(urunAdi(x.k), [x.t ? 'teklifi ' + sayi(x.t) + ' kez gördü' : '', x.b ? sayi(x.b) + ' kez baktı' : '', x.g ? sayi(x.g) + ' kez geçti' : '', x.s ? sayi(x.s) + ' kez ödemeye bastı' : '', x.i ? sayi(x.i) + ' kez vazgeçti' : '', x.e ? sayi(x.e) + ' kez hata aldı' : '', x.w ? 'onay bekliyor' : ''].filter(Boolean).join(' · '), x.a ? '<span class="iyi">Aldı</span>' : x.s ? 'Ödemeye bastı' : x.b ? 'Baktı' : 'Gördü')).join('') : '<p class="alt">Hiçbir ürüne bakmadı.</p>');
     const od = Object.entries(iz.oduller || {}).map(([k, v]) => ({ k, g: T(v.gordu), z: T(v.izledi), y: T(v.yarida), n: T(v.gelmedi) })).filter((x) => x.g + x.z + x.y + x.n).sort((a, b) => b.z - a.z || b.g - a.g);
     h += bas('Ödüllü reklamlar') + (od.length ? od.map((x) => sat(IZ_ODUL[x.k] || x.k, [x.g ? 'düğmeyi ' + sayi(x.g) + ' kez gördü' : '', x.y ? sayi(x.y) + ' kez yarıda bıraktı' : '', x.n ? sayi(x.n) + ' kez reklam gelmedi' : ''].filter(Boolean).join(' · '), x.z ? '<span class="iyi">' + esc(sayi(x.z)) + ' izledi</span>' : 'izlemedi')).join('') : '<p class="alt">Ödüllü reklam düğmesi görmedi.</p>');
-    const d = Object.keys(IZ_DIGER).map((k) => [k, T((iz.diger || {})[k])]).filter((x) => x[1]); if (d.length) h += bas('Başka neler yaptı') + d.map(([k, n]) => sat(IZ_DIGER[k], '', kez(n))).join('');
+    const d = Object.keys(IZ_DIGER).map((k) => [k, T((iz.diger || {})[k])]).filter((x) => x[1]); for (const [k, a] of [['g_buzBombasi', 'Bomba kullandı'], ['g_ucluAtis', 'Üçlü atış kullandı'], ['g_seriAtis', 'Seri atış kullandı'], ['y_top5', 'Altınla ek top aldı']]) if (Y(k)) d.push([k, Y(k), a]);
+    if (d.length) h += bas('Başka neler yaptı') + d.map(([k, n, a]) => sat(a || IZ_DIGER[k], '', kez(n))).join('');
     return h + '<p class="not">Günlük, harita, sıralama, çark gibi ekranlara girişler 19 Aralık 2026’dan beri sayılır. Saat tutulmaz, gün tutulur.</p>';
   }
   function akisHtml(o, g) {
@@ -1152,7 +1236,7 @@
     if (!ONIZLEME) setInterval(() => { if (!document.hidden) kaynaklariYenile(9); }, 10 * 60000);      // PANO TAM 1: açık panoda BÜTÜN platformlar 10 dk'da bir yenilenir
     if (!ONIZLEME) setInterval(anTazele, 5000);      // CANLI AN 1
     if (!ONIZLEME) document.addEventListener('visibilitychange', () => { if (!document.hidden) anTazele(); });
-    if (!ONIZLEME) setInterval(async () => { if (document.hidden) return; await canliAl(); seritCiz(); if (rota().ad === 'oyuncular') { try { oyListe.canli = await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'canli' }); if (oyuncularCiz) oyuncularCiz(); } catch (e) { /* sonraki turda */ } } }, 20000);
+    if (!ONIZLEME) setInterval(async () => { if (document.hidden) return; await canliAl(); seritCiz(); if (rota().ad === 'oyuncular') { try { canliKoy(await getir('/api/jfp/pano-ekran', { parca: 'oyuncular', liste: 'canli' })); if (oyuncularCiz) oyuncularCiz(); } catch (e) { /* sonraki turda */ } } }, 20000);
   }
   window.PanoGenel = { K, EKRANLAR, H };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', baslat); else baslat();

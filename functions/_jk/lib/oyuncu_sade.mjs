@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO "SADE OYUNCULAR" (pano-sade-1). YALNIZ OKUR. Yeni uç: /api/pano-oyuncu-kartlar  (lib/pano.mjs yetkiyi denetleyip buraya yollar)
+// JETFOLD — PANO "SADE OYUNCULAR" (pano-sade-1). YALNIZ OKUR. Yeni uç: /api/pano-oyuncu-kartlar  (lib/pano.mjs yetkiyi denetleyip buraya yollar)
 //   liste=canli                 → "şu an oynayanlar": son 5 saatte yeni bölüme geçen ya da kaydolan en çok 60 oyuncu
 //   liste=kayit & donem=bugun|dun|7 → "son kayıt olanlar": o günlerde kaydolup en az 1 bölüm oynayan, en yeni 400 oyuncu (Türkiye günü)
 //   liste=ara & ara=…           → bütün oyuncularda ad / kod arama (en çok 20 oyuncu)

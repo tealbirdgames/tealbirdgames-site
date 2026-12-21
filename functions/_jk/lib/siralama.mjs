@@ -1,4 +1,4 @@
-// KNOCK SHOT — AD#KOD, ARKADAŞLAR, İKİ SIRALAMA (OYUN 22) · OYUN 24: bütün okumalar DİZİNDEN (lib/dizin.mjs); hiçbir istek bütün oyuncuları okumaz.
+// JETFOLD — AD#KOD, ARKADAŞLAR, İKİ SIRALAMA (OYUN 22) · OYUN 24: bütün okumalar DİZİNDEN (lib/dizin.mjs); hiçbir istek bütün oyuncuları okumaz.
 // Oyuncu kayıtlarının asıl yeri çekirdeğin deposu ("oyuncu:<kimlik>"); bu dosya oradan yalnız isteği yapanın kendi kaydını okur (anahtar denetimi).
 // Kimlik (rastgele 24 karakter) yeni uçların YANITLARINDA YER ALMAZ; oyuncular birbirini ad + 4 haneli kod ile tanır (Ayaz#4821).
 //
@@ -83,7 +83,7 @@ const KOD_RE = /^[1-9][0-9]{3}$/;
 
 // kimlikten kod adayları (belirlenimli sıra): özetin 8'er haneli parçaları, bitince özetin özeti (5 tur = 40 aday)
 export async function kodAdaylari(id, tur = 5) {
-  const l = []; let h = await karma("knockshot-kod-1:" + id);
+  const l = []; let h = await karma("jetfold-kod-1:" + id);
   for (let t = 0; t < tur; t++) { for (let i = 0; i < 8; i++) { const k = 1000 + (parseInt(h.slice(i * 8, i * 8 + 8), 16) % 9000); if (!l.includes(k)) l.push(k); } h = await karma(h); }
   return l;
 }
@@ -382,7 +382,7 @@ export async function listeIsle(istek, db, simdi = Date.now(), A = SIRALAMA) {
   if (hafta && !haftaDogrula(hafta, simdi)) return hata(400, "hafta", "Hafta geçersiz.");
   const l = await dizinOku(db, olcut, hafta, { adet: A.listeSinir }), mod = yeni ? "kapali" : A.listeKimlik;
   const oyuncular = [];
-  for (const o of l) { const s = { ...(mod === "acik" ? { id: o.id } : mod === "takma" ? { id: "x" + (await karma("knockshot-takma-1:" + o.id)).slice(0, 23) } : {}), ad: o.ad, bolum: o.bolum, yildiz: o.yildiz, avatar: o.avatar, kod: o.kod };
+  for (const o of l) { const s = { ...(mod === "acik" ? { id: o.id } : mod === "takma" ? { id: "x" + (await karma("jetfold-takma-1:" + o.id)).slice(0, 23) } : {}), ad: o.ad, bolum: o.bolum, yildiz: o.yildiz, avatar: o.avatar, kod: o.kod };
     if (olcut === "hafta") s.haftaPuan = o.puan; if (olcut === "kule") s.kat = o.puan; oyuncular.push(s); }
   // eski biçimli istek sayacı ÖRNEKLENİR (her isteğe bir yazma, günlük 100.000 satırlık yazma kotasını yerdi): 20'de bir, 20 artırılır
   if (!yeni) await listeEskiSay(db, simdi, A);

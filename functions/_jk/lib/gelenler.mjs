@@ -1,6 +1,6 @@
 import { detayDis as dtDis } from "./oyuncu_detay.mjs";      // PANO OYUNCU DETAY 1
 import { OYNADI_SQL } from "./huni.mjs";
-// KNOCK SHOT — PANO "BUGÜN GELENLER" (PANO GELENLER 1). YALNIZ OKUYAN iki uç; lib/pano.mjs yetkiyi denetleyip buraya yollar.
+// JETFOLD — PANO "BUGÜN GELENLER" (PANO GELENLER 1). YALNIZ OKUYAN iki uç; lib/pano.mjs yetkiyi denetleyip buraya yollar.
 //
 // KAYNAK (sunucunun BUGÜN sakladığı; yeni veri toplanmaz):
 //   sira_kod (id, adn, kod, zaman)  → ad#kod'un kodu ve İLK KAYIT ANI (ms). /api/kaydol → yazmaSonrasi → kodVer satırı ilk kez yazar; ad değişince

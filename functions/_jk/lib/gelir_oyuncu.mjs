@@ -48,7 +48,7 @@ export async function oyuncuHazirla(db, env, now = Date.now(), force = false) {
     const protectedDays=await all(db,`SELECT DISTINCT p.gun FROM pano_gelir_oyuncu p JOIN pano_gelir_oyuncu_takvim t ON t.gun=p.gun AND t.kapsam=? WHERE p.gun<? AND p.gun IN(SELECT value FROM json_each(?))`,scope,kaydir(today,-2),JSON.stringify(days));
     const hasCounters=new Set(counters.map(r=>r.gun)), keep=new Set(protectedDays.filter(r=>!hasCounters.has(r.gun)).map(r=>r.gun));
     days=days.filter(d=>!keep.has(d));
-    const reports=await all(db,`SELECT gun,ulke,LOWER(json_extract(veri,'$.tur')) AS tur,para,SUM(tutar) AS tutar FROM pano_gelir_gun WHERE kaynak='admob' AND birim LIKE 'KS %' AND gun IN(SELECT value FROM json_each(?)) GROUP BY gun,ulke,tur,para`,JSON.stringify(days));
+    const reports=await all(db,`SELECT gun,ulke,LOWER(json_extract(veri,'$.tur')) AS tur,para,SUM(tutar) AS tutar FROM pano_gelir_gun WHERE kaynak='admob' AND (birim LIKE 'JF %' OR birim LIKE 'Jetfold %') AND gun IN(SELECT value FROM json_each(?)) GROUP BY gun,ulke,tur,para`,JSON.stringify(days));
     const data = gelirDagit(reports, counters);
     await db.batch([
       db.prepare("DELETE FROM pano_gelir_oyuncu WHERE gun IN(SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM pano_gelir_meta WHERE kaynak='oyuncu' AND kilit=?)").bind(JSON.stringify(days),id),

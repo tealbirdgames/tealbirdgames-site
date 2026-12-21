@@ -1,4 +1,4 @@
-// KNOCK SHOT — TIKTOK ADS (PANO REKLAM BAĞLANTI 2). TikTok API for Business (Marketing API) v1.3, yalnız "Reporting" izni.
+// JETFOLD — TIKTOK ADS (PANO REKLAM BAĞLANTI 2). TikTok API for Business (Marketing API) v1.3, yalnız "Reporting" izni.
 //
 // ORTAM (Cloudflare sırları; hiçbiri yoksa pano "bağlı değil" der, çekim hiç denenmez, hiçbir şey bozulmaz):
 //   TIKTOK_APP_ID          geliştirici uygulaması ("Tealbird Pano") kimliği — gizli değil
@@ -34,7 +34,7 @@ export const TIKTOK = {
   tazeDk: 10,                  // panoda "Yenile": son başarılı bundan eskiyse hemen
   kilitSn: 180,                // eşzamanlı çift çekim kilidi
   yenileOnceSn: 3600,          // süreli jeton: bitişe bu kadar kala yenile
-  tuz: "knockshot-pano-tiktok-jeton",
+  tuz: "jetfold-pano-tiktok-jeton",
   bilgi: "v1"
 };
 export const TIKTOK_PANO_YOLU = "/api/pano-tiktok";
@@ -143,8 +143,8 @@ export async function tiktokBirak(db) {
   return { ok: true };
 }
 
-/* ───────── yalnız Knock Shot kampanyaları ───────── */
-// Hesap ortak (Jetfold vb. başka oyunların kampanyaları da var). Panoya yalnız adı "Knock Shot"/"KS" ile başlayan
+/* ───────── yalnız Jetfold kampanyaları ───────── */
+// Hesap ortak (Jetfold vb. başka oyunların kampanyaları da var). Panoya yalnız adı "Jetfold"/"JF" ile başlayan
 // ya da aşağıda kimliği yazılı kampanyalar girer; gerisi çekimde de okumada da atlanır.
 export const KS_TIKTOK_KAMPANYA = new Set([]);      // 09.12 İngilizce ülkeler (otomatik adlı)
 export const bizimMi = (ad, id) => /^\s*(jetfold|jf)\b/i.test(String(ad ?? "")) && !/knock\s*shot/i.test(String(ad ?? ""));      // JETFOLD

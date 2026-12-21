@@ -1,4 +1,4 @@
-// KNOCK SHOT — PANO REKLAM GETİRİ 1 (17.12.2026): "Reklamdan gelenler" — kanal başına gelen oyuncu, maliyet, tutma, oyun, reklam ve satın alma getirisi.
+// JETFOLD — PANO REKLAM GETİRİ 1 (17.12.2026): "Reklamdan gelenler" — kanal başına gelen oyuncu, maliyet, tutma, oyun, reklam ve satın alma getirisi.
 //
 // KOHORT: seçili tarih aralığında GELEN oyuncular = pano_huni_cihaz.gun aralıkta (sıralamaya katılan; "yeni oyuncu" tanımıyla aynı, EK 4).
 // KANAL: oyuncunun edinim etiketi (pano_huni_cihaz.kaynak; /api/kaynak yazar, oyun derlemesi 1300+):
@@ -69,11 +69,11 @@ const tabloYok = (e) => /no such (table|column|index|view)/i.test(String(e && e.
 async function oku(db, sql, ...p) { try { return (await db.prepare(sql).bind(...p).all()).results || []; } catch (e) { if (tabloYok(e)) return []; throw e; } }
 const yuv = (x, b = 2) => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 10 ** b) / 10 ** b);
 
-// TikTok Android reklamının (Knock Shot) harcama yaptığı günler; 10 dk bellekte
+// TikTok Android reklamının (Jetfold) harcama yaptığı günler; 10 dk bellekte
 const tkBellek = new WeakMap();
 export async function tiktokGunleri(db) {
   const b = tkBellek.get(db), t = Date.now(); if (b && t - b.t < 600000) return b.s;
-  const s = new Set((await oku(db, "SELECT DISTINCT gun, ad FROM tiktok_gun WHERE harcama > 0")).filter((x) => /^\s*(knock\s*shot|ks)/i.test(x.ad || "") && !/iphone|ios/i.test(x.ad || "")).map((x) => x.gun));
+  const s = new Set((await oku(db, "SELECT DISTINCT gun, ad FROM tiktok_gun WHERE harcama > 0")).filter((x) => /^\s*(jetfold|jf)/i.test(x.ad || "") && !/iphone|ios/i.test(x.ad || "")).map((x) => x.gun));
   tkBellek.set(db, { t, s }); return s;
 }
 
@@ -260,7 +260,8 @@ export async function oyuncuGetiriTek(db, id, X, oynananGunler, bolum) {
   const sonDag = sd && sd.g ? sd.g : null, e = { gunler: new Set(oynananGunler || []), gecis: 0, odullu: 0, banner: 0, oturum: 0, oturumVar: false, gelirMicro: 0, tahminGosterim: 0, olcumTl: 0, satin: new Map(), deneme: 0, kazanilan: 0 };
   // dağıtımı olmayan günler: oyunun ölçümü (yalnız bu oyuncunun satırları)
   const olc = new Map(), dagVar = new Set(gl.map((r) => r.gun));
-  for (const r of await oku(db, OY_OLCUM_SQL, id)) { if (dagVar.has(r.gun) || (sonDag && r.gun <= sonDag)) continue; const t = olcumTl(r.para, Number(r.m) || 0, X.kur); if (t !== null) olc.set(r.gun, (olc.get(r.gun) || 0) + t); }
+  for (const r of await oku(db, OY_OLCUM_SQL, id)) { if (r.gun !== bugun && (dagVar.has(r.gun) || (sonDag && r.gun <= sonDag))) continue; const t = olcumTl(r.para, Number(r.m) || 0, X.kur); if (t !== null) olc.set(r.gun, (olc.get(r.gun) || 0) + t); }
+  if (olc.has(bugun)) { const y = gl.filter((r) => r.gun === bugun), pay = y.reduce((a, r) => a + (Number(r.m) || 0), 0) / 1e6; if (pay >= olc.get(bugun)) olc.delete(bugun); else for (const r of y) r.m = 0; }      // BUGÜN GELİR 1: dağıtımdan sonra görülen reklam: büyük olan
   const bugunTl = olc.size ? [...olc.values()].reduce((a, b) => a + b, 0) : null; if (bugunTl !== null) e.olcumTl = bugunTl;
   for (const r of rk) { e.gecis += Number(r.g) || 0; e.odullu += Number(r.o) || 0; e.banner += Number(r.b) || 0; const t = Number(r.t) || 0; e.oturum += t; if (t > 0) e.oturumVar = true;
     if (olc.has(r.gun)) continue;

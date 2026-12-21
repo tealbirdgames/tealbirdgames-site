@@ -1,5 +1,5 @@
 // PANO SADE 1 (17.12.2026): tek sayfalık sade özet. YALNIZ OKUR — var olan önbellek/rapor tablolarından toplar, dışarıya istek atmaz.
-//   Para   : harcama (Google Ads GA4 önbelleği USD, TikTok TRY, Meta TRY, Apple Ads USD) + gelir (AdMob yalnız "KS " birimleri, App Store payı, Google Play satışı)
+//   Para   : harcama (Google Ads GA4 önbelleği USD, TikTok TRY, Meta TRY, Apple Ads USD) + gelir (AdMob yalnız "JF " birimleri, App Store payı, Google Play satışı)
 //   Oyuncu : mağaza kurulumu (App Store indirme + Google Play "Daily User Installs"), yeni oyuncu (sıralamaya katılan; EK 4), oran (kuranlardan oynayan), ertesi gün dönüş, ilk gün bölüm
 //   Kanal  : kampanya başına harcama, tık, platformun söylediği kurulum ("ölçülmüyor" yerine tahmin YOK)
 //   Reklam : oyuncu başına günlük geçiş / ödüllü / banner (oyun içi sayaç) + AdMob gösterim ve gelir
@@ -36,10 +36,10 @@ export const SADE = {
 };
 
 const gunMs = (g) => Date.parse(g + "T00:00:00Z");
-// PANO TASARIM 3: yalnız adı "Knock Shot" ya da "KS" ile BAŞLAYAN kampanyalar sayılır (bütün kanallarda; "KS2 TR Search" de sayılır). Adı bilinmeyen kampanya sayılmaz.
-// PANO KAPANIS 1 (P2): Meta listesinden silinmiş Knock Shot kampanyası — Instagram "Sonsuz Kule" gönderi reklamı (28.11–04.12, 3.048,65 TL, tıklama hedefli). Adı Meta'dan artık gelmiyor.
+// PANO TASARIM 3: yalnız adı "Jetfold" ya da "JF" ile BAŞLAYAN kampanyalar sayılır (bütün kanallarda; "JF2 TR Search" de sayılır). Adı bilinmeyen kampanya sayılmaz.
+// PANO KAPANIS 1 (P2): Meta listesinden silinen kampanyanın harcaması gelir, adı gelmez. Olursa buraya yaz: { "kampanya no": "Jetfold - adı" }.
 export const META_AD = {};      // JETFOLD: Knock Shot'a özel ad kaldırıldı
-export const ksAdi = (ad) => /^\s*(jetfold|jf\b)/i.test(String(ad || ""));      // JETFOLD: yalnız adı "Jetfold"/"JF" ile başlayan kampanyalar
+export const ksAdi = (ad) => /^\s*(jetfold|jf)/i.test(String(ad || ""));
 export const gunEkle = (g, n) => new Date(gunMs(g) + n * 86400000).toISOString().slice(0, 10);
 export const gunTr = (ms, A = SADE) => new Date(ms + A.saatFark).toISOString().slice(0, 10);
 const yuvarla = (x, n = 2) => (x === null || x === undefined || !Number.isFinite(x) ? null : Math.round(x * 10 ** n) / 10 ** n);
@@ -138,7 +138,7 @@ function harcamalar(h, ar, kur, simdi, A = SADE) {
     kampanyalar.push(...gkl);
     kanal("google", gkl, { ...(g ? { veriBas: g.baslangic, veriSon: g.bitis, sonCekim: gs.son_cekim || null, hata: !!gs.hata } : {}), kaynak: "GA4", gadsSon: gm && gm.son_alim ? gm.son_alim : null }, !g ? "yok" : g.baslangic > lo ? "kismi" : "tamam");
   }
-  // TikTok (yalnız Knock Shot / KS adlı kampanyalar). Kurulum TikTok raporundan (iPhone dahil, 1.3.1'de iOS SDK var); rapor kurulum vermezse null + neden.
+  // TikTok (yalnız Jetfold / JF adlı kampanyalar). Kurulum TikTok raporundan (iPhone dahil, 1.3.1'de iOS SDK var); rapor kurulum vermezse null + neden.
   // TikTok rapor izni kampanya durumunu vermez → bugün de dün de harcamadıysa durmuştur (bitiş tarihi gelen kampanya da böyle yakalanır)
   const dunTr = new Date(simdi + 3 * 3600000 - 86400000).toISOString().slice(0, 10), tkSon = h.tiktokSon ? new Map(h.tiktokSon.map((x) => [String(x.kampanya), x.son])) : null;
   const tkTaze = !!((h.tiktokDurum || [])[0] && h.tiktokDurum[0].basari && simdi - h.tiktokDurum[0].basari < 86400000);
@@ -207,7 +207,7 @@ export function playNet(rows, kur) {
 
 function gelirler(h, ar, kur, A) {
   const ici = (x) => x.gun >= ar.baslangic && x.gun <= ar.bitis;      // PANO KAPANIS 1 (P8): ham veri iki dönemliktir; yalnız seçilen günler
-  const ad = (h.gelir || []).filter((x) => ici(x) && x.kaynak === "admob" && /^Jetfold /.test(String(x.birim || "")));
+  const ad = (h.gelir || []).filter((x) => ici(x) && x.kaynak === "admob" && /^(JF|Jetfold) /.test(String(x.birim || "")));
   const tur = (x) => String(x.tur || String(x.birim).split(" · ")[1] || "").toLowerCase();
   const admobTl = topla(ad, (x) => tlYap(x.tutar, x.para, kur));
   const olagandisi = ad.filter((x) => { const t = tlYap(x.tutar, x.para, kur) || 0; return t >= A.olagandisi.enAzTl && t / Math.max(1, Number(x.gosterim) || 0) >= A.olagandisi.gosterimBasiTl; })

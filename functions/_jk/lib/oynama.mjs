@@ -1,10 +1,10 @@
-// KNOCK SHOT — OYNAMA KAYDI (OYUN 20). Her bölüm denemesi bir satır: zorluk gerçek oyuncu verisiyle ayarlansın diye.
+// JETFOLD — OYNAMA KAYDI (OYUN 20). Her bölüm denemesi bir satır: zorluk gerçek oyuncu verisiyle ayarlansın diye.
 // AYRI DOSYA, çünkü lib\cekirdek.mjs hazirla.mjs ile v5-birlesik\yayin\lib'den birebir kopyalanır (üstüne yazılır); bu dosyaya dokunulmaz.
 // Çekirdekteki mevcut uçlar ve `depo` tablosu DEĞİŞMEZ. Yalnız D1'de çalışır (KV'de uç 503 "depo" döner).
 //
 // SAKLANAN: rastgele oyuncu kimliği, bölüm, mod, sonuç, kalan top, yıldız, verilen top, satın alınan ek top, sürüm adı, gün (YYYY-AA-GG).
 // SAKLANMAYAN: ad, e-posta, cihaz kimliği, konum, IP (karması da değil), saat. Hız sınırı IP'ye değil kimliğe ve güne göredir.
-// Sözleşme: Drive > Knock Shot\gorevler\OYNAMA-KAYDI-SOZLESME.md
+// Sözleşme: Drive > Jetfold\gorevler\OYNAMA-KAYDI-SOZLESME.md
 import { satinKabul, satinSil, satinBakim } from "./satinoyun.mjs";
 import { karma, KIMLIK_RE, ANAHTAR_RE } from "./cekirdek.mjs";
 import { reklamKabul, reklamSil, reklamBakimOyun, REKLAM_OYUN } from "./reklamoyun.mjs";

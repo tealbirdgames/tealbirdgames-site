@@ -14,7 +14,7 @@ export const ABONELIK_YOLLARI = ["/api/abonelik/dogrula"];
 export const SATIN_DOGRULA_YOLLARI = ["/api/satin/dogrula"];
 export const MAGAZA_YOLLARI = [...ABONELIK_YOLLARI, ...SATIN_DOGRULA_YOLLARI];
 export const MAGAZA = { jwsEnCok: 16384, tokenEnCok: 1024, sinirAdet: 40, sinirPencereMs: 10 * 60000 };
-const VARSAYILAN_PAKET = "com.tealbirdgames.knockshot";
+const VARSAYILAN_PAKET = "com.ornek.jetfold";
 const GUN_MS = 86400000;
 
 export const SEMA_MAGAZA = [

@@ -1,4 +1,4 @@
-// KNOCK SHOT — OYUNDAKİ REKLAMLAR (REKLAM KAYDI 1). Oyun, reklam olaylarını OYNAMA KAYDI paketinin içinde ("reklam" alanı) bildirir.
+// JETFOLD — OYUNDAKİ REKLAMLAR (REKLAM KAYDI 1). Oyun, reklam olaylarını OYNAMA KAYDI paketinin içinde ("reklam" alanı) bildirir.
 // AYRI DOSYA: lib\cekirdek.mjs değişmez; oynama.mjs yalnız bu dosyayı çağırır. Eski istemci (reklam alanı yok) için hiçbir şey değişmez.
 //
 // SAKLANAN (sayaç satırı, ham olay YOK): gün (oyuncunun cihaz günü) × oyuncu kimliği × olay × yer × platform × kabuk derlemesi → sayı;

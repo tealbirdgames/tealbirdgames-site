@@ -7,11 +7,11 @@ import { META_AD } from "./sade.mjs";
 const FARK = 3 * 3600000, GUN = 86400000;
 const oku = async (db, sql, ...d) => { try { return (await db.prepare(sql).bind(...d).all()).results || []; } catch (e) { if (/no such (table|column)/i.test(String(e && e.message))) return []; throw e; } };
 const iphoneMu = (ad) => /iphone|ios/i.test(ad);
-// "KnockShot_Gece_TR_m4jGsIJg.mp4_Türkçe videolar" → "Gece TR"; "Knock Shot (Mobile Game)-Reply_to-0-20261210-005230-4_Ad name…" → "TikTok yapımı 10.12 00:52-4"
+// "Jetfold_Gece_TR_m4jGsIJg.mp4_Türkçe videolar" → "Gece TR"; "Jetfold (Mobile Game)-Reply_to-0-20261210-005230-4_Ad name…" → "TikTok yapımı 10.12 00:52-4"
 export function videoAd(s) {
   const t = String(s || "").trim(); let m;
-  if ((m = t.match(/^(?:k_)?knock-?shot[_-](?:reklam-\d+-)?(.+?)_[A-Za-z0-9]{6,10}\.mp4/i))) return m[1].replace(/[_-]+/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("tr"));
-  if ((m = t.match(/^Knock Shot \(Mobile Game\)-.*?\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)\d\d-(\d+)/))) return `TikTok yapımı ${m[2]}.${m[1]} ${m[3]}:${m[4]}-${m[5]}`;
+  if ((m = t.match(/^(?:k_)?jetfold[_-](?:reklam-\d+-)?(.+?)_[A-Za-z0-9]{6,10}\.mp4/i))) return m[1].replace(/[_-]+/g, " ").replace(/^./, (c) => c.toLocaleUpperCase("tr"));
+  if ((m = t.match(/^Jetfold \(Mobile Game\)-.*?\d{4}(\d\d)(\d\d)-(\d\d)(\d\d)\d\d-(\d+)/))) return `TikTok yapımı ${m[2]}.${m[1]} ${m[3]}:${m[4]}-${m[5]}`;
   if ((m = t.match(/^auto carousel generation_([^_]+)/))) return "TikTok kaydırmalı " + m[1].replace(/^-/, "");
   return t.replace(/_?Ad name.*$/, "").replace(/\.mp4.*$/i, "").slice(0, 60) || "Adsız";
 }
