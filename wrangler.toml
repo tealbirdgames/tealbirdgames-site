@@ -12,3 +12,8 @@ database_id = "145588ea-5f7a-4d85-8ff4-952a0a6ce94c"
 binding = "JFPANO"
 database_name = "jetfold-pano"
 database_id = "32a217b1-977a-483a-b155-a192eb306d42"
+
+# JETFOLD PANO (21 Ara 2026): Google Play rapor kovası ve paket adı (gizli değil). Servis hesabı JSON'u Cloudflare'de Secret olarak: PLAY_SERVIS_JSON
+[vars]
+PLAY_RAPOR_KOVASI = "pubsite_prod_6164315922132760286"
+PLAY_PAKET = "com.tealbirdgames.jetfold"
