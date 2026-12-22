@@ -1773,19 +1773,30 @@ function musLoad(w){if(MUS.buf[w])return MUS.buf[w];const a=ac();if(!a)return Pr
 function musStop(fade){if(!MUS.src)return;const a=AC,g=MUS.g,s=MUS.src;MUS.src=null;MUS.g=null;MUS.cur=-1;try{g.gain.cancelScheduledValues(a.currentTime);g.gain.setValueAtTime(g.gain.value,a.currentTime);g.gain.linearRampToValueAtTime(0,a.currentTime+(fade||1));s.stop(a.currentTime+(fade||1)+.05)}catch(e){}}
 function playMusic(w){MUS.want=w;if(!musicOn)return;if(MUS.cur===w&&MUS.src)return;const a=ac();if(!a)return;
   musLoad(w).then(buf=>{if(MUS.want!==w||!musicOn||(MUS.cur===w&&MUS.src))return;musStop(1.2);
-    const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.loop=true;g.gain.value=0;s.connect(g).connect(a.destination);s.start();
-    g.gain.linearRampToValueAtTime(MUSV*MUS.duck,a.currentTime+1.6);MUS.src=s;MUS.g=g;MUS.cur=w;
+    const s=a.createBufferSource(),g=a.createGain();s.buffer=buf;s.loop=true;g.gain.value=0;s.connect(g).connect(a.destination);
+    const off=MUS.pos&&MUS.pos.w===w?Math.max(0,MUS.pos.t)%buf.duration:0;MUS.pos=null;s.start(0,off);MUS.t0=a.currentTime;MUS.off=off; // after a rebuild the tune goes on from where it was
+    g.gain.linearRampToValueAtTime(MUSV*MUS.duck,a.currentTime+(off?.6:1.6));MUS.src=s;MUS.g=g;MUS.cur=w;
     musLoad((w+1)%NWORLD).catch(()=>{}); // next world ready ahead of time
   }).catch(()=>{})}
 function musDuck(v){MUS.duck=v;if(MUS.g&&AC){MUS.g.gain.cancelScheduledValues(AC.currentTime);MUS.g.gain.setValueAtTime(MUS.g.gain.value,AC.currentTime);MUS.g.gain.linearRampToValueAtTime(MUSV*v,AC.currentTime+.4)}}
 function setMusic(on){musicOn=on;try{localStorage.setItem('jf_music',on?'1':'0')}catch(e){}if(on){if(MUS.want>=0)playMusic(MUS.want)}else musStop(.6)}
-function audioRebuild(){const old=AC;AC=null;NB=null;try{old&&old.close()}catch(e){}MUS.src=null;MUS.g=null;MUS.cur=-1;
+function audioRebuild(){const old=AC;if(old&&MUS.src)MUS.pos={w:MUS.cur,t:old.currentTime-MUS.t0+MUS.off};AC=null;NB=null;
+  try{if(old){old.onstatechange=null;const c=old.close();c&&c.catch&&c.catch(()=>{})}}catch(e){}MUS.src=null;MUS.g=null;MUS.cur=-1;
+  try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
   const a=ac();if(a&&MUS.want>=0&&musicOn)playMusic(MUS.want)}
-function audioWake(){if(!AC||HUSH||document.hidden)return;const a=AC;try{a.resume()}catch(e){}
-  clearTimeout(wakeT);wakeT=setTimeout(()=>{if(AC===a&&!HUSH&&!document.hidden&&a.state!=='running')audioRebuild()},700)}
+function audioWake(fresh){if(!audioCan()||(waking&&!fresh))return;const q=++wakeSeq;waking=true;
+  const end=(ok,k)=>{waking=false;audioBad=!ok;if(ok&&MUS.want>=0&&musicOn&&!MUS.src)playMusic(MUS.want);
+    if(awayS||k){try{ev('ses',null,k,awayS,null,ok?'ok':'bozuk')}catch(e){}awayS=0}};
+  const res=()=>{try{const r=AC.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}};
+  const step=k=>{if(q!==wakeSeq)return;if(!audioCan()){waking=false;return}
+    if((k===0&&fresh)||k>=2)audioRebuild();else if(k===1){try{const r=AC.suspend();r&&r.catch&&r.catch(()=>{})}catch(e){}setTimeout(()=>{if(q===wakeSeq&&audioCan())res()},80)}else res();
+    setTimeout(()=>{if(q!==wakeSeq)return;if(!audioCan()){waking=false;return}const a=AC,t=a.currentTime;
+      setTimeout(()=>{if(q!==wakeSeq)return;if(!audioCan()){waking=false;return}const ok=AC===a&&a.state==='running'&&a.currentTime>t+.03;
+        if(ok)end(true,k);else if(k<3)step(k+1);else end(false,k)},220)},k<2?380:700)};
+  step(0)}
 function adHush(on){HUSH=on;clearTimeout(hushT);if(!AC)return;
   if(on){try{AC.suspend()}catch(e){}hushT=setTimeout(()=>adHush(false),150000)}
-  else if(!document.hidden)audioWake()}
+  else if(!document.hidden)audioWake(A_IOS)}
 function save(){if(level<DAILY0){try{const m=parseInt(localStorage.getItem('jf_level'))||1;if(level>m)localStorage.setItem('jf_level',level)}catch(e){}cloudPush()}}
 function remindFor(lv){if(!S||level!==lv||lv<9||isTour(lv))return'';const I=S.items,L=[];
   if(S.sps.some(s=>s[2]===9))L.push(T('Hatırlatma: <b>Fenerin</b> yanından geçen uçak feneri yakar, karanlıktaki uçaklar görünür.'));
@@ -4298,7 +4309,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.51';
+try{window.JF_VER='1.0.52';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -4439,17 +4450,28 @@ try{document.addEventListener('pointerdown',()=>{if(!SFX.buf.launch)sfxLoad()},t
 }catch(e){__jfE(e)}
 let HSW;try{HSW=((()=>{try{const l=document.createElement('label');l.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';const c=document.createElement('input');c.type='checkbox';c.setAttribute('switch','');c.tabIndex=-1;c.addEventListener('focus',()=>{try{c.blur()}catch(e){}});l.appendChild(c);document.body.appendChild(l);return l}catch(e){return null}})())}catch(e){__jfE(e,"HSW")}
 let PB=null;;
-const MUS={cur:-1,src:null,g:null,buf:{},want:-1,duck:1};;
+const MUS={cur:-1,src:null,g:null,buf:{},want:-1,duck:1,t0:0,off:0,pos:null};;
 let musicOn=true;;
 try{try{musicOn=localStorage.getItem('jf_music')!=='0'}catch(e){}
 }catch(e){__jfE(e)}
 const MUSV=.32;;
-let wakeT=0;;
-try{document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden){clearTimeout(wakeT);try{AC.suspend()}catch(e){}}else audioWake()});
+let A_IOS;try{A_IOS=((()=>{try{const u=navigator.userAgent;return/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)}catch(e){return false}})())}catch(e){__jfE(e,"A_IOS")}
+let wakeSeq=0,waking=false,audioBad=false,hidAt=0,awayS=0;;
+const audioCan=()=>!!AC&&!HUSH&&!document.hidden;;
+try{document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();wakeSeq++;waking=false;if(AC)try{const r=AC.suspend();r&&r.catch&&r.catch(()=>{})}catch(e){}}
+  else if(AC){awayS=hidAt?Math.max(1,Math.round((Date.now()-hidAt)/1000)):0;hidAt=0;setTimeout(()=>audioWake(A_IOS),120)}});
 }catch(e){__jfE(e)}
 try{document.addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')audioWake()},true);
 }catch(e){__jfE(e)}
-try{try{const CA=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(CA)CA.addListener('resume',()=>setTimeout(audioWake,50))}catch(e){}
+try{['touchend','click'].forEach(n=>document.addEventListener(n,()=>{if(!audioCan())return;
+  if(audioBad){audioBad=false;audioRebuild();audioWake()}else if(AC.state!=='running')try{const r=AC.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}},true));
+}catch(e){__jfE(e)}
+try{try{const CA=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(CA)CA.addListener('resume',()=>setTimeout(()=>{if(!waking)audioWake()},900))}catch(e){}
+}catch(e){__jfE(e)}
+try{{let la=null,lt=0,ls='';setInterval(()=>{if(!audioCan()||waking){la=null;return}const a=AC,t=a.currentTime;
+  if(a.state==='interrupted'){audioBad=true;try{const r=a.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}}
+  else if(a.state==='running'){if(la===a&&ls==='running'&&t<=lt+.02&&!audioBad)audioWake();else if(la===a&&ls==='interrupted'&&A_IOS)audioWake(true)}
+  la=a;lt=t;ls=a.state},3000)}
 }catch(e){__jfE(e)}
 let RESTORED=0;;
 try{try{if(!localStorage.getItem('jf_level')&&!localStorage.getItem('jf_stats')){window.ICL_FRESH=true;const c=JSON.parse(localStorage.getItem('jf_cloud')||'null');
@@ -4471,12 +4493,12 @@ try{addEventListener('resize',()=>{fitUI();try{fitLvTxt()}catch(e){}});
 const cxy=v=>margin+(v+.5)*step;;
 const TUNC=['#E58A1F','#2FA36B','#8E5BD8'];;
 const PLC=[['#B98CFF','#7B4FD6','#4B2A93'],['#FFB070','#E8663A','#A63A1E'],['#7FE3C8','#2FAE97','#1C6E66'],['#FF9CC2','#E0558F','#9A2C5E']];;
+</script>
+<script>
 const NOTEC=['#FFE77A','#FFD1DC','#C9F0D8','#CFE6FF'];;
 const f1=p=>p[0].toFixed(1)+' '+p[1].toFixed(1);;
 let tutEl=null;;
 const easeIn=t=>t<=0?0:t>=1?1:t*t*(.55*t+.45);;
-</script>
-<script>
 const easeOut=t=>1-(1-t)*(1-t);;
 let wrap;try{wrap=($('wrap'))}catch(e){__jfE(e,"wrap")}
 let cam;try{cam=($('cam'))}catch(e){__jfE(e,"cam")}
@@ -4574,12 +4596,12 @@ try{document.addEventListener('visibilitychange',()=>{if(document.visibilityStat
 try{(function(){const t=dayKey(new Date()),y=new Date();y.setDate(y.getDate()-1);
   if(ST.last!==t){ST.days=ST.last===dayKey(y)?ST.days+1:1;ST.last=t;saveST()}})();
 }catch(e){__jfE(e)}
+</script>
+<script>
 const MONTHS=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];;
 const fmtDay=k=>{const[a,b,c]=k.split('-');try{return new Intl.DateTimeFormat(LANG,{day:'numeric',month:'short',year:'numeric'}).format(new Date(+a,+b-1,+c))}catch(e){return +c+'.'+b+'.'+a}};;
 let RANKS;try{RANKS=([[1,T('Çırak Pilot')],[10,T('Kâğıt Kaptan')],[30,T('Usta Pilot')],[60,T('Filo Lideri')],[100,T('Gökyüzü Efsanesi')]])}catch(e){__jfE(e,"RANKS")}
 const rankOf=lv=>RANKS.filter(r=>lv>=r[0]).pop()[1];;
-</script>
-<script>
 const INK='#3B3A44';;
 const ICON={
   ilk:'<polygon points="50,24 72,74 50,64 28,74" fill="#FFFEF8" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/><line x1="50" y1="27" x2="50" y2="64" stroke="'+INK+'" stroke-width="2.5"/>',
@@ -4729,6 +4751,8 @@ const GROUP=30,UP=3,DOWN=5;;
 const myTier=()=>Math.min(4,Math.max(0,(ST.lg&&ST.lg.tier)||0));;
 const tourMs=()=>TR.t0?performance.now()-TR.t0+TR.pen:0;;
 const BADW=['orospu','orosbu','siktir','sikis','sikik','sikerim','yarrak','yarak','amina','aminak','amcik','ibne','pezevenk','kahpe','gavat','surtuk','yavsak','serefsiz','kaltak','pust','dalyarak','tasak','gotveren','godos','oglancı','fuck','shit','bitch','cunt','pussy','nigg','faggot','whore','slut','asshole','bastard','rape','nazi','hitler','porn','penis','vagina'];;
+</script>
+<script>
 const BADT=['amk','aq','oc','sik','got','am','mk','piç','pic','dick','fag','sex','seks'];;
 const RESERVED=['admin','moderator','tealbird','jetfold','destek','support','yetkili','resmi','official'];;
 try{Object.assign(ICON,{
@@ -4745,8 +4769,6 @@ try{Object.assign(ICON,{
 }catch(e){__jfE(e)}
 let TSTK;try{TSTK=([{id:'k_altin',t:T('Altın Kupa'),d:T('Lig turunda grubunda 1. oldun.'),c:'#FFF1A8',foil:1},{id:'k_gumus',t:T('Gümüş Kupa'),d:T('Lig turunda grubunda ilk 3\'e girdin.'),c:'#EEF1F6',foil:1},
   {id:'k_bronz',t:T('Bronz Kupa'),d:T('Lig turunda grubunda ilk 10\'a girdin.'),c:'#FBE3D0',foil:1},{id:'k_madalya',t:T('Turnuva Madalyası'),d:T('Haftalık turnuvada ilk 50\'ye girdin.'),c:'#DDE7FF'},{id:'k_katilim',t:T('Kupa Pilotu'),d:T('Bir lig turunu bitirdin.'),c:'#E6F4EA'}])}catch(e){__jfE(e,"TSTK")}
-</script>
-<script>
 try{LEAGUES_STK_INIT();
 }catch(e){__jfE(e)}
 try{(()=>{const s=document.createElementNS(NS,'svg');s.setAttribute('width',0);s.setAttribute('height',0);s.style.position='absolute';
@@ -4959,6 +4981,8 @@ try{metaPlanes=function(n){_metaPlanes(n);const t=performance.now();flyTimes.pus
 }catch(e){__jfE(e)}
 let SESS=0;;
 let TRAILS;try{TRAILS=({klasik:{t:T('Klasik iz')},bulut:{t:T('Bulut izi')},gokkusagi:{t:T('Gökkuşağı izi')},yildiz:{t:T('Yıldız tozu')},murekkep:{t:T('Mürekkep izi')},konfeti:{t:T('Konfeti izi')},buhar:{t:T('Buhar izi')},yaprak:{t:T('Yaprak izi')},kar:{t:T('Kar izi')}})}catch(e){__jfE(e,"TRAILS")}
+</script>
+<script>
 const trailOpen=k=>k==='klasik'||ALBUM.some(p=>p.tr===k&&pageDone(p))||(typeof LGTR!=='undefined'&&LGTR[k]!=null&&((ST.lg&&ST.lg.best)||0)>=LGTR[k]);;
 const trailOn=()=>ST.trail&&ST.trail!=='klasik'&&TRAILS[ST.trail]&&trailOpen(ST.trail)?ST.trail:null;;
 const TRC=['#E5484D','#F7C948','#5AB27A','#5A86C8','#B07CD8','#F28BA0'];;
@@ -4966,8 +4990,6 @@ let BHOW;try{BHOW=({ilk:T('İlk bölümü bitir.'),on:T('10 bölüm bitir.'),kus
   gun:T('3 gün üst üste oyna.'),lg_bronz:'Ligde Bronz\'a yüksel.',lg_gumus:'Ligde Gümüş\'e yüksel.',lg_altin:'Ligde Altın\'a yüksel.',lg_elmas:'Ligde Elmas\'a yüksel.',
   destek:T('Reklamsız oyunu al.'),filo:T('Toplam 500 uçak uçur.'),k_altin:T('Lig turunda grubunda 1. ol.'),k_gumus:'Lig turunda grubunda ilk 3\'e gir.',k_bronz:'Lig turunda ilk 5\'e gir.',
   k_madalya:'Haftalık turnuvada ilk 50\'ye gir.',k_katilim:T('Bir lig turunu bitir.')})}catch(e){__jfE(e,"BHOW")}
-</script>
-<script>
 const BLV={atas:12,kalp:14,islak:18},BPR={on:()=>[ST.wins,10],kus:()=>[ST.perfect,10],zor:()=>[ST.hard,3],seri:()=>[ST.best,5],gun:()=>[ST.days,3],filo:()=>[ST.planes,500]};;
 try{[...BADGES,...TSTK].forEach(b=>{b.h=BLV[b.id]?fillHow('lv',{n:BLV[b.id]}):T(BHOW[b.id]||'');if(BPR[b.id])b.pr=()=>{const[x,y]=BPR[b.id]();return[Math.min(x||0,y),y]}});
 }catch(e){__jfE(e)}
@@ -5068,6 +5090,8 @@ let PULIN;try{PULIN=((function(){const a=3,b=29,n=7,st=(b-a)/n,r=1.2,f=v=>+v.toF
    +'<path d="M17.5 4.9q1.6-1.3 3.2 0t3.2 0M19.3 7.4q1.6-1.3 3.2 0t3.2 0" fill="none" stroke="#2B3A55" stroke-width=".8" stroke-linecap="round" opacity=".45"/>'
    +'<path d="M7.6 11.6L11.6 7.6H13.6L7.6 13.6Z" fill="#FFFFFF" opacity=".55"/>'})())}catch(e){__jfE(e,"PULIN")}
 const PULSVG='<svg class="pulI" viewBox="0 0 32 32">'+PULIN+'</svg>';;
+</script>
+<script>
 const stampG=(x,y,k,rot)=>'<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale('+k+') translate(-16 -16)">'+PULIN+'</g>';;
 let SKINS;try{SKINS=([
  {id:'klasik',n:T('Klasik defter'),p:0},
@@ -5084,8 +5108,6 @@ try{SKINS.forEach(s=>{if(s.col)s.col.pp=true});
 }catch(e){__jfE(e)}
 try{PAPER.pp=true;
 }catch(e){__jfE(e)}
-</script>
-<script>
 try{(function(){const d=document.createElement('div');d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';d.setAttribute('aria-hidden','true');
   const P=(id,w,h,body)=>'<pattern id="'+id+'" width="'+w+'" height="'+h+'" patternUnits="userSpaceOnUse">'+body+'</pattern>';
   const gz=b=>'<rect width="24" height="18" fill="'+b+'"/><rect x="2" y="2.6" width="20" height="2.2" fill="#8E897E"/><rect x="2" y="7.6" width="14" height="1.5" fill="#ADA89C"/><rect x="2" y="11.2" width="18" height="1.5" fill="#ADA89C"/><rect x="2" y="14.8" width="9" height="1.5" fill="#ADA89C"/>';
@@ -5217,6 +5239,8 @@ let ESTK;try{ESTK=([{id:'evkar',t:T('Kardan Uçak'),d:T('Kar Turu\'nun 5 sayfas�
   {id:'ev2027',t:T('2027 Havai Fişeği'),d:T('Yılbaşı Gece Uçuşu\'nun 5 sayfasını bitirdin.'),c:'#2B3A55',foil:1,h:T('Yılbaşı Gece Uçuşu\'nun 5 sayfasını bitir (31 Aralık – 4 Ocak).')}])}catch(e){__jfE(e,"ESTK")}
 try{TSTK.push(...ESTK);
 }catch(e){__jfE(e)}
+</script>
+<script>
 const EVIC={kar:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#DDE7FF" stroke="#2B3A55" stroke-width="2"/><g stroke="#2F5D8A" stroke-width="2.2" stroke-linecap="round"><path d="M17 7v20M8.3 12l17.4 10M8.3 22l17.4-10"/><path d="M14 9l3 2 3-2M14 25l3-2 3 2"/></g></svg>',
   yb:'<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#2B3A55" stroke="#2B3A55" stroke-width="2"/><path d="M17 6l3 3h-6z" fill="#E5484D"/><path d="M13 9h8l2 15h-12z" fill="#F7C948" stroke="#FFFEF8" stroke-width="1.4" stroke-linejoin="round"/><path d="M17 13q2 2 0 5q-2-3 0-5z" fill="#E5484D"/><g fill="#F28BA0"><circle cx="8" cy="11" r="1.6"/><circle cx="26" cy="9" r="1.4"/><circle cx="27" cy="22" r="1.6"/></g></svg>'};;
 try{addEventListener('resize',()=>{try{if(homeOn)homeFit()}catch(e){}});
@@ -5224,8 +5248,6 @@ try{addEventListener('resize',()=>{try{if(homeOn)homeFit()}catch(e){}});
 const _homeFillEv=homeFill;;
 try{homeFill=function(){const r=_homeFillEv.apply(this,arguments);try{evHomeBtn()}catch(e){}try{homeFit()}catch(e){}return r};
 }catch(e){__jfE(e)}
-</script>
-<script>
 try{HOME.querySelector('.modes').addEventListener('click',ev0=>{const m=ev0.target.closest('.evm');if(!m)return;ev0.stopImmediatePropagation();ac();
   const e=EVTS.find(x=>x.id===m.dataset.e);if(!e)return;
   if(!evLive(e)){sTick();toast(T('{n} yakında başlıyor.').replace('{n}',T(e.n)));return}
@@ -5344,6 +5366,8 @@ try{packGrant=function(id,after){
   if(id==='kumbara')return kbGrant(after);if(id==='hosgeldin')return hgGrant(after);if(id==='kurtarma')return kurtGrant(after);
   return _packGrant.apply(this,arguments)};
 }catch(e){__jfE(e)}
+</script>
+<script>
 const _overKb=over;;
 try{over=function(win){const lv=level;const r=_overKb.apply(this,arguments);
   try{if(win&&!isDaily(lv)&&!isTour(lv)&&!isEvt(lv)&&S&&!S._kb){S._kb=1;kbAdd(ECO.kbWin)}}catch(e){}return r};
@@ -5351,8 +5375,6 @@ try{over=function(win){const lv=level;const r=_overKb.apply(this,arguments);
 const _homeFillOff=homeFill;;
 try{homeFill=function(){const r=_homeFillOff.apply(this,arguments);try{setTimeout(hgPop,1400)}catch(e){}return r};
 }catch(e){__jfE(e)}
-</script>
-<script>
 try{ECO.can=Object.assign({on:1,max:5,min:30,from:20,pul:100},ECO.can||{});
 }catch(e){__jfE(e)}
 const canOn=()=>!!(ECO.can&&ECO.can.on)&&typeof NATIVE==='function'&&NATIVE()&&mainLv()>=ECO.can.from;;
