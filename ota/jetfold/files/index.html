@@ -1785,14 +1785,15 @@ function audioRebuild(){const old=AC;if(old&&MUS.src)MUS.pos={w:MUS.cur,t:old.cu
   try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
   const a=ac();if(a&&MUS.want>=0&&musicOn)playMusic(MUS.want)}
 function audioWake(fresh){if(!audioCan()||(waking&&!fresh))return;const q=++wakeSeq;waking=true;
-  const end=(ok,k)=>{waking=false;audioBad=!ok;if(ok&&MUS.want>=0&&musicOn&&!MUS.src)playMusic(MUS.want);
-    if(awayS||k){try{ev('ses',null,k,awayS,null,ok?'ok':'bozuk')}catch(e){}awayS=0}};
+  const end=(ok,k)=>{waking=false;audioBad=!ok||relapse>0;okAt=Date.now(); // after a relapse the next touch also makes a new one
+    if(ok&&MUS.want>=0&&musicOn&&!MUS.src)playMusic(MUS.want);
+    if(awayS||k||relapse){try{ev('ses',null,k,awayS,relapse,ok?'ok':'bozuk')}catch(e){}awayS=0}};
   const res=()=>{try{const r=AC.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}};
   const step=k=>{if(q!==wakeSeq)return;if(!audioCan()){waking=false;return}
-    if((k===0&&fresh)||k>=2)audioRebuild();else if(k===1){try{const r=AC.suspend();r&&r.catch&&r.catch(()=>{})}catch(e){}setTimeout(()=>{if(q===wakeSeq&&audioCan())res()},80)}else res();
+    if((k===0&&fresh)||(k===1&&fresh)||k>=2)audioRebuild();else if(k===1){try{const r=AC.suspend();r&&r.catch&&r.catch(()=>{})}catch(e){}setTimeout(()=>{if(q===wakeSeq&&audioCan())res()},80)}else res();
     setTimeout(()=>{if(q!==wakeSeq)return;if(!audioCan()){waking=false;return}const a=AC,t=a.currentTime;
       setTimeout(()=>{if(q!==wakeSeq)return;if(!audioCan()){waking=false;return}const ok=AC===a&&a.state==='running'&&a.currentTime>t+.03;
-        if(ok)end(true,k);else if(k<3)step(k+1);else end(false,k)},220)},k<2?380:700)};
+        if(ok)end(true,k);else if(k<3)step(k+1);else end(false,k)},220)},k<1?380:700)};
   step(0)}
 function adHush(on){HUSH=on;clearTimeout(hushT);if(!AC)return;
   if(on){try{AC.suspend()}catch(e){}hushT=setTimeout(()=>adHush(false),150000)}
@@ -4309,7 +4310,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.52';
+try{window.JF_VER='1.0.53';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -4456,21 +4457,21 @@ try{try{musicOn=localStorage.getItem('jf_music')!=='0'}catch(e){}
 }catch(e){__jfE(e)}
 const MUSV=.32;;
 let A_IOS;try{A_IOS=((()=>{try{const u=navigator.userAgent;return/iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)}catch(e){return false}})())}catch(e){__jfE(e,"A_IOS")}
-let wakeSeq=0,waking=false,audioBad=false,hidAt=0,awayS=0;;
+let wakeSeq=0,waking=false,audioBad=false,hidAt=0,awayS=0,okAt=0,relapse=0;;
 const audioCan=()=>!!AC&&!HUSH&&!document.hidden;;
 try{document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();wakeSeq++;waking=false;if(AC)try{const r=AC.suspend();r&&r.catch&&r.catch(()=>{})}catch(e){}}
-  else if(AC){awayS=hidAt?Math.max(1,Math.round((Date.now()-hidAt)/1000)):0;hidAt=0;setTimeout(()=>audioWake(A_IOS),120)}});
+  else if(AC){awayS=hidAt?Math.max(1,Math.round((Date.now()-hidAt)/1000)):0;hidAt=0;relapse=0;setTimeout(()=>audioWake(A_IOS),A_IOS?400:120)}});
 }catch(e){__jfE(e)}
 try{document.addEventListener('pointerdown',()=>{if(AC&&AC.state!=='running')audioWake()},true);
 }catch(e){__jfE(e)}
 try{['touchend','click'].forEach(n=>document.addEventListener(n,()=>{if(!audioCan())return;
-  if(audioBad){audioBad=false;audioRebuild();audioWake()}else if(AC.state!=='running')try{const r=AC.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}},true));
+  if(audioBad){audioBad=false;relapse=0;audioRebuild();audioWake()}else if(AC.state!=='running')try{const r=AC.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}},true));
 }catch(e){__jfE(e)}
 try{try{const CA=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;if(CA)CA.addListener('resume',()=>setTimeout(()=>{if(!waking)audioWake()},900))}catch(e){}
 }catch(e){__jfE(e)}
 try{{let la=null,lt=0,ls='';setInterval(()=>{if(!audioCan()||waking){la=null;return}const a=AC,t=a.currentTime;
   if(a.state==='interrupted'){audioBad=true;try{const r=a.resume();r&&r.catch&&r.catch(()=>{})}catch(e){}}
-  else if(a.state==='running'){if(la===a&&ls==='running'&&t<=lt+.02&&!audioBad)audioWake();else if(la===a&&ls==='interrupted'&&A_IOS)audioWake(true)}
+  else if(a.state==='running'){if(la===a&&ls==='running'&&t<=lt+.02){if(okAt&&Date.now()-okAt<20000){if(++relapse<=3)audioWake(true);else if(!audioBad)audioBad=true}else if(!audioBad)audioWake()}else if(la===a&&ls==='interrupted'&&A_IOS)audioWake(true)}
   la=a;lt=t;ls=a.state},3000)}
 }catch(e){__jfE(e)}
 let RESTORED=0;;
