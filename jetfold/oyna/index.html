@@ -1166,6 +1166,9 @@ body.pnlOn #hAmb *{animation-play-state:paused!important}
 @keyframes mkYak{0%{scale:1;animation-timing-function:cubic-bezier(.45,0,.55,1)}23.33%{scale:1.04;animation-timing-function:cubic-bezier(.45,0,.55,1)}46.67%,100%{scale:1}}
 .mkV5 .mkLead .mkPk:first-child.vis{animation:mkYak 3s .9s infinite;will-change:scale}
 @media (prefers-reduced-motion:reduce){.mkV5 .mkLead .mkPk{animation:none!important}}
+/* event invitation after a won page (23 Dec 2026) */
+.evI .lbl{color:#C0392B}.evIh{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 2px}.evIh svg{width:46px;height:46px;flex:none}.evIh h3{margin:0;text-align:left}
+.evI .evRw{text-align:left;margin:10px 0 14px}
 
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
@@ -1369,13 +1372,13 @@ async function otaBoot(){const U=plug('CapacitorUpdater'),App=plug('App');if(!U|
   try{if(await otaWaiting(U))return'reload'}catch(e){}
   const idle=()=>!live||(!otaTouched&&typeof homeOn!=='undefined'&&homeOn);
   const t0=Date.now();let note=null,lst=null;const show=()=>{if(!note)try{note=otaBootNote()}catch(e){}};
-  const gT=live?0:setTimeout(show,OTA_BOOT.showAfterMs);const done=()=>{clearTimeout(gT);try{lst&&lst.remove&&lst.remove()}catch(e){}if(note)note.close()};
+  const done=()=>{try{lst&&lst.remove&&lst.remove()}catch(e){}if(note)note.close()};
   try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),OTA_BOOT.manifestMs);
     const r=await fetch(OTA_URL+'?t='+Date.now(),{cache:'no-store',signal:ctl.signal});clearTimeout(to);if(!r.ok)throw 0;const m=await r.json();
     if(vNum(m.version)<=vNum(window.JF_VER)){done();return'same'}
     const info=App?await App.getInfo():{build:'0'},b=+info.build||0,min=IOS()?m.native_min_ios:m.native_min_android;if(min&&b<min){done();return'same'}
     if(otaTries(m.version)>=2){done();return'same'}
-    if(!idle()){done();return'skip'}
+    if(m.wait!==1||!idle()){done();return'skip'}
     show();track('ota_boot',{v:m.version});try{ev('ota_boot',null,0)}catch(e){}
     try{lst=await U.addListener('download',e=>{if(note)note.set(e&&e.percent)})}catch(e){}
     const had=await otaHave(U,m.version);
@@ -2688,7 +2691,7 @@ function over(win){midClear();
   if(win&&!isDaily(level)&&!isTour(level))winGuard(level);
   // first release: 6 worlds (180 pages); later worlds arrive by live update
   if(win&&level>=MAXL&&level<DAILY0){resetCam(true);praise();if(S)S._ws='end';setTimeout(()=>{save();if(!document.querySelector('.pop'))endOfWorlds()},1500);return}
-  if(win){resetCam(true);praise();const nx=level+1,t0=performance.now();const L=level;whenReady(nx,()=>setTimeout(()=>{if(S)S._ws='ready';const q=takeEndQ(),go0=()=>{if(S)S._ws='turn';pageTurn(nx)},go=()=>{if(S)S._ws='net';pageGate(go0)},next=()=>{if(S)S._ws='x2';const ad=()=>{if(S)S._ws='ad';adDue(L)?interstitial(go):go()};typeof pulEnd==='function'?pulEnd(L,ad):ad()};if(S)S._ws=q?'endq':'next';q?playEndQ(q,()=>{if(q.wantRate||q.wantAcct){afterTurnQ(q);setTimeout(()=>whenClosed(next),700)}else if(q.wantDaily||q.wantTour||q.wantNf)afterTurnQ(q,next);else next()}):next()},Math.max(0,(L<=10?900:1350)-(performance.now()-t0))));return}
+  if(win){resetCam(true);praise();const nx=level+1,t0=performance.now();const L=level;whenReady(nx,()=>setTimeout(()=>{if(S)S._ws='ready';const q=takeEndQ(),go0=()=>{if(S)S._ws='turn';pageTurn(nx)},go=()=>{if(S)S._ws='net';pageGate(go0)},next=()=>{if(S)S._ws='x2';const ad=()=>{if(S)S._ws='ad';adDue(L)?interstitial(go):go()};typeof pulEnd==='function'?pulEnd(L,ad):ad()};if(S)S._ws=q?'endq':'next';q?playEndQ(q,()=>{if(q.wantRate||q.wantAcct){afterTurnQ(q);setTimeout(()=>whenClosed(next),700)}else if(q.wantDaily||q.wantTour||q.wantEvt||q.wantNf)afterTurnQ(q,next);else next()}):next()},Math.max(0,(L<=10?900:1350)-(performance.now()-t0))));return}
   showCard(win)
 }
 function whenClosed(fn){if(document.querySelector('.pop,.pnl'))setTimeout(()=>whenClosed(fn),300);else fn()}
@@ -3154,8 +3157,6 @@ function iclDiag(){return CLN()+': '+(ICLD.plug?'✓':'✗ ('+T('uygulama eski')
 function AND(){try{return NATIVE()&&Capacitor.getPlatform()==='android'}catch(e){return false}}
 function iclPlug(){try{const C=(IOS()||AND())&&plug('CloudSave');const ok=C&&C.status?C:null;ICLD.plug=ok?1:0;return ok}catch(e){return null}}
 function iclNote(x){try{const d=x&&x.data?JSON.parse(x.data):null;ICLD.load=d?'✓':(T('boş'));ICLD.lv=d&&d.level||0}catch(e){ICLD.load='?'}}
-</script>
-<script>
 function iclCheck(){const C=iclPlug();if(!C||!ICL_OK)return Promise.resolve(false);
   return C.load({name:'jetfold'}).then(x=>{iclNote(x);ICLD.n++;let rem=null,loc=null;try{rem=x&&x.data?JSON.parse(x.data):null}catch(e){}
     if(!rem||!rem.level||sessionStorage.getItem('icl_once'))return false;
@@ -3164,6 +3165,8 @@ function iclCheck(){const C=iclPlug();if(!C||!ICL_OK)return Promise.resolve(fals
     if(!iclAhead(rem,loc))return false;
     try{track('icl_late',{lv:rem.level||1})}catch(e){}
     iclApply(mergeSaves(loc,rem),(loc.level||1)<=3&&(rem.level||1)>(loc.level||1));return true}).catch(()=>false)}
+</script>
+<script>
 function iclInfo(){try{const c=JSON.parse(localStorage.getItem('jf_cloud')||'null');if(!c||!c.at)return T('Bölüm ')+mainLv();
   const d=new Date(c.at),now=new Date(),tm=d.toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}),
     dy=d.toDateString()===now.toDateString()?tm:d.toLocaleDateString(LANG,{day:'numeric',month:'short'})+' '+tm;
@@ -3366,22 +3369,24 @@ function metaEnd(win){
   // 14 Dec 2026: league invite, once a round (25+); it takes that day's slot, so the daily invite waits for tomorrow
   // 19 Dec 2026 (1.0.43): 'come back tomorrow' note with the reminder question, page 5 (asked once more from 15 if they said no)
   const wantNf=!wantRate&&!wantAcct&&notifAskDue(level);
-  const wantTour=!wantRate&&!wantAcct&&!wantNf&&typeof tourInviteDue==='function'&&tourInviteDue();
-  const wantDaily=!wantRate&&!wantAcct&&!wantNf&&!wantTour&&ST.maxLv>=12&&!dailyDoneToday()&&ST.dInv!==dayNum();
+  // 23 Dec 2026: event invite, once per event (12+, before its first page); it also takes that day's slot
+  const wantEvt=!wantRate&&!wantAcct&&!wantNf&&typeof evInviteDue==='function'&&evInviteDue();
+  const wantTour=!wantRate&&!wantAcct&&!wantNf&&!wantEvt&&typeof tourInviteDue==='function'&&tourInviteDue();
+  const wantDaily=!wantRate&&!wantAcct&&!wantNf&&!wantEvt&&!wantTour&&ST.maxLv>=12&&!dailyDoneToday()&&ST.dInv!==dayNum();
   // what stickers are for: explained once, right after the first one; full pages get their reward card
   const pq=PGQ.splice(0);
   // 11 Dec 2026: a finished world stamps the Pilot Passport (stampPop); old players get one card for the stamps they already earned
   if(ST.psRetro){if(!ws.length)ws.unshift({retro:ST.psRetro});ST.psRetro=0;saveST()}
-  if(!fly.length&&!nb.length&&!ws.length&&!pq.length&&!wantRate&&!wantAcct&&!wantDaily&&!wantTour&&!wantNf)return;
+  if(!fly.length&&!nb.length&&!ws.length&&!pq.length&&!wantRate&&!wantAcct&&!wantDaily&&!wantTour&&!wantEvt&&!wantNf)return;
   // 7 Dec 2026 (Cem): stickers show at the END of the page, before the page turns, not on top of the next page.
   // over() picks the queue up after the praise; if it does not (tour pages etc.) the old timing still runs.
-  const q={fly,nb,ws,pq,wantRate,wantAcct,wantDaily,wantTour,wantNf};ENDQ=q;
+  const q={fly,nb,ws,pq,wantRate,wantAcct,wantDaily,wantTour,wantEvt,wantNf};ENDQ=q;
   setTimeout(()=>{if(ENDQ!==q)return;ENDQ=null;waitAd(()=>playEndQ(q,()=>afterTurnQ(q)))},1350+1900);
 }
 function playEndQ(q,done){const few=level<=10,big=few?[]:q.nb.slice(0,1),small=[...q.fly,...(few?q.nb:q.nb.slice(1))];
   const wait=big.length||(q.ws&&q.ws.length)||q.pq.length,strip=()=>stickerStrip(small);if(!wait)strip();
   let i=0;const nx=()=>{if(i<big.length)stickerPop(big[i++],nx);else if(q.ws&&q.ws.length)stampPop(q.ws.shift(),nx);else if(q.pq.length)pagePop(q.pq.shift(),nx);else{if(wait)strip();done&&done()}};nx()}
-function afterTurnQ(q,cont){if(q.wantRate)setTimeout(()=>ratePop(false),250);else if(q.wantAcct){ST.acctAsked=1;saveST();setTimeout(()=>openAccount(true),250)}else if(q.wantNf&&notifAskDue(level,1))setTimeout(()=>notifAsk(cont),250);else if(q.wantTour&&tourInviteDue())setTimeout(()=>tourInvite(cont),250);else if(q.wantDaily&&!dailyDoneToday()&&ST.dInv!==dayNum())setTimeout(()=>dailyInvite(cont),250);else cont&&cont()}
+function afterTurnQ(q,cont){if(q.wantRate)setTimeout(()=>ratePop(false),250);else if(q.wantAcct){ST.acctAsked=1;saveST();setTimeout(()=>openAccount(true),250)}else if(q.wantNf&&notifAskDue(level,1))setTimeout(()=>notifAsk(cont),250);else if(q.wantEvt&&evInviteDue())setTimeout(()=>evInvite(cont),250);else if(q.wantTour&&tourInviteDue())setTimeout(()=>tourInvite(cont),250);else if(q.wantDaily&&!dailyDoneToday()&&ST.dInv!==dayNum())setTimeout(()=>dailyInvite(cont),250);else cont&&cont()}
 function dailyInvite(cont){ST.dInv=dayNum();saveST();try{ev('daily_inv',level)}catch(e){}
   const d=ST.daily||{},sk=(d.last===dayNum()-1&&d.streak)?d.streak:0,p=document.createElement('div');p.className='pop';
   p.innerHTML='<div class="note"><div class="lbl">'+T('Günün Sayfası')+' #'+dailyNo(dayNum())+'</div><h3>'+T('Bugünün sayfası seni bekliyor')+'</h3><p>'+T('<b>Günün Sayfası.</b> Bugün herkes aynı bulmacayı çözüyor. Bitir, kapalı çıkartma paketini aç.')+'</p>'
@@ -4264,6 +4269,19 @@ function evOpen(e){try{ev('evt_open',mainLv(),evCnt(e),0,0,e.id)}catch(x){}
     +(n<5?'<button class="btn evGo">'+T('Uç!')+' · '+T('Sayfa {n}/5').replace('{n}',nx+1)+'</button>':'<p class="evFin">'+T('Bütün sayfaları bitirdin. Bir sonraki etkinlikte görüşürüz!')+'</p>')+'</div>';
   const P=openPanel(h);P.p.classList.add('evPnl');
   const go=P.pg.querySelector('.evGo');if(go)go.onclick=()=>{ac();P.close();setTimeout(()=>playFromHome(evKey(e,evNext(e))),260)}}
+function evInvite(cont){const e=evNow();if(!e){cont&&cont();return}
+  evSt(e).inv=1;ST.dInv=dayNum();saveST();try{ev('evt_inv',level,0,0,0,e.id)}catch(x){}
+  const s=getStk(e.stk),p=document.createElement('div');p.className='pop';
+  p.innerHTML='<div class="note evI ev-'+e.id+'"><div class="lbl">'+T('Etkinlik')+' · '+evLeft(e)+'</div><div class="evIh">'+EVIC[e.id]+'<h3>'+T(e.n)+'</h3></div>'
+    +'<p>'+(e.id==='yb'?T('Gece kampında 5 özel sayfa. Fenerleri yak, her sayfada havai fişekler patlasın.'):T('Buzulda 5 özel sayfa. Buzlu uçakları çöz, kar yağarken uç.'))+'</p>'
+    +'<div class="evRw">'+sticker(s,false)+'<span><b>'+T('Ödül')+'</b><small>'+T('Her sayfa: {n} pul').replace('{n}',e.pg)+'<br>'+T('Hepsi: {n} pul + {s} çıkartması').replace('{n}',e.all).replace('{s}',s.t)+'</small></span></div>'
+    +'<div class="bts"><button class="btn">'+T('Şimdi uç')+'</button><button class="lnk">'+T('Sonra')+'</button></div></div>';
+  document.body.appendChild(p);sPaper();p.animate([{opacity:0},{opacity:1}],{duration:RM?1:200});
+  p.firstChild.animate([{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}],{duration:RM?1:320,easing:'cubic-bezier(.2,.8,.3,1)'});
+  let gone=0;const close=()=>{p.animate([{opacity:1},{opacity:0}],{duration:RM?1:200,fill:'forwards'}).onfinish=()=>p.remove()};
+  p.querySelector('.btn').onclick=()=>{if(gone)return;gone=1;ac();close();try{ev('evt_inv_go',level,0,0,0,e.id)}catch(x){}const k=evKey(e,evNext(e));
+    setTimeout(()=>{if(homeOn)playFromHome(k);else if(cont||!busy){busy=true;whenReady(k,()=>pageTurn(k))}},260)};
+  p.querySelector('.lnk').onclick=()=>{ac();if(gone)return;gone=1;close();cont&&setTimeout(cont,250)}}
 function evWin(lv){const e=evOf(lv);if(!e)return;const i=lv%10,first=!evHas(e,i),st=evSt(e);
   if(e.fw)setTimeout(()=>evFireworks(),350);
   if(!first){setTimeout(()=>evAfter(e,false),1500);return}
@@ -4596,7 +4614,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.55';
+try{window.JF_VER='1.0.56';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -4657,8 +4675,8 @@ try{if(NATIVE())addEventListener('pointerdown',()=>{otaTouched=true},{capture:tr
 }catch(e){__jfE(e)}
 const otaGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},otaPut=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};;
 const otaTries=v=>{const t=otaGet('jf_ota_try');return t&&t.v===v?t.n||0:0};;
-const OTA_BOOT={manifestMs:4000,waitMs:20000,liveMs:8000,showAfterMs:250};;
-try{if(NATIVE()){const go=()=>otaBoot().then(r=>{if(r==='skip'||r==='fail')setTimeout(otaCheck,6000)}).catch(()=>setTimeout(otaCheck,6000));
+const OTA_BOOT={manifestMs:4000,waitMs:20000,liveMs:8000};;
+try{if(NATIVE()){const go=()=>otaBoot().then(r=>{if(r==='skip'||r==='fail')setTimeout(otaCheck,4000)}).catch(()=>setTimeout(otaCheck,6000));
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(go,0));else setTimeout(go,0)}
 }catch(e){__jfE(e)}
 try{(function(){if(!NATIVE()||!(window.Capacitor&&Capacitor.getPlatform&&Capacitor.getPlatform()==='android'))return;const Ap=plug('App');if(!Ap||!Ap.addListener)return;
@@ -5546,6 +5564,7 @@ try{HOME.querySelector('.modes').addEventListener('click',ev0=>{const m=ev0.targ
   if(mainLv()<EVT_LV){sTick();toast(T('Etkinlik sayfaları {n}. bölümde açılır.').replace('{n}',EVT_LV));return}
   evOpen(e)},true);
 }catch(e){__jfE(e)}
+const evInviteDue=()=>{const e=evNow();return !!e&&level<DAILY0&&mainLv()>=EVT_LV&&evCnt(e)===0&&!evSt(e).inv};;
 const _startEv=start;;
 try{start=function(lv,o){const r=_startEv.apply(this,arguments);const e=isEvt(lv)?evOf(lv):null;document.body.classList.toggle('evt',!!e);document.body.dataset.ev=e?e.id:'';evSnow(!!e&&e.id==='kar');return r};
 }catch(e){__jfE(e)}
@@ -5643,6 +5662,8 @@ try{ECO.kurtGun=2;
 try{try{const c=JSON.parse(localStorage.getItem('jf_eco')||'null');if(c&&typeof c.kurtGun==='number')ECO.kurtGun=c.kurtGun}catch(e){}
 }catch(e){__jfE(e)}
 const _contOff=continueOffer;;
+</script>
+<script>
 try{continueOffer=function(){const r=_contOff.apply(this,arguments);try{
   if(!offPrice('kurtarma')||!kurtHak())return r;const p=[...document.querySelectorAll('.pop')].pop();if(!p)return r;const bts=p.querySelector('.bts');if(!bts)return r;
   const L=level,st=S,c=document.createElement('div');c.className='kurt';
@@ -5653,8 +5674,6 @@ try{continueOffer=function(){const r=_contOff.apply(this,arguments);try{
   ST.kurtD.n++;saveST();try{ev('offer',L,0,null,null,'kurtarma')}catch(e){}
   }catch(e){if(window.__jfE)__jfE(e,'kurt')}return r};
 }catch(e){__jfE(e)}
-</script>
-<script>
 const _packGrant=packGrant;;
 try{packGrant=function(id,after){
   if(id==='kumbara')return kbGrant(after);if(id==='hosgeldin')return hgGrant(after);if(id==='kurtarma')return kurtGrant(after);
