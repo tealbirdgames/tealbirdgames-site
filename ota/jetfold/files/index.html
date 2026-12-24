@@ -1359,6 +1359,14 @@ body.ktpO #hAmb *,body.ktpO .aDust{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.ktp .btn.go:not(.off){animation:none}}
 .ktp .bt .btn{max-width:calc(100vw - 18px);font-size:min(23px,5.8vw)}@media(max-height:620px){.ktp .bt .btn{font-size:min(19px,5.8vw)}}
 
+/* 24 Dec 21:30 check of the whole game: the pilot line on the cover opens the notebook (name, trail, showcase); small phones */
+#home.hb .who{cursor:pointer;pointer-events:auto;min-height:27px}#home .whoE{width:14px;height:14px;margin-left:4px;vertical-align:-1px}
+@media(max-width:350px){.ktp .qpg span{display:none}.ktp .qpg button{padding:3px 9px;min-width:44px;justify-content:center}.bkT{padding-right:46px}}
+@media(min-width:351px) and (max-width:380px){.bkT{padding-right:44px}}
+@media(max-height:640px){.pop .note.na{max-height:calc(100vh - 24px);overflow-y:auto;padding-top:14px}.pop .note.na .naArt svg{height:56px}.pop:has(.note.na){padding-top:12px;padding-bottom:12px}}
+.pnl .row .rt{min-width:0;overflow-wrap:break-word}.pnl .row .rv{flex:0 1 auto;min-width:0;text-align:right}
+@media(max-width:350px){.bkT b{font-size:18px}.bkT span{font-size:14px}.pnl .row[data-k="fxq"]{gap:8px}.pnl .row[data-k="fxq"] .rt{flex:1 1 52%}.pnl .row[data-k="fxq"] .rv{flex:0 1 48%;white-space:normal;line-height:1.05}}
+
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
 </head>
@@ -3437,11 +3445,11 @@ function monthCup(ym){const id='ay_'+ym.replace('-','_'),m=+ym.split('-')[1];
 function dayMark(){const now=new Date(),ym=ymOf(now);ST.dd=ST.dd||{};const a=ST.dd[ym]=ST.dd[ym]||[];if(!a.includes(now.getDate()))a.push(now.getDate());
   ST.mcup=ST.mcup||{};if(a.length>=monDays(ym)&&!ST.mcup[ym]){ST.mcup[ym]=1;saveST();return monthCup(ym)}saveST();return null}
 function newBadges(){const out=[];BADGES.forEach(b=>{if(!ST.badges[b.id]&&b.ok()){ST.badges[b.id]=dayKey(new Date());out.push(b)}});if(out.length){saveST();dotUpd()}return out}
-</script>
-<script>
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);
   e.animate([{opacity:0,transform:'translateX(-50%) translateY(20px) rotate(-1deg)'},{opacity:1,transform:'translateX(-50%) rotate(-1deg)'}],{duration:220,easing:'cubic-bezier(.2,.8,.3,1)',fill:'both'});
   setTimeout(()=>e.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}).onfinish=()=>e.remove(),2400)}
+</script>
+<script>
 function openPanel(html){
   const p=document.createElement('div');p.className='pnl';p.innerHTML='<div class="pg"><div class="holes"></div><button class="x" aria-label="Kapat">'+XSVG+'</button>'+html+'</div>';
   document.body.appendChild(p);const pg=p.firstChild;sPaper();
@@ -3464,6 +3472,7 @@ function fxPick(done){const p=document.createElement('div');p.className='pop';
 function openSettings(){ac();
   const P=openPanel(T('<h2>Ayarlar</h2><div class="sub">Defterin arka kapağı</div>')+
     '<div class="sec">'+T('Oyun')+'</div>'+
+    '<div class="row" data-k="defter">'+RI.acc+'<span class="rt">'+T('Defterim')+'</span><span class="rv">'+(ST.name||'').replace(/</g,'')+' ›</span></div>'+
     '<div class="row" data-k="dil">'+RI.dil+'<span class="rt">'+T('Dil')+'</span><span class="rv">'+LANG_NAMES[LANG]+' ›</span></div>'+
     '<div class="row" data-k="ses">'+RI.ses+'<span class="rt">'+T('Ses')+'</span>'+chk(!muted)+'</div>'+
     '<div class="row" data-k="muz">'+RI.muz+'<span class="rt">'+T('Müzik')+'</span>'+chk(musicOn)+'</div>'+
@@ -3491,6 +3500,7 @@ function openSettings(){ac();
     '<div class="row" data-k="sart">'+RI.sart+T('<span class="rt">Kullanım şartları</span></div>')+
     (NATIVE()?'<div class="foot">Jetfold '+window.JF_VER+' · Tealbird Games</div>':T('<div class="foot">Jetfold · Tealbird Games · prototip 0.1<br><button data-k="silyukle">Prototip: oyunu silip yeniden yükle</button><br><button data-k="sifir">Prototip: her şeyi sıfırla</button></div>')));
   P.pg.addEventListener('click',e=>{const r=e.target.closest('[data-k]');if(!r)return;const k=r.dataset.k;
+    if(k==='defter'){P.close();setTimeout(openBook,280);return}
     if(k==='muz'){ac();setMusic(!musicOn);r.querySelector('.chk').classList.toggle('on',musicOn)}
     if(k==='ses'){muted=!muted;try{localStorage.setItem('kup_mute',muted?'1':'0')}catch(x){}r.querySelector('.chk').classList.toggle('on',!muted);if(!muted)sPop()}
     else if(k==='tit'){vibOn=!vibOn;try{localStorage.setItem('jf_vib',vibOn?'1':'0')}catch(x){}r.querySelector('.chk').classList.toggle('on',vibOn);sTick();haptic('tap')}
@@ -3518,17 +3528,18 @@ function openSettings(){ac();
     else if(k==='clget'){toast(T('Buluttaki kayıt aranıyor…'));iclRestore(r=>toast(r==='none'?(AND()?T('Google Play Games\'te kayıt bulunamadı. Oynadıkça ilerlemen otomatik kaydedilir.'):T('iCloud\'da kayıt bulunamadı. Oynadıkça ilerlemen otomatik kaydedilir.')):r==='same'?T('Her şey güncel ✓ Buluttaki kayıt bu telefondakinden ileride değil.'):(AND()?T('Google Play Games\'e bağlanılamadı. Biraz sonra tekrar dene.'):T('iCloud\'a ulaşılamadı. Biraz sonra tekrar dene.'))))}
   });
 }
+function stkSum(){const P=bookPages().slice(1);return[0,1].map(i=>P.reduce((n,q)=>n+pgCount(q)[i],0))}
 function openBook(){ac();
   const got=BADGES.filter(b=>ST.badges[b.id]).length,lv=Math.max(1,ST.maxLv+1);
   const P=openPanel(T('<h2>Pilot Defterim</h2><div class="sub">Uçuş kayıtların ve çıkartmaların</div>')+
     '<div class="pcard"><div class="top"><div class="av"><svg viewBox="0 0 100 100"><polygon points="50,12 80,86 50,72 20,86" fill="#FFFEF8" stroke="#3B3A44" stroke-width="5" stroke-linejoin="round"/><line x1="50" y1="16" x2="50" y2="72" stroke="#3B3A44" stroke-width="4"/></svg></div>'+
       T('<div style="flex:1"><input id="pname" maxlength="16" placeholder="Pilot adını yaz" value="')+(ST.name||'').replace(/"/g,'')+'"><div class="rk">'+rankOf(lv)+'</div></div></div>'+
-      '<div class="meta"><span><b>'+T('Pilot no')+'</b>JF-'+ST.no+T('</span><span><b>Defter açıldı</b>')+fmtDay(ST.since)+T('</span><span><b>Gün serisi</b>')+ST.days+T(' gün</span></div>')+
+      '<div class="meta"><span><b>'+T('Pilot no')+'</b>JF-'+ST.no+T('</span><span><b>Defter açıldı</b>')+fmtDay(ST.since||dayKey(new Date()))+T('</span><span><b>Gün serisi</b>')+(ST.days||1)+'</span></div>'+
       '<div class="pst">'+T('ONAYLI')+'</div><div class="nmErr"></div></div>'+
     T('<div class="sec">Vitrinim · profilinde herkes görür</div><div class="vit">')+[0,1,2].map(i=>{const s=getStk((ST.show||[])[i]);return'<button class="vs" data-v="'+i+'">'+(s?sticker(s,false):'<span>+</span>')+'</button>'}).join('')+T('</div><div class="bts"><button class="lnk" data-me="1">Profilimi başkaları gibi gör</button></div>')+
     T('<div class="sec">Uçuş kayıtları</div><table class="log">')+
       [[T('Bitirilen bölüm'),ST.wins],[T('Hiç çarpmadan biten'),ST.perfect],[T('Biten zor bölüm'),ST.hard],[T('Uçurulan uçak'),ST.planes],[T('En uzun kayıpsız seri'),ST.best],[T('Ulaşılan bölüm'),lv]].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table>'+
-    T('<div class="sec">Çıkartmalar</div><div class="bkRow"><button class="btn" data-al="1">Çıkartma Albümü · ')+[...ALB,...BADGES].filter(b=>ST.badges[b.id]).length+'/'+(ALB.length+BADGES.length)+'</button></div>'+
+    T('<div class="sec">Çıkartmalar</div><div class="bkRow"><button class="btn" data-al="1">Çıkartma Albümü · ')+stkSum().join('/')+'</button></div>'+
     trailSec());
   const inp=P.pg.querySelector('#pname'),er=P.pg.querySelector('.nmErr');
   inp.addEventListener('input',()=>{const v=inp.value.trim(),m=nameProblem(v);er.textContent=m||(v?T('✓ Uygun'):'');er.className='nmErr'+(m?' bad':v?' ok':'');if(!m){ST.name=v;saveST();if(homeOn)homeFill()}});
@@ -3651,7 +3662,7 @@ function homeFill(){lvCatchUp();try{homeAmb()}catch(e){}try{fxProbe()}catch(e){}
   // the cover is the sticker book (4 Dec): a little label says how full it is, a tap opens it
   try{const P=bookPages().slice(1),got=P.reduce((n,q)=>n+pgCount(q)[0],0),tot=P.reduce((n,q)=>n+pgCount(q)[1],0);
     HOME.querySelector('.cvCnt').innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#F2C94C" stroke="#2B3A55" stroke-width="2"/><path d="M12 7l1.5 3.2 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z" fill="#FFFEF8" stroke="#2B3A55" stroke-width="1.2" stroke-linejoin="round"/></svg><span>'+T('Çıkartmalar')+' <b>'+got+'/'+tot+'</b></span>'}catch(e){}
-  HOME.querySelector('.who').innerHTML=T('Pilot: <b>')+(ST.name||T('adsız pilot')).replace(/</g,'')+'</b> · '+(ST.lg&&ST.lg.j&&myTier()>0&&typeof lgTitle==='function'?lgTitle(myTier()):rankOf(level));
+  HOME.querySelector('.who').innerHTML=T('Pilot: <b>')+(ST.name||T('adsız pilot')).replace(/</g,'')+'</b><svg class="whoE" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z" fill="#FFE08A" stroke="#2B3A55" stroke-width="2" stroke-linejoin="round"/></svg> · '+(ST.lg&&ST.lg.j&&myTier()>0&&typeof lgTitle==='function'?lgTitle(myTier()):rankOf(level));
   const ml=mainLv(),hw=worldOf(Math.min(ml,WMAX*30));HOME.querySelector('.lv').innerHTML=worldBadge(hw,34)+'<span>'+T(WORLDS[hw].n)+' · '+T('Bölüm ')+ml+'</span><b class="lvmap">'+T('Harita')+' ›</b>';
   const CAL='<svg viewBox="0 0 34 34"><rect x="4" y="7" width="26" height="23" rx="3" fill="#FFFEF8" stroke="#2B3A55" stroke-width="2"/><rect x="4" y="7" width="26" height="7" rx="2" fill="#E5484D" stroke="#2B3A55" stroke-width="2"/><text x="17" y="27" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="11" fill="#2B3A55">'+new Date().getDate()+'</text></svg>';
   const CUP='<svg viewBox="0 0 34 34"><path d="M10 6h14v7a7 7 0 0 1-14 0z" fill="#F2C94C" stroke="#2B3A55" stroke-width="2" stroke-linejoin="round"/><path d="M10 9H5q0 7 6 7M24 9h5q0 7-6 7" fill="none" stroke="#2B3A55" stroke-width="2"/><path d="M17 20v5M11 29h12l-2-4h-8z" fill="#F2C94C" stroke="#2B3A55" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -3760,7 +3771,7 @@ function openAccount(nudge){ac();
     else if(a==='del'){if(b.dataset.sure){ST.acct=null;saveST();P.close();toast(T('Deneme: gerçek oyunda hesabın ve buluttaki tüm verilerin silinir.'))}else{b.dataset.sure=1;b.textContent=T('Emin misin? Silmek için tekrar dokun')}}
   });
 }
-function weekLeft(){const d=new Date(),start=Date.UTC(2026,0,1)+(weekNum()+1)*4*864e5,end=new Date(start+d.getTimezoneOffset()*6e4),ms=end-d,h=Math.max(0,Math.floor(ms/36e5));return Math.floor(h/24)+T(' gün ')+(h%24)+T(' sa')}
+function weekLeft(){const d=new Date(),start=Date.UTC(2026,0,1)+(weekNum()+1)*4*864e5,end=new Date(start+d.getTimezoneOffset()*6e4),ms=end-d,h=Math.max(0,Math.floor(ms/36e5));return Math.floor(h/24)+T(' gün ')+(h%24)+T(' sa').replace(/^ /,'\u00a0')}
 function lgEmblem(k,sz){const g=LEAGUES[k];return'<svg viewBox="0 0 64 72" width="'+sz+'" height="'+(sz*1.12)+'"><path d="M32 4l24 9v20c0 17-11 28-24 35C19 61 8 50 8 33V13z" fill="'+g.c+'" stroke="'+g.e+'" stroke-width="4" stroke-linejoin="round"/><path d="M32 4l24 9v20c0 17-11 28-24 35" fill="rgba(255,255,255,.25)"/><polygon points="32,20 44,48 32,42 20,48" fill="#FFFEF8" stroke="#2B3A55" stroke-width="2.5" stroke-linejoin="round"/>'+(k>=3?'<path d="M14 10l3 4M50 10l-3 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>':'')+'</svg>'}
 function tourTick(){if(!TR.run||!isTour(level))return;$('lvlTxt').innerHTML=lvName(level)+'<span class="tClock">'+fmtT(tourMs())+'</span>'}
 function tourCrash(){if(!TR.run)return;TR.pen+=10000;const s=document.createElement('div');s.className='tPen';s.textContent=T('+10 sn');$('lvlTxt').parentNode.appendChild(s);
@@ -4340,12 +4351,14 @@ function pulNeed(s,pg,buy){const p=document.createElement('div');p.className='po
     const a=p.querySelector('.ad');if(a)a.onclick=()=>{ac();rekGo(a,p.querySelector('.mkPrev'),()=>{if(p.isConnected)draw();pg&&pg()})};
     p.querySelector('.rkP').onclick=()=>{ac();close();pg&&pg('pul',gap())};p.querySelector('.lnk').onclick=()=>{ac();close()}};
   p.onclick=e=>{if(e.target===p)close()};draw()}
-function rekTip(){const b=$('pulBtn'),o=$('rekTip');const free=rekOn()&&typeof homeOn!=='undefined'&&homeOn&&!document.querySelector('.pop,.pnl')&&!document.body.classList.contains('ktpO')&&!adOpen;
+function rekTip(){const b=$('pulBtn'),o=$('rekTip');const free=rekOn()&&typeof homeOn!=='undefined'&&homeOn&&!document.querySelector('.pop,.pnl,.sbk')&&!document.body.classList.contains('ktpO')&&!HOME.classList.contains('edit')&&!adOpen;
   if(o){if(!free)o.remove();return}
   if(!free||!b||ST.rkE||!ST.pulInit||mainLv()<=10||!rekLeft())return;const d=dayKey(new Date()),k=ST.rkS||{n:0};if(k.d===d||k.n>=3)return;
   if(!rekTip.t){rekTip.t=Date.now();return}if(Date.now()-rekTip.t<2500)return; // the home has stood still for a moment
   const r=b.getBoundingClientRect();if(!r.width)return;ST.rkS={d,n:k.n+1};saveST();const t=document.createElement('button');t.id='rekTip';t.innerHTML='<i></i>'+PLYI+' <span>'+T('Reklam izle, pul kazan')+'</span>';document.body.appendChild(t);
   const w=t.offsetWidth,W=innerWidth,x=Math.max(8,Math.min(W-w-8,r.left+r.width/2-w/2)),up=r.top>innerHeight*.5;t.style.left=x+'px';t.style.top=(up?r.top-t.offsetHeight-11:r.bottom+11)+'px';t.classList.toggle('up',up);t.firstChild.style.left=(r.left+r.width/2-x-7)+'px';
+  // the label on the town book waits while the bubble lies over it
+  const g=document.querySelector('#home .hbG'),q=g&&g.getBoundingClientRect(),c=t.getBoundingClientRect();if(q&&q.left<c.right+4&&q.right>c.left&&q.top<c.bottom+18&&q.bottom>c.top){g.style.transition='opacity .2s';g.style.opacity=0;const iv=setInterval(()=>{if(!t.isConnected){clearInterval(iv);g.style.opacity=''}},150)}
   t.animate([{transform:'translateY('+(up?-16:16)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:RM?1:240,easing:'cubic-bezier(0,0,.2,1)',fill:'both'});try{ev('rek_tip',mainLv(),k.n+1,0)}catch(e){}
   t.onclick=()=>{ac();t.remove();try{ev('rek_tip',mainLv(),k.n+1,1)}catch(e){}openMarket('pul')};setTimeout(()=>{if(t.isConnected)t.animate([{opacity:1},{opacity:0}],{duration:RM?1:200,fill:'forwards'}).onfinish=()=>t.remove()},9000)}
 function mkLead(){const l=mkLeadId(),h=typeof hgCard==='function'?hgCard():'';return l||h?'<div class="mkPacks">'+(l?mkPk([l]):'')+h+'</div>':''}
@@ -5037,7 +5050,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.62';
+try{window.JF_VER='1.0.63';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -6832,7 +6845,8 @@ try{if(KIT.on()){
     HOME.classList.add('hb');HOME.insertBefore(Z,cv);N.appendChild(cv);C.append(HOME.querySelector('.lv'),K);Z.append(B,N,C);lb.insertBefore(lv,lb.querySelector('.who'));B.setAttribute('aria-label',T('Köy kitabı'));B.innerHTML='<span class="hbV"><span class="cv"></span></span><i class="hbG"></i>';K.textContent=T('Kitaplık');
     const pt=mk('span','hbP');$('playBtn').appendChild(pt);
     B.onclick=()=>{if(HOME.classList.contains('edit')||!homeOn)return;if(!(ST.maxLv>0)){sTick();B.animate([{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'0'}],{duration:260});toast(KIT.label()[0]);return}KIT.open()};K.onclick=()=>KIT.shelf();
-    N.addEventListener('click',e=>{if(HOME.classList.contains('edit')||!homeOn||e.target.closest('.who,.cvCnt,.cst'))return;e.stopPropagation();playFromHome()},true);
+    // 24 Dec 21:30: with the two-book home the "Defterim" button went and the pilot's notebook (name, flight trail, showcase) could not be reached any more; the pilot line opens it
+    N.addEventListener('click',e=>{if(HOME.classList.contains('edit')||!homeOn)return;if(e.target.closest('.who')){e.stopPropagation();openBook();return}if(e.target.closest('.who,.cvCnt,.cst'))return;e.stopPropagation();playFromHome()},true);
     const _hf=homeFill;homeFill=function(){const r=_hf.apply(this,arguments);try{if(!KIT.isOpen())KIT.setHome();const ml=mainLv(),w=worldOf(Math.min(ml,WMAX*30));lv.innerHTML='<small></small><b></b>';lv.firstChild.textContent=T(WORLDS[w].n);lv.lastChild.textContent=T('Bölüm ')+ml;pt.textContent=' · '+T('Bölüm ')+ml;
       const[t,c]=KIT.label(),g=B.querySelector('.hbG');g.textContent=t;g.className='hbG '+c;HOME.querySelector('.cvCnt').classList.toggle('nw',$('bookDot').classList.contains('on'));
       const M=HOME.querySelector('.modes');M.classList.toggle('hbE',![...M.children].some(e=>!e.classList.contains('lk')));homeFit();
