@@ -1348,6 +1348,17 @@ body.ktpO #hAmb *,body.ktpO .aDust{animation-play-state:paused!important}
 .cv .win .kp{left:0;width:100%;height:100%;object-fit:cover}.cv .gd.g1{justify-content:center}.cv .gd.g1 i{width:42%}
 .kShG .cvS.cv{background:radial-gradient(120% 90% at 30% 10%,var(--c1,#C75B4C),var(--c2,#A9443A) 60%,var(--c3,#8E3B32));display:block}.kShG .lk .cvS.cv{filter:grayscale(.75) brightness(1.12) opacity(.75)}
 
+/* 24 Dec 20:10: the way on. Same look as the "Uç!" on the home, it breathes; a paper hand points when the player waits */
+.ktp .bt .btn,.ktp .ch.cs .btn{background:linear-gradient(#FFE58C,#FFCB47);box-shadow:0 3px 0 #C98A1B,0 7px 14px rgba(60,30,5,.42)}
+.ktp .bt .btn{min-height:60px;font-size:23px;padding:10px 26px}.ktp .bt .btn svg{width:27px;height:27px}.ktp .bt .btn span{white-space:nowrap}
+@keyframes ktGo{0%,46%,100%{scale:1}20%{scale:1.055}}
+.ktp .btn.go:not(.off){animation:ktGo 1.7s cubic-bezier(.45,0,.4,1) .9s infinite}
+.ktp .khd{position:fixed;width:44px;height:57px;z-index:9;pointer-events:none;transform-origin:50% 4%;filter:drop-shadow(1px 3px 2px rgba(60,35,10,.35))}.ktp .khd svg{width:100%;height:100%;display:block}
+.ktp.k_win .tab.on svg{opacity:0}.ktp.e0 .ear{display:none}
+@media(max-height:620px){.ktp .bt .btn{min-height:50px;font-size:19px}}
+@media (prefers-reduced-motion:reduce){.ktp .btn.go:not(.off){animation:none}}
+.ktp .bt .btn{max-width:calc(100vw - 18px);font-size:min(23px,5.8vw)}@media(max-height:620px){.ktp .bt .btn{font-size:min(19px,5.8vw)}}
+
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
 </head>
@@ -5026,7 +5037,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.61';
+try{window.JF_VER='1.0.62';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -5041,7 +5052,7 @@ const EV_URL='https://tealbirdgames.com/api/jf-ev';;
 let EVQ=[],evT=0;;
 const evN=v=>v==null||!isFinite(v)?null:Math.round(v);;
 const META_LV=[10,30,60,100,150,200,300];;
-try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(typeof evPageLeft==='function')evPageLeft();evFlush(true)}});
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(typeof evPageLeft==='function')evPageLeft();if(typeof KIT!=='undefined'&&KIT&&KIT.left)KIT.left();evFlush(true)}});
 }catch(e){__jfE(e)}
 try{(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(fsGuard,300));
 }catch(e){__jfE(e)}
@@ -6641,19 +6652,34 @@ function coat(b,n,c){const k=PL[b][0]+n;if(!c||!DYE[k]||DC[k+c])return Promise.r
 const coats=()=>within(Promise.all(V().b.map((n,b)=>n==null?0:coat(b,n,V().c[b]||0))),1200);
 /* ---- the screen around the book ---- */
 const nap=ms=>new Promise(r=>setTimeout(r,RM?1:ms)),find=id=>{for(const s of /^(b\d|x\d+)$/.test(id)&&S.length?[S[Math.round(page)]]:S){const o=s.it.find(i=>i.id===id);if(o)return[s,o]}return[S[0],{}]};
+const FLY='<svg viewBox="0 0 24 24"><path d="M3 12l18-8-6 17-3-7z" fill="#FFFEF8" stroke="#2B3A55" stroke-width="2" stroke-linejoin="round"/><path d="M12 14l9-10" stroke="#2B3A55" stroke-width="1.6"/></svg>';
 const okk=v=>$('ok').classList.toggle('off',!v),XB='<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#2B3A55" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const PHO='<svg viewBox="0 0 24 24" fill="none" stroke="#2B3A55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="8" height="16" rx="2" transform="rotate(14 12 12)"/><path d="M3 9c-1 2-1 4 0 6M21 9c1 2 1 4 0 6"/></svg>';
 function homeT(){if(hm<=0||!HP)return'';const p=HP,k=hm,c=-L*.42+L*.5;return`translate3d(${(p.x*k).toFixed(1)}px,${((p.y-foldY-c)*k).toFixed(1)}px,0) translateY(${c.toFixed(1)}px) rotate(${(p.r*k).toFixed(2)}deg) scale(${mix(1,p.w/(W+18),k).toFixed(4)}) translateY(${(-c).toFixed(1)}px) `}
-function ui(){if(!ROOT)return;const op=lid===1,P=$('pg');if(MODE==='town'){P.innerHTML='';SP.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML='<img src="'+TR['s_'+p.ic]+'" alt=""><span></span>';b.lastChild.textContent=p.n();b.className=(i===Math.round(page)?'on':'')+(i>unl?' lk':'');b.onclick=()=>{ac();turn(i)};P.appendChild(b)});P.classList.toggle('lg',SP.reduce((q,p)=>q+p.n().length,0)>17);$('rw').classList.toggle('off',!op);$('dz').classList.toggle('off',!op||!own.has('b0'));if(lid===0)goHome()}}
+function ui(){if(!ROOT)return;ROOT.classList.toggle('e0',MODE==='win'&&unl<1);const op=lid===1,P=$('pg');if(MODE==='town'){P.innerHTML='';SP.forEach((p,i)=>{const b=document.createElement('button');b.innerHTML='<img src="'+TR['s_'+p.ic]+'" alt=""><span></span>';b.lastChild.textContent=p.n();b.className=(i===Math.round(page)?'on':'')+(i>unl?' lk':'');b.onclick=()=>{ac();turn(i)};P.appendChild(b)});P.classList.toggle('lg',SP.reduce((q,p)=>q+p.n().length,0)>17);$('rw').classList.toggle('off',!op);$('dz').classList.toggle('off',!op||!own.has('b0'));if(lid===0)goHome()}}
 const opts=(h,k)=>new Promise(r=>{const c=$('ch');c.innerHTML=h;c.className='ch'+(k||'');$('rw').classList.add('gone');$('bt').classList.add('gone');[...c.querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{ac();c.className='ch gone';c.innerHTML='';$('rw').classList.remove('gone');$('bt').classList.remove('gone');play('tick');r(i)})});
 const cards=(b,cur)=>[0,1,2].map(i=>'<button class="cd'+(i===cur?' on':'')+'" aria-label="'+(i+1)+'"><img src="'+TR[PL[b][0]+i]+'" alt=""></button>').join('');
 function keepU(){if(MODE!=='town')return;const u=V().u;keepK().forEach(q=>{if(own.has(q))u[q]=U[q]>.5?1:0});saveST()}
+/* 24 Dec 20:10 (data of the first 8 players with the book: 5 of 7 records ended on it, and "Uç!" was pressed 22-38 s after the sun was up): the way on has to be
+   seen without reading, also by those whose language the game does not speak. A paper hand (the one of page 1) shows the movement and goes at the first touch; the
+   button that leads on breathes. STP = what the book is waiting for; left() tells it when the game is put away while a book is open. */
+let STP='',TOK=0,TCH=0,SEEN=0,OUT=0;
+const HND='<svg viewBox="0 0 40 52"><rect x="11" y="44" width="20" height="7" rx="2" fill="#9FD3F0" stroke="#5C5242" stroke-width="1.6"/><path d="M9 44 C6 36 5 30 8 26 C9 24 12 24 13 26 L13 24 C13 21 17 21 17 24 L17 3.5 C17 0.5 23 0.5 23 3.5 L23 22 C24 20 28 20 28 23 L28 24 C29 22 33 22 33 25 L33 36 C33 40 32 42 31 44 Z" fill="#FFF8E8" stroke="#5C5242" stroke-width="1.8" stroke-linejoin="round"/><path d="M17 14 L23 14" stroke="rgba(92,82,66,.35)" stroke-width="1"/></svg>';
+/* kind 'cek' = pulls down, else taps; get() gives the elements to point at, one after another. Returns the function that takes the hand away. */
+function hand(kind,get,wait){const R0=ROOT;let e=null,i=0,dead=0,t=0;const stop=()=>{if(dead)return;dead=1;clearTimeout(t);R0.removeEventListener('pointerdown',stop,true);if(e){const q=e;e=null;q.getAnimations().forEach(a=>a.cancel());q.remove()}};
+  const step=()=>{if(dead||ROOT!==R0){stop();return}const L0=get().filter(x=>x&&x.isConnected);if(!L0.length||document.hidden){t=setTimeout(step,400);return}
+    const b=L0[i++%L0.length].getBoundingClientRect();if(!e){e=el('khd',R0,HND)}const x=b.left+b.width*(kind==='uc'?.94:.5),y=kind==='cek'?b.bottom-22:b.top+b.height*(kind==='uc'?.5:.78);px(e,{left:x-22+'px',top:y-2+'px'});
+    if(RM){t=setTimeout(step,1600);return}
+    const A=kind==='cek'?[{opacity:0,transform:'translateY(-6px)',easing:'ease-out'},{opacity:1,transform:'none',offset:.14,easing:'cubic-bezier(.3,0,.4,1)'},{opacity:1,transform:'scale(.93)',offset:.24,easing:'cubic-bezier(.45,0,.35,1)'},{opacity:1,transform:'translateY(44px) scale(.93)',offset:.66,easing:'ease-in'},{opacity:0,transform:'translateY(48px)',offset:.8},{opacity:0,transform:'translateY(48px)'}]
+      :[{opacity:0,transform:'translate(5px,12px)',easing:'cubic-bezier(.2,.8,.3,1)'},{opacity:1,transform:'none',offset:.24,easing:'cubic-bezier(.5,0,.8,.5)'},{opacity:1,transform:'translateY(-3px) scale(.9)',offset:.38,easing:'cubic-bezier(.2,.6,.4,1)'},{opacity:1,transform:'none',offset:.58},{opacity:1,transform:'none',offset:.76,easing:'ease-in'},{opacity:0,transform:'translate(5px,10px)'}];
+    const ms=kind==='cek'?1500:1050;e.animate(A,{duration:ms,fill:'both'});if(kind==='sec'){const c=L0[(i-1)%L0.length];c.animate([{transform:'none'},{transform:'scale(.94)',offset:.4},{transform:'scale(1.05)',offset:.62},{transform:'none'}],{duration:620,delay:ms*.24,easing:'ease-out'})}t=setTimeout(step,ms+(kind==='uc'?700:90))};
+  R0.addEventListener('pointerdown',stop,true);t=setTimeout(step,wait);return stop}
 /* waits for the player's own hand; after a while the book does it itself, so nobody gets stuck */
 const byHand=(test,auto,ms)=>new Promise(r=>{busy=0;let t=0;const R0=ROOT,k=async()=>{if(ROOT!==R0)return r(0);if(test()&&!busy)return r(1);if(!document.hidden&&!dr)t+=60;if(t>ms&&!dr&&!busy){await auto();return r(0)}setTimeout(k,60)};k()});
 const peek=async()=>{const p0=Math.floor(page);busy=1;play('paper');await tw(1300,u=>{page=u<1?p0+.17*Math.sin(u*Math.PI)+1e-6:p0});busy=0};
 const popIn=async id=>{const[,o]=find(id);own.add(id);GH.delete(id);o.pop=0;play('paper');await tw(560,u=>{o.pop=E.back(u)});o.pop=1;play('win');haptic('unlock')};
-async function pullIt(id,ms){const[,o]=find(id);U[id]=0;own.add(id);o.pop=1;play('paper');say(T('Dili aşağı çek'));const n=setInterval(()=>{if(U[id]===0&&!dr)tw(560,u=>{o.nud=Math.sin(u*Math.PI)*15}).then(()=>o.nud=0)},1200);
-  const h=await byHand(()=>U[id]>=.999,()=>settle(id,1,o),ms);clearInterval(n);o.nud=0;try{ev('kit_cek',ST.maxLv||0,h,0,0,id)}catch(e){}await nap(200);say(nmOf(id))}
+async function pullIt(id,ms){const[,o]=find(id);U[id]=0;own.add(id);o.pop=1;play('paper');say(T('Dili aşağı çek'));STP='cek';const hs=hand('cek',()=>[o.tab&&o.tab.firstChild],id==='gunes'?800:2600);const n=setInterval(()=>{if(U[id]===0&&!dr)tw(560,u=>{o.nud=Math.sin(u*Math.PI)*15}).then(()=>o.nud=0)},1200);
+  const h=await byHand(()=>U[id]>=.999,()=>{hs();return settle(id,1,o)},ms);clearInterval(n);hs();o.nud=0;try{ev('kit_cek',ST.maxLv||0,h,0,0,id)}catch(e){}await nap(200);say(nmOf(id))}
 /* the decorating table (24 Dec 2026 11:18 and 12:08, Cem). First icons: the buildings (three designs, five coats); last icon: decorations. Everything can be tried on
    its place for nothing; only "Al" takes stamps, and what is bought stays. What the levels give stays free: that is what brings players back. The first cheap thing is
    a present, so everybody has once made something his own. "Bitti" puts back whatever was only tried. */
@@ -6700,11 +6726,11 @@ async function deco(b0){if(DK){if(typeof b0==='number')DK(b0);return}if(busy||to
   DK=sel;await sel(b0);await new Promise(r=>{one('.btn.ok').onclick=()=>{ac();r()};const iv=setInterval(()=>{if(ROOT!==R0){clearInterval(iv);r()}else if(bal!==pulBal())bill()},400)});await undo();DK=null;pick=0;tour=0;if(ROOT!==R0)return;saveST();try{ev('kit_sus',ST.maxLv||0,v.x.length,v.c.filter(Boolean).length)}catch(e){}c.className='ch gone';c.innerHTML='';R0.classList.remove('dko','dks');play('tick');ui()}
 /* trying on: a tapped design stands up on its place, another tap changes it, nothing is settled before "Bunu kur" */
 let pick=0,TRY=0;
-function choose(b,cur){return new Promise(res=>{const R0=ROOT,id='b'+b,o=find(id)[1],c=$('ch');let shown=cur,want=cur,run=0;TRY=0;pick=1;
-  c.innerHTML='<div class="cr">'+cards(b,cur)+'</div><button class="btn'+(cur<0?' off':'')+'">'+T('Bunu kur')+'</button>';c.className='ch cs';$('rw').classList.add('gone');$('bt').classList.add('gone');const B=c.querySelector('.btn'),C=[...c.querySelectorAll('.cd')];
+function choose(b,cur){return new Promise(res=>{const R0=ROOT,id='b'+b,o=find(id)[1],c=$('ch');let shown=cur,want=cur,run=0,hs=()=>{};TRY=0;pick=1;STP='sec';
+  c.innerHTML='<div class="cr">'+cards(b,cur)+'</div><button class="btn'+(cur<0?' off':'')+'">'+T('Bunu kur')+'</button>';c.className='ch cs';$('rw').classList.add('gone');$('bt').classList.add('gone');const B=c.querySelector('.btn'),C=[...c.querySelectorAll('.cd')];hs=hand('sec',()=>want<0?C:[],ST.maxLv<8?900:3500);
   const go=async()=>{if(run)return;run=1;while(want!==shown&&ROOT===R0){const k=want;play('paper');if(shown>=0)await tw(140,u=>{o.pop=1-u});if(ROOT!==R0)return;setDes(b,k);own.add(id);o.pop=0;haptic('tick');await tw(400,u=>{o.pop=E.back(u)});o.pop=1;shown=k}run=0};
-  C.forEach((e,i)=>e.onclick=()=>{ac();if(want===i)return;want=i;TRY++;C.forEach((q,j)=>q.classList.toggle('on',j===i));B.classList.remove('off');go()});
-  B.onclick=async()=>{ac();if(want<0||!pick)return;pick=0;B.classList.add('off');while((run||want!==shown)&&ROOT===R0)await nap(40);c.className='ch gone';c.innerHTML='';$('rw').classList.remove('gone');$('bt').classList.remove('gone');play('win');haptic('unlock');wobble([id],6,520);res(want)};
+  C.forEach((e,i)=>e.onclick=()=>{ac();if(want===i)return;want=i;TRY++;C.forEach((q,j)=>q.classList.toggle('on',j===i));B.classList.remove('off');B.classList.add('go');STP='kur';hs();hs=hand('uc',()=>pick?[B]:[],5000);go()});
+  B.onclick=async()=>{ac();if(want<0||!pick)return;pick=0;hs();B.classList.add('off');while((run||want!==shown)&&ROOT===R0)await nap(40);c.className='ch gone';c.innerHTML='';$('rw').classList.remove('gone');$('bt').classList.remove('gone');play('win');haptic('unlock');wobble([id],6,520);res(want)};
   const iv=setInterval(()=>{if(ROOT!==R0){clearInterval(iv);pick=0;res(Math.max(0,want))}},500)})}
 function mount(mode,home){unmount();MODE=mode;const e=ROOT=document.createElement('div');e.className='ktp k_'+mode+(home?' hmO':'');
   e.innerHTML='<div data-k="stage"><div data-k="book"></div></div><canvas data-k="fx"></canvas><div class="un" data-k="un"><div class="msg" data-k="msg" aria-live="polite"></div>'+(mode==='town'?'<button class="dz off" data-k="dz">'+BRU+'<span></span></button><div class="rw off" data-k="rw"><div class="qpg" data-k="pg"></div><button class="x tl gone" data-k="tl" aria-label="'+T('Telefon hareketini aç')+'">'+PHO+'</button><button class="x" data-k="x" aria-label="'+T('Kapat')+'">'+XB+'</button></div>':'')+'<div class="ch gone" data-k="ch"></div>'+(mode==='win'?'<div class="bt" data-k="bt"><button class="btn off" data-k="ok"></button></div>':'')+'</div>';
@@ -6733,13 +6759,13 @@ async function win(L,Q,done){let fin=0;const t0=Date.now(),end=()=>{if(fin)retur
     const n=itemAt(L),dog=CB==='o'&&dogDue(),K=K0(),v=V();own=ownNow();GH=ghosts();unl=unlN();K.l=L;if(n){give(v,n);if(n.gh&&!v.p.kopek)K.dg=dayNum()}if(dog)v.p.kopek=1;pins();saveST();try{dotUpd()}catch(e){}ev('kas_win',L,n?1:0,dog?1:0);
     if(!await within(load(),1500)){end();return}await coats();
     const id=n&&(n.d||n.p||(n.b!=null?'b'+n.b:null)),at=!n||n.ask||n.peek||n.gold?0:n.turn?n.turn-1:n.b!=null?(CB==='o'&&n.b===2?1:0):Math.max(0,SP.findIndex(p=>p.s.some(q=>q.id===id)));
-    page=at;hm=0;tour=1;turned=1;mount('win');const R0=ROOT,gone=()=>ROOT!==R0,B=$('stage');$('ok').textContent=L>=30*NB()?T('Devam'):T('Uç!')+' · '+T('Bölüm ')+(L+1);
+    page=at;hm=0;tour=1;turned=1;mount('win');const R0=ROOT,gone=()=>ROOT!==R0,B=$('stage');$('ok').innerHTML=L>=30*NB()?T('Devam'):FLY+'<span>'+T('Uç!')+' · '+T('Bölüm ')+(L+1)+'</span>';STP='ac';SEEN=Date.now();OUT=0;R0.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-k=ok]'))TCH++},true);
     say(L===1?T('Burası senin köyün. Her bölümde büyüyecek.'):l0===1?T('Yeni kitap: {s}').replace('{s}',T(BO.n)):'');if(!RM)tw(380,u=>{B.style.transform=u<1?`translateY(${((1-E.out(u))*innerHeight*.55).toFixed(1)}px)`:''});await nap(200);await openBook();if(gone()){end();return}await nap(L===1?500:80);
     if(n){
-      if(n.turn){unl=n.turn;say(T('Yeni sayfa: yukarı çevir'));await byHand(()=>page===n.turn,()=>turn(n.turn),6500);if(gone()){end();return}await nap(120)}
+      if(n.turn){unl=n.turn;ui();STP='cevir';say(T('Yeni sayfa: yukarı çevir'));await byHand(()=>page===n.turn,()=>turn(n.turn),6500);if(gone()){end();return}await nap(120)}
       if(n.d){await pullIt(n.d,7000);if(gone()){end();return}if(n.more){const f=find(n.more)[1];f.k0=0;own.add(n.more);busy=1;await tw(950,u=>{f.k0=u});f.k0=1;busy=0;play('win');haptic('unlock');say(T('Güneş ve yağmur: gökkuşağı!'));await nap(700)}}
       else if(n.b!=null){say(T('Hangisini kuralım?'));const c=await choose(n.b,-1);if(gone()){end();return}v.b[n.b]=c;v.o[n.b+'d'+c]=1;saveST();ev('kas_bina',L,n.b+1,c+1,TRY);say(BNM[n.b]());try{confetti()}catch(e){}}
-      else if(n.ask){const o=find('kopek')[1];tw(600,u=>{o.hop=Math.abs(Math.sin(u*Math.PI*2))*10}).then(()=>o.hop=0);say(T('Yarın biri geliyor, haber verelim mi?'));ST.nfA1='asked';ev('notif_ask',L,1,0);const c=await opts('<button class="btn">'+T('Haber ver')+'</button><button class="btn b2">'+T('Gerek yok')+'</button>');ST.nfA1=c?'no':'yes';saveST();ev(c?'notif_no':'notif_yes',L,1);if(!c&&typeof notifSchedule==='function')setTimeout(()=>{try{notifSchedule(true)}catch(e){}},300);if(gone()){end();return}}
+      else if(n.ask){const o=find('kopek')[1];tw(600,u=>{o.hop=Math.abs(Math.sin(u*Math.PI*2))*10}).then(()=>o.hop=0);STP='haber';say(T('Yarın biri geliyor, haber verelim mi?'));ST.nfA1='asked';ev('notif_ask',L,1,0);const c=await opts('<button class="btn">'+T('Haber ver')+'</button><button class="btn b2">'+T('Gerek yok')+'</button>');ST.nfA1=c?'no':'yes';saveST();ev(c?'notif_no':'notif_yes',L,1);if(!c&&typeof notifSchedule==='function')setTimeout(()=>{try{notifSchedule(true)}catch(e){}},300);if(gone()){end();return}}
       else if(n.gold){await nap(300);say(CB==='o'?T('Okul kitabı bitti!'):T('Kitap tamam!'));try{confetti()}catch(e){}await nap(1000);await closeBook();if(gone()){end();return}$('book').querySelector('.cv').classList.add('gld');gold(1);play('win');haptic('unlock');say(T('Kitap tamam!'))}
       else if(id){busy=1;await popIn(id);busy=0;say(nmOf(id))}
       if(n.gh&&!v.p.kopek){await nap(350);GH.add('kopek');const o=find('kopek')[1];o.pop=0;await tw(380,u=>{o.pop=E.out(u)});o.pop=1;say(T('Bu kim? Yarın gelecek.'));await nap(300)}
@@ -6747,16 +6773,19 @@ async function win(L,Q,done){let fin=0;const t0=Date.now(),end=()=>{if(fin)retur
     if(gone()){end();return}
     if(dog){if(page!==0){await turn(0);await nap(100)}busy=1;await popIn('kopek');busy=0;poke(...find('kopek'));say(T('Günaydın! {s} geldi.').replace('{s}',nmOf('kopek')))}
     const x=next(l0);
-    if(gone()){end();return}busy=0;okk(1);if(x&&!dog)setTimeout(()=>{if(!gone()&&!n.gh)say(inT(x))},n&&n.peek?0:900);
-    await new Promise(r=>{$('ok').onclick=()=>{ac();okk(0);r()};const iv=setInterval(()=>{if(gone()){clearInterval(iv);r()}},500)});
-    if(gone()){end();return}while(busy&&!gone())await nap(50);dr=null;say('');if(lid===1)await closeBook();ev('kit_ms',L,Date.now()-t0);if(!gone())unmount();end()
+    if(gone()){end();return}busy=0;okk(1);$('ok').classList.add('go');STP='uc';TOK=Date.now();TCH=0;const hs=hand('uc',()=>[$('ok')],L<4?3200:7000);if(x&&!dog)setTimeout(()=>{if(!gone()&&!n.gh)say(inT(x))},n&&n.peek?0:900);
+    await new Promise(r=>{$('ok').onclick=()=>{ac();hs();okk(0);TOK=Date.now()-TOK;STP='kapan';r()};const iv=setInterval(()=>{if(gone()){clearInterval(iv);r()}},500)});
+    if(gone()){end();return}while(busy&&!gone())await nap(50);dr=null;say('');if(lid===1)await closeBook();ev('kit_ms',L,Date.now()-t0,TOK,TCH);if(!gone())unmount();end()
   }catch(e){try{__jfE(e,'kitwin')}catch(z){}unmount();end()}}
 /* ---- the town, opened from the home (the book flies up from where it lies) or from the small bar under the page ---- */
 let HB=null;
+/* put away or back again while a book is open: kit_cik (level, seconds since it opened, 1 = opened from home, s = waiting for what), kit_don (seconds away) */
+function left(){try{if(!ROOT||OUT||!SEEN)return;OUT=Date.now();ev('kit_cik',ST.maxLv||0,(OUT-SEEN)/1000,MODE==='win'?0:1,0,MODE==='win'?STP:'koy')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!OUT)return;const t=OUT;OUT=0;try{ev('kit_don',ST.maxLv||0,(Date.now()-t)/1000,ROOT?1:0,0,STP)}catch(e){}});
 async function openTown(w){if(!on()||ROOT||!(ST.maxLv>0))return;ac();if(w!=null)setBook(w);const w0=CW,wt=setTimeout(()=>{if(!ROOT&&!TR)toast(T('Kitap indiriliyor…'))},700),okL=await within(load(),15000);clearTimeout(wt);if(!okL||ROOT||CW!==w0){if(!ROOT&&!TR)toast(T('Kitap şu an indirilemedi. İnternetini kontrol et.'));return}await coats();if(ROOT)return;const hb=typeof homeOn!=='undefined'&&homeOn&&CW===homeW()?HOME.querySelector('.hbT'):null,dog=CB==='o'&&dogDue();HB=hb;ev('kas_ac',ST.maxLv||0,hb?1:0,dog?1:0);
   V();own=ownNow();GH=ghosts();unl=unlN();page=0;tour=0;turned=(ST.kas.tn||0)>0?1:0;
   if(hb){const r=hb.getBoundingClientRect();HP={x:r.left+r.width/2-innerWidth/2,y:r.top+r.height/2,w:hb.offsetWidth*(r.width/Math.max(1,hb.offsetWidth*1.079)),r:7};HP.w=hb.offsetWidth*(+getComputedStyle(HOME.querySelector('.hbZ')).zoom||1);hm=1}else hm=0;
-  mount('town',!!hb);$('dz').lastChild.textContent=CB==='o'?T('Köyü süsle'):T('Süsle');$('dz').classList.toggle('nw',!ST.kas.sg);$('dz').onclick=()=>{ac();deco(0)};const R0=ROOT;$('x').onclick=async()=>{ac();if(R0._x)return;R0._x=1;for(let i=0;i<50&&(busy||tour)&&ROOT===R0;i++)await nap(50);R0._x=0;if(ROOT===R0&&!busy&&!tour)closeBook()};
+  SEEN=Date.now();OUT=0;mount('town',!!hb);$('dz').lastChild.textContent=CB==='o'?T('Köyü süsle'):T('Süsle');$('dz').classList.toggle('nw',!ST.kas.sg);$('dz').onclick=()=>{ac();deco(0)};const R0=ROOT;$('x').onclick=async()=>{ac();if(R0._x)return;R0._x=1;for(let i=0;i<50&&(busy||tour)&&ROOT===R0;i++)await nap(50);R0._x=0;if(ROOT===R0&&!busy&&!tour)closeBook()};
   if(hb){HOME.classList.add('kOp');play('tick');const a=tw(500,u=>{hm=1-E.io(u)});await nap(280);await openBook();await a;hm=0}else await openBook();if(ROOT!==R0)return;
   if(dog){V().p.kopek=1;pins();saveST();busy=1;await nap(150);await popIn('kopek');busy=0;poke(...find('kopek'));say(T('Günaydın! {s} geldi.').replace('{s}',nmOf('kopek')));ev('kit_gun',ST.maxLv||0)}
   else{const x=next(wN());if(!ST.kas.sq&&own.size>1)setTimeout(()=>{if(ROOT===R0&&!busy&&!dr&&!DK&&lid===1)say(T('Parçaları sürükle, istediğin yere koy'))},!turned&&unl>0?4200:2200);say(!turned&&unl>0?T('Sayfayı alttan tut, yukarı çevir'):x?inT(x):T('Dilleri çek, parçalara dokun'));if(!turned&&unl>0){ST.kas.tn=1;saveST();setTimeout(()=>{if(ROOT===R0&&!busy&&!dr&&lid===1&&page===0)peek()},700)}}}
@@ -6775,7 +6804,7 @@ function shelf(){ac();ev('kit_raf',ST.maxLv||0);const ml=ST.maxLv||0,P=openPanel
   const cur=P.pg.querySelector('[data-w="'+homeW()+'"]');if(cur)setTimeout(()=>{try{cur.scrollIntoView({block:'center'})}catch(x){}},30)}
 /* what the label on the town book says */
 const label=()=>CB==='o'&&dogDue()?[T('{s} geldi!').replace('{s}',nmOf('kopek')),'hot']:!(ST.maxLv>0)?[T('Bölüm {n}\'de açılır').replace('{n}',1),'']:next(wN())?[inT(next(wN())),'']:[T('Kitap tamam!'),'fin'];
-return{on,win,due,bar,setHome:()=>{setBook(homeW());ahead();return CB},key:()=>CB,skin,setBook,BOOK,KEYS,open:openTown,load,shelf,label,has,K0,V,BID,LVP,PLAN:PLANO,plan:()=>PLAN,next,coverIn,coverName,coats,isOpen:()=>!!ROOT,close:unmount,done:()=>!!V().g,TR:()=>TR,_:{st:()=>({lid,page,busy,tour,hm,MODE,U:Object.assign({},U),own:[...own],gh:[...GH],foldY,L,W}),find,turn,shutX:()=>closeBook(),tilt}}})())}catch(e){__jfE(e,"KIT")}
+return{on,win,due,left,bar,setHome:()=>{setBook(homeW());ahead();return CB},key:()=>CB,skin,setBook,BOOK,KEYS,open:openTown,load,shelf,label,has,K0,V,BID,LVP,PLAN:PLANO,plan:()=>PLAN,next,coverIn,coverName,coats,isOpen:()=>!!ROOT,close:unmount,done:()=>!!V().g,TR:()=>TR,_:{st:()=>({lid,page,busy,tour,hm,MODE,U:Object.assign({},U),own:[...own],gh:[...GH],foldY,L,W}),find,turn,shutX:()=>closeBook(),tilt}}})())}catch(e){__jfE(e,"KIT")}
 </script>
 <script>
 const busyG=()=>typeof busy!=='undefined'&&busy;;
