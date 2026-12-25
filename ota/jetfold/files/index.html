@@ -2990,7 +2990,10 @@ function stamp(lv,w){
   const hb=document.querySelector('header').getBoundingClientRect().bottom;
   Object.assign(s.style,{position:'fixed',left:sr.left+'px',width:sr.width+'px',top:Math.max(hb+4,sr.top-52)+'px',bottom:'auto',zIndex:20});document.body.appendChild(s);
   // on short screens the banner passes over the message line: fade the message while it passes
-  const top=Math.max(hb+4,sr.top-52),mr=$('msg').getBoundingClientRect(),dim=$('msg').textContent.trim()&&mr.bottom>top+4;
+  const top=Math.max(hb+4,sr.top-52),mr=$('msg').getBoundingClientRect(),dim=$('msg').textContent.trim()&&mr.bottom>top-3; // the banner tilts, so it needs a little air
+  // 25 Dec 2026: on short phones the banner hid the line that tells the player what to do. The header already says the level, so there the banner stays away
+  // (later "hard" pages keep it: their tag is stamped on it)
+  if(dim&&(lv<=15||!S.tag)){s.remove();return}
   const bn=s.querySelector('.bn'),pl=s.querySelector('.sp'),rp=s.querySelector('.rp path'),zr=s.querySelector('.bn i'),loud=S.tag==='ZOR'||S.tag==='COKZOR';
   const SW=sr.width,BW=bn.offsetWidth,GAP=30,cx=(SW-BW-GAP-34)/2+6,hold=S.hard?1500:1000,IN=750,OUT=750,T=IN+hold+OUT,d0=w+150;
   const x0=-BW-GAP-60,x2=SW+260;
@@ -4284,9 +4287,10 @@ function pulChip(n,opt){opt=opt||{};const old=$('pulChip');if(old)old.remove();c
   const bx=c.querySelector('.pcX');if(bx)bx.onclick=()=>{ac();clearTimeout(tm);bx.disabled=true;rewarded(()=>{LASTAD=Date.now();pulAdd(n,'x2');const b=c.querySelector('.pc1 b');if(b)b.textContent='+'+(n*2);bx.remove();
     c.querySelector('.pc1').animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.6},{transform:'scale(1)'}],{duration:RM?1:220,easing:'cubic-bezier(0,0,.2,1)'});setTimeout(out,1800)},'x2')}}
 function pulEnd(L,done){const q=PULQ;let fin=false;const go=()=>{if(fin)return;fin=true;done()};
-  if(!q||q.lv!==L||Date.now()-q.t>60000){go();return}PULQ=null;
+  if(!q||q.lv!==L||Date.now()-q.t>60000){go();return}
   const x2=q.n>=3&&typeof adsOn==='function'&&adsOn()&&NATIVE()&&!window.JF_WEB&&!ST.noAds&&!(typeof adDue==='function'&&adDue(L));
-  if(!x2){if(L>5)pulChip(q.n,{});go();return} // first pages: the chip covered the page's tip
+  if(!x2){q.nx=1;go();return} // the plain note comes on the next page, where pulChipShow finds a place for it
+  PULQ=null;
   ['pulEnd','pulEndBg'].forEach(id=>{const o=$(id);if(o)o.remove()});
   // 19 Dec 2026 (Cem): a small notebook "screen" — a yellow post-it over a dimmed page, not a strip
   const bg=document.createElement('div');bg.id='pulEndBg';const c=document.createElement('div');c.id='pulEnd';
@@ -4302,7 +4306,11 @@ function pulEnd(L,done){const q=PULQ;let fin=false;const go=()=>{if(fin)return;f
     rewarded(()=>{LASTAD=Date.now();pulAdd(q.n,'x2');const b=c.querySelector('.peL b');if(b)b.textContent='+'+(q.n*2);bx.remove();
       c.querySelector('.peL').animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.6},{transform:'scale(1)'}],{duration:RM?1:220,easing:'cubic-bezier(0,0,.2,1)'});setTimeout(out,1800)},
       'x2',()=>out())}}
-function pulChipShow(){const q=PULQ;if(!q||level!==q.lv+1||Date.now()-q.t>60000)return;PULQ=null;if(q.lv<=5)return;setTimeout(()=>pulChip(q.n,{x2:q.n>=3}),700)}
+function pulChipShow(){const q=PULQ;if(!q||level!==q.lv+1||Date.now()-q.t>60000)return;PULQ=null;if(q.lv<=5)return;
+  // 25 Dec 2026: the note must not hide the line under the header. With room between that line and the page it comes there, after the level banner;
+  // without room (short phones) it waits until the line has been read
+  const L=level,m=$('msg'),has=m&&m.textContent.trim(),mb=has?m.getBoundingClientRect().bottom:0,st=sheet.getBoundingClientRect().top,room=st-mb>=50;
+  setTimeout(()=>{if(level!==L)return;pulChip(q.n,{x2:q.n>=3&&!q.nx});const c=$('pulChip');if(c&&has&&room)c.style.top=Math.round(mb+(st-mb-c.offsetHeight)/2)+'px'},!has?700:room?(S.hard?3900:3300):6000)}
 function chestOpen(mode,el,done){mode=mode===true?1:mode||0;const give=(n,src,bonus,after)=>{const from=pulBal();if(!RM)PULHOLD++;pulAdd(n,src);pulDot();if(RM){after&&setTimeout(after,900);return}rewardScene({kind:'chest',n,from,bonus,done:()=>{PULHOLD=Math.max(0,PULHOLD-1);pulCount();after&&setTimeout(after,250)}})},close=()=>{ST.chest=dayKey(new Date());saveST();done&&done()};
   if(!mode){give(ECO.chest,'chest');close();return}
   // two ads: the second ad starts once the first reward scene is over, then the bonus scene
@@ -5069,7 +5077,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.67';
+try{window.JF_VER='1.0.68';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
