@@ -1366,6 +1366,9 @@ body.ktpO #hAmb *,body.ktpO .aDust{animation-play-state:paused!important}
 @media(max-height:640px){.pop .note.na{max-height:calc(100vh - 24px);overflow-y:auto;padding-top:14px}.pop .note.na .naArt svg{height:56px}.pop:has(.note.na){padding-top:12px;padding-bottom:12px}}
 .pnl .row .rt{min-width:0;overflow-wrap:break-word}.pnl .row .rv{flex:0 1 auto;min-width:0;text-align:right}
 @media(max-width:350px){.bkT b{font-size:18px}.bkT span{font-size:14px}.pnl .row[data-k="fxq"]{gap:8px}.pnl .row[data-k="fxq"] .rt{flex:1 1 52%}.pnl .row[data-k="fxq"] .rv{flex:0 1 48%;white-space:normal;line-height:1.05}}
+/* 25 Dec 2026 12:01 (Cem, iPhone: "Kitap tamam! is still behind the book"): every 6 s the cover lifts (rotateX). Safari sorts neighbours by real depth, so the lifted cover came in front of the label
+   whatever its z-index. The cover now moves inside its own flat box, and the label stands nearer than the cover can ever come. */
+#home .hbW{position:absolute;inset:0;display:block;transform:translateZ(0);transform-style:flat;-webkit-transform-style:flat}#home .hbT .hbG{transform:translateZ(80px)}
 
 @media (prefers-reduced-motion:reduce){.bob,.drip,.magp,.spc .surf,.spc .twk,.spc .bmove,.spc .orb,.dgr,.spc .ishn{animation:none}}
 </style>
@@ -5050,7 +5053,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.64';
+try{window.JF_VER='1.0.65';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -6852,7 +6855,7 @@ try{if(KIT.on()){
   const _pgCountK=pgCount;pgCount=pg=>pg.k==='yol'?[0,0]:_pgCountK(pg);
   /* ---- the home: the flying notebook in front, the town book across behind it. Playing is the first thing, the town is the reward. ---- */
   (()=>{const cv=HOME.querySelector('.cover'),mk=(t,c)=>{const e=document.createElement(t);e.className=c;return e},Z=mk('div','hbZ'),N=mk('div','hbN'),B=mk('button','hbT'),C=mk('div','hbC'),K=mk('button','hbK'),lb=cv.querySelector('.label'),lv=mk('div','hbL');
-    HOME.classList.add('hb');HOME.insertBefore(Z,cv);N.appendChild(cv);C.append(HOME.querySelector('.lv'),K);Z.append(B,N,C);lb.insertBefore(lv,lb.querySelector('.who'));B.setAttribute('aria-label',T('Köy kitabı'));B.innerHTML='<span class="hbV"><span class="cv"></span></span><i class="hbG"></i>';K.textContent=T('Kitaplık');
+    HOME.classList.add('hb');HOME.insertBefore(Z,cv);N.appendChild(cv);C.append(HOME.querySelector('.lv'),K);Z.append(B,N,C);lb.insertBefore(lv,lb.querySelector('.who'));B.setAttribute('aria-label',T('Köy kitabı'));B.innerHTML='<span class="hbW"><span class="hbV"><span class="cv"></span></span></span><i class="hbG"></i>';K.textContent=T('Kitaplık');
     const pt=mk('span','hbP');$('playBtn').appendChild(pt);
     B.onclick=()=>{if(HOME.classList.contains('edit')||!homeOn)return;if(!(ST.maxLv>0)){sTick();B.animate([{translate:'0'},{translate:'-6px'},{translate:'5px'},{translate:'0'}],{duration:260});toast(KIT.label()[0]);return}KIT.open()};K.onclick=()=>KIT.shelf();
     // 24 Dec 21:30: with the two-book home the "Defterim" button went and the pilot's notebook (name, flight trail, showcase) could not be reached any more; the pilot line opens it
