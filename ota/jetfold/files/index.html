@@ -2085,7 +2085,7 @@ function msgFor(lv){
   if(lv===1)return T('Parmağın gösterdiği uçağa <b>dokun</b>, uçup gitsin!');
   if(lv<=3)return T('Uçak burnunun baktığı yöne uçar. Önce <b>önü açık</b> olana dokun.');
   if(lv===4)return T('Yeni: <b>İkiz uçaklar!</b> Renkli iki uçak birlikte, zıt yönlere uçar. Eşini görmek için <b>basılı tut</b>.');
-  if(lv===6)return T('Artık <b>3 canın</b> var. Çarpan uçak bir can götürür.');
+  if(dynOn()&&lv<=15&&lv>5&&ST.kalp===lv||!dynOn()&&lv===6)return T('Artık <b>3 canın</b> var. Çarpan uçak bir can götürür.').replace('3',S.hmax||3);
   if(lv<=6)return T('Kuyruklar uzadıkça düğümler çıkar. Hangi kuyruk kimin yolunu kesiyor, ona bak.');
   if(lv===8)return T('Yeni: <b>Silgi ve kalemtıraş!</b> Masa eşyaları hiç kıpırdamaz, yolu kapatır.');
   if(lv===12)return T('Yeni: <b>Ataş!</b> Ataşlı uçak, aynı renk halkalı mıknatıslı uçak kalkınca kurtulur. Bağlantıyı görmek için <b>basılı tut</b>.');
@@ -2124,7 +2124,7 @@ function fitUI(){const u=UIS(),r=document.documentElement.style;r.setProperty('-
 function start(lv,o){hintClear();
   o=o||{};const same=lv===level&&S;
   const evPrev=S,evNew=!same||(evPrev&&(evPrev.evd||evPrev.evl));
-  level=lv;save();S=getLevel(lv);S._gone=[];S.resumed=0;
+  level=lv;save();S=getLevel(lv);S._gone=[];S.resumed=0;S.mis=0;S.hmax=dynStart(lv);
   S.items.forEach(it=>{it.alive=true;it.locked=!!it.lock;it.frozen=!!it.ice;it.wait=it.cnt||0;it.hidden=!!it.hid});S.gone=0;
   // plain notebook paper for every plane; colour is kept for meaning only (twins, clips and magnets)
   const pc=null; // 18 Dec 2026 (Cem): picture pages no longer colour their planes; every plane wears the player's cover
@@ -2140,7 +2140,7 @@ function start(lv,o){hintClear();
   // night camp: each lantern's dark patch; a plane whose nose is in an unlit patch is dark (only its shadow shows, it cannot fly)
   S.zones=[];S.zmap=new Map();S.sps.forEach((s,i)=>{if(s[2]!==9)return;const z={i,zi:S.zones.length,L:[s[0],s[1]],cells:lampZone(s[0],s[1],s[3],S.N),lit:false,shown:false};z.cells.forEach(([y,x])=>S.zmap.set(y*S.N+x,z.zi));S.zones.push(z)});
   S.items.forEach(it=>{const z=S.zmap.get(it.cells[0][0]*S.N+it.cells[0][1]);it.dark=z!=null;if(it.dark)it.zi=z});
-  hearts=3;hints=3;busy=false;if(evNew||!evPrev||!evPrev.t0){S.t0=Date.now();ev('lv_start',lv,ST.wins||0)}else{S.t0=evPrev.t0;S.hu=evPrev.hu}
+  hearts=S.hmax;hints=3;busy=false;if(evNew||!evPrev||!evPrev.t0){S.t0=Date.now();ev('lv_start',lv,ST.wins||0);if(lv>5&&lv<=15)ev('dinamik',lv,easyPg(lv)?0:1,ST.dyM?ST.dyM.m:null,S.hmax)}else{S.t0=evPrev.t0;S.hu=evPrev.hu}
   document.body.classList.toggle('daily',isDaily(lv)&&!isEvt(lv));
   $('lvlTxt').innerHTML=isDaily(lv)?lvName(lv):T('Bölüm ')+lv+(S.tag?'<span class="hardTag t'+S.tag+'">'+TAGT[S.tag]+'</span>':'');
   fitLvTxt();requestAnimationFrame(fitLvTxt);setTimeout(fitLvTxt,400);
@@ -2374,7 +2374,7 @@ function layout(){
 }
 function pathD(pts){return pts.map((p,i)=>(i&&!p.j&&!p.h&&!(pts[i-1]&&pts[i-1].h)?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('')}
 function smoothD(p){if(p.length<3)return pathD(p);let d='M'+f1(p[0]);for(let i=1;i<p.length-1;i++){d+='Q'+f1(p[i])+' '+f1([(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2])}return d+'L'+f1(p[p.length-1])}
-function drawHearts(){$('hearts').innerHTML=[0,1,2].map(i=>HEART.replace('<svg','<svg class="'+(i>=hearts?'lost':'')+'"')).join('');$('hearts').style.display=easyPg(level)?'none':''}
+function drawHearts(){$('hearts').innerHTML=[0,1,2,3].slice(0,S&&S.hmax||3).map(i=>HEART.replace('<svg','<svg class="'+(i>=hearts?'lost':'')+'"')).join('');$('hearts').style.display=easyPg(level)?'none':''}
 function upd(){
   $('count').textContent=T('Kalan uçak: ')+S.items.filter(i=>i.alive).length;if(krLeft()){const k=document.createElement('span');k.textContent=' · '+T('Barut')+' '+krLit()+'/'+KEGN;$('count').appendChild(k)}
   $('hintTxt').textContent=hints>0?T('İpucu (')+hints+')':adsOn()?'İpucu kazan ▶︎':T('İpucu (0)');$('hint').disabled=hints<=0&&!adsOn();
@@ -2709,7 +2709,7 @@ function pathWait(pts,arr){const now=performance.now();let w=0;(pts||[]).forEach
 function book(k,until){if((S.rel.get(k)||0)<until)S.rel.set(k,until)}
 function midClear(){try{localStorage.removeItem('jf_mid')}catch(e){}}
 function midSave(){try{if(!S||((!S._gone||!S._gone.length)&&!S._iceHits)||!(hearts>0)||!S.items.some(i=>i.alive)){midClear();return}
-  localStorage.setItem('jf_mid',JSON.stringify({v:1,lv:level,n:S.items.length,N:S.N,h:hearts,hi:hints,hu:S.hu||0,cu:S.contUsed?1:0,ic:S._ice||null,g:S._gone||[],el:Math.round((Date.now()-(S.t0||Date.now()))/1000),ts:Date.now()}))}catch(e){}}
+  localStorage.setItem('jf_mid',JSON.stringify({v:1,lv:level,n:S.items.length,N:S.N,h:hearts,hi:hints,hu:S.hu||0,cu:S.contUsed?1:0,mi:S.mis|0,ic:S._ice||null,g:S._gone||[],el:Math.round((Date.now()-(S.t0||Date.now()))/1000),ts:Date.now()}))}catch(e){}}
 function ffLaunch(g){
   for(const m of g){const w=route(m);if(w.out)for(const p of w.pts)if(p[2]===14){const zi=lampOfPt(p);if(zi>=0){lightZone(zi);showLamp(zi,false)}}}
   if(S.arms&&S.arms.length)for(const m of g){const w=route(m);if(w.out)for(const p of w.pts)if(p[2]===17){krTake(p,0);S.krIn=(S.krIn||0)+1;krNow(p)}}
@@ -2727,7 +2727,7 @@ function midRestore(lv){let d=null;try{d=JSON.parse(localStorage.getItem('jf_mid
     if(Array.isArray(d.ic)&&d.ic.length===S.sps.length){d.ic.forEach((h,i)=>{const s=S.sps[i];if(h===null||s[2]!==8)return;const k=s[0]*S.N+s[1];
       if(h<=0){delete S.SP[k];grid[s[0]][s[1]]=-1;if(S.spEl[i])S.spEl[i].style.display='none'}else if(S.SP[k]){S.SP[k].d=h;if(S.spEl[i])S.spEl[i].innerHTML=iceSVG(h,s.h0||s[3])}});S._ice=d.ic.slice();S._iceHits=1}
     if(!S.items.some(i=>i.alive))throw 0;
-    hearts=Math.min(3,d.h);hints=Math.max(0,d.hi|0);S.hu=d.hu|0;S.contUsed=!!d.cu;S.t0=Date.now()-(d.el|0)*1000;S._gone=d.g.slice();S.resumed=1;
+    hearts=Math.min(S.hmax||3,d.h);S.mis=d.mi|0;hints=Math.max(0,d.hi|0);S.hu=d.hu|0;S.contUsed=!!d.cu;S.t0=Date.now()-(d.el|0)*1000;S._gone=d.g.slice();S.resumed=1;
     setTimeout(()=>{try{toast(T('Kaldığın yerden devam ediyorsun.'))}catch(e){}},700);try{track('mid_resume',{lv,gone:d.g.length})}catch(e){}return true}
   catch(e){midClear();return 'redo'}}
 function iceSmash(m,anim){if(!m.ib)return;const w=route(m);for(const p of w.pts)if(p[2]===13){const k=p[0]*S.N+p[1];if(!S.SP[k])continue;delete S.SP[k];grid[p[0]][p[1]]=-1;
@@ -2790,7 +2790,7 @@ function launch(g){if(HINT&&g.some(m=>HINT.ms.includes(m)))hintClear();S._gone=(
       setTimeout(()=>{sPaper();haptic('unlock');if(ng)ng.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:'translate(0,6px) rotate(-10deg)',opacity:1,offset:.3},{transform:'translate(0,60px) rotate(-28deg)',opacity:0}],{duration:650,easing:'ease-in',fill:'forwards'}).onfinish=()=>ng.remove();
         q.el.animate([{opacity:0},{opacity:1}],{duration:400,delay:150,fill:'forwards'}).onfinish=()=>{q.el.style.opacity=1};if(q.tg)q.tg.animate([{opacity:0},{opacity:1}],{duration:400,delay:150,fill:'forwards'}).onfinish=()=>{q.tg.style.opacity=1}},260)}}
   upd();midSave();easyFlew();
-  if(!S.items.some(i=>i.alive)){busy=true;if(easyPg(level)&&S.mis)hearts=2; // practice page with a crash: won, but not a clean page
+  if(!S.items.some(i=>i.alive)){busy=true;if(easyPg(level)&&S.mis)hearts=2;else if(S.hmax>3)hearts=hearts>=S.hmax?3:Math.min(2,hearts); // practice page with a crash: won, but not a clean page
     setTimeout(()=>krEnd(()=>over(true)),900+maxWait+(fin&&!RM?220:0))}
 }
 function hurtFlash(){let e=$('hurt');if(!e){e=document.createElement('div');e.id='hurt';document.body.appendChild(e)}
@@ -2823,6 +2823,7 @@ function crash(g,bl,soft){if(!soft&&S)S.cb=0;
   else if(bl.some(b=>b&&b.belt))$('msg').innerHTML=T('Bandın <b>tersine</b> uçulmaz. Bant uçağı geri iter.');
   else if(bl.some(b=>b&&b.win))$('msg').innerHTML=T('Pencere bu yönden <b>kapalı</b>. Uçak pencereden sadece okların gösterdiği yöne geçebilir.');
   if(easyPg(level)){easyCrash(g);midSave();return}
+  if(level<=15){S.mis=(S.mis||0)+1;try{ev('yanlis',level,S.mis)}catch(e){}}
   const hs=$('hearts').querySelectorAll('svg'),h=hs[hearts-1];hearts--;midSave();if(isTour(level))tourCrash();
   if(h)h.animate([{transform:'scale(1)',easing:'cubic-bezier(.2,.8,.3,1)'},{transform:'scale(1.5) rotate(-10deg)',offset:.3,easing:'cubic-bezier(.55,0,1,.45)'},{transform:'translateY(14px) scale(.6) rotate(25deg)',opacity:.1}],{duration:520}).onfinish=drawHearts;
   if(hearts<=0){busy=true;setTimeout(()=>firstRescue()||((!isTour(level)&&(!S.contUsed||(S.contPul||0)<2))?continueOffer():over(false)),900)}
@@ -2893,7 +2894,7 @@ function winGuard(L){const st=S;let idle=0;const iv=setInterval(()=>{try{
     document.querySelectorAll('.turn,.castSh').forEach(e=>e.remove());busy=false;
     if(L>=MAXL&&L<DAILY0){save();endOfWorlds()}else start(L+1)}catch(e){clearInterval(iv)}},1000)}
 function over(win){midClear();
-  if(S&&!S.evd){S.evd=1;const sec=(Date.now()-(S.t0||Date.now()))/1000;S.sec=sec;if(win)ev('lv_win',level,sec,hearts,S.hu||0);else ev('lv_fail',level,sec,S.items.filter(i=>i.alive).length,S.hu||0)}
+  if(S&&!S.evd){S.evd=1;try{dynEnd(win)}catch(e){}const sec=(Date.now()-(S.t0||Date.now()))/1000;S.sec=sec;if(win)ev('lv_win',level,sec,hearts,S.hu||0);else ev('lv_fail',level,sec,S.items.filter(i=>i.alive).length,S.hu||0)}
   metaEnd(win);
   if(win&&isTour(level)){resetCam(true);praise();tourPageDone();return}
   if(!win&&isTour(level))tourLost();
@@ -3451,8 +3452,6 @@ function newBadges(){const out=[];BADGES.forEach(b=>{if(!ST.badges[b.id]&&b.ok()
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);
   e.animate([{opacity:0,transform:'translateX(-50%) translateY(20px) rotate(-1deg)'},{opacity:1,transform:'translateX(-50%) rotate(-1deg)'}],{duration:220,easing:'cubic-bezier(.2,.8,.3,1)',fill:'both'});
   setTimeout(()=>e.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}).onfinish=()=>e.remove(),2400)}
-</script>
-<script>
 function openPanel(html){
   const p=document.createElement('div');p.className='pnl';p.innerHTML='<div class="pg"><div class="holes"></div><button class="x" aria-label="Kapat">'+XSVG+'</button>'+html+'</div>';
   document.body.appendChild(p);const pg=p.firstChild;sPaper();
@@ -3463,6 +3462,8 @@ function openPanel(html){
   pg.querySelector('.x').onclick=close;p.addEventListener('pointerdown',e=>{if(e.target===p)close()});
   return{p,pg,close};
 }
+</script>
+<script>
 function fxLabel(){return FXQ_U==='auto'?T('Otomatik')+' ('+T(FXLN[FXL()])+')':T(FXQN[FXQ_U]||'Otomatik')}
 function fxPick(done){const p=document.createElement('div');p.className='pop';
   const o=(v,d)=>'<button class="fxO'+(FXQ_U===v?' on':'')+'" data-v="'+v+'"><b>'+T(FXQN[v])+(FXQ_U===v?' ✓':'')+'</b><small>'+d+'</small></button>';
@@ -4873,6 +4874,15 @@ function krHold(m,w0,go){const st=S;if(!st.arms||!st.arms.length||RM||!w0.out){g
   const on=()=>cr.some(([a,d])=>{if(a.gone||!a.g)return false;const L=a.len*step+margin;return L-(1-a.reach)*(L+step*1.6)>d-step*.6});
   if(!on()){go();return}m.moving=true;let n=0;const w=()=>{if(S!==st)return;if(on()&&n++<400)setTimeout(w,25);else go()};w()}
 function krEnd(f){const st=S;if(!st.arms||RM||!st.arms.some(a=>a.free&&!a.gone)){f();return}let n=0;const w=()=>{if(S!==st)return;if(st.arms.some(a=>a.free&&!a.gone)&&n++<120)setTimeout(w,80);else setTimeout(()=>{if(S===st)f()},900)};w()}
+function dynStart(lv){if(!dynOn()||!(lv>EASY&&lv<100000))return 3;const mx=ST.maxLv||0,M=ST.dyM;
+  // from before this version: whoever got past page 6 already plays with hearts
+  if(!ST.kalp&&(mx>ECO.dyn.to||mx>EASY&&!M))ST.kalp=1;
+  let h=3;
+  if(!ST.kalp){if(lv>ECO.dyn.to){ST.kalp=lv;h=4;ST.dyL={l:lv,n:ECO.dyn.plus}}else if(lv!==8&&M&&M.l>=EASY&&M.m<=ECO.dyn.mis)ST.kalp=lv;if(ST.kalp)saveST()}
+  if(!easyPg(lv)&&lv<=ECO.dyn.plusTo&&ST.dyL&&ST.dyL.l===lv&&ST.dyL.n>=ECO.dyn.plus)h=4;
+  return h}
+function dynEnd(win){const lv=level;if(!dynOn()||!(lv>=EASY&&lv<=ECO.dyn.plusTo))return;
+  if(win){ST.dyM={l:lv,m:S.mis|0};ST.dyL=null}else{const q=ST.dyL;ST.dyL={l:lv,n:(q&&q.l===lv?q.n:0)+1}}saveST()}
 function nudge(ms){clearTimeout(NUDT);if(!easyPg(level))return;const st=S,L=level;NUDT=setTimeout(()=>{
   if(S!==st||level!==L||!st.items.some(i=>i.alive))return;
   if(busy||document.hidden||document.querySelector('.pop,.pnl')||(typeof homeOn!=='undefined'&&homeOn)){nudge(900);return}
@@ -5053,7 +5063,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.65';
+try{window.JF_VER='1.0.66';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -5844,7 +5854,7 @@ let lgUid=0;;
 </script>
 <script>
 const _lgEmblemPlain=lgEmblem;;
-var ECO={kbWin:20,kbCap:3000,kbOpen:500,kurtPul:800,hgPul:1500,hgH:48,win:5,clean:3,hard:5,vhard:10,replay:1,daily:20,chest:10,chestAd:25,chestAd2:60,tour:[50,30,10],stamp:50,hint:60,tourTry:80,cont:[150,300],kitR:30,kitB:60,kitRk:40,gap:90,adb:1,adbPg:3,rek:20,rekMax:5,kitH:.5};;
+var ECO={kbWin:20,kbCap:3000,kbOpen:500,kurtPul:800,hgPul:1500,hgH:48,win:5,clean:3,hard:5,vhard:10,replay:1,daily:20,chest:10,chestAd:25,chestAd2:60,tour:[50,30,10],stamp:50,hint:60,tourTry:80,cont:[150,300],kitR:30,kitB:60,kitRk:40,gap:90,adb:1,adbPg:3,rek:20,rekMax:5,kitH:.5,dyn:{on:1,to:9,mis:2,plus:2,plusTo:15}};;
 var LASTAD;try{LASTAD=(Date.now())}catch(e){__jfE(e,"LASTAD")}
 try{try{const c=JSON.parse(localStorage.getItem('jf_eco')||'null');if(c)Object.assign(ECO,c)}catch(e){}
 }catch(e){__jfE(e)}
@@ -6183,7 +6193,8 @@ const krLit=()=>Math.min(KEGN,Math.max(0,(S.krIn||0)-KEGN*(S.krShot||0)));;
 const krW=u=>step*(.15+.74*Math.pow(1-u,.72));;
 const krS=t=>t*t*(3-2*t);;
 const krKegEl=p=>S.spEl[S.sps.findIndex(s=>s[2]===11&&s[0]===p[0]&&s[1]===p[1])];;
-const EASY=5,easyPg=lv=>lv>=1&&lv<=EASY;;
+const EASY=5,easyPg=lv=>lv>=1&&(lv<=EASY||dynOn()&&lv<=ECO.dyn.to&&!ST.kalp);;
+const dynOn=()=>!!(typeof ECO!=='undefined'&&ECO.dyn&&ECO.dyn.on);;
 let NUDT=0;;
 </script>
 <script>
