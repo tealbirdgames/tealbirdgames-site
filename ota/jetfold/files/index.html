@@ -2868,7 +2868,7 @@ function hintShow(ms){hintClear();const nodes=[];
     tp.setAttribute('stroke','#E07A2E');tp.setAttribute('stroke-width','2');tp.setAttribute('class','hTap');fx.appendChild(tp);nodes.push(tp)}
   HINT={ms,nodes,iv:setInterval(hintEdge,200)};hintFocus(ms[0],true);setTimeout(hintEdge,420)}
 function hint(){
-  if(busy)return;
+  if(busy||!S)return;
   if(HINT&&HINT.ms.some(m=>m.alive)){ac();hintFocus(HINT.ms.find(m=>m.alive),true);HINT.ms.forEach(m=>m.bob.animate([{transform:'scale(1)',easing:'cubic-bezier(.2,.8,.3,1)'},{transform:'scale(1.15)',offset:.35,easing:'cubic-bezier(.45,0,.55,1)'},{transform:'scale(1)'}],{duration:420}));return}
   if(hints<=0){ac();if(typeof hintOffer==='function')hintOffer();else if(adsOn()&&!adOpen)rewarded(()=>{hints++;upd();hint()});return}
   ac();
@@ -5050,7 +5050,7 @@ try{try{const s=localStorage.getItem('jf_lang');const nav=(navigator.language||'
 let LIDX;try{LIDX=(LANGS.indexOf(LANG)-1)}catch(e){__jfE(e,"LIDX")}
 try{document.documentElement.lang=LANG;
 }catch(e){__jfE(e)}
-try{window.JF_VER='1.0.63';
+try{window.JF_VER='1.0.64';
 }catch(e){__jfE(e)}
 const NV_KEYS=['jf_stats','jf_level','jf_cloud','jf_lang','jf_music','kup_mute','jf_vib','jf_notif'];;
 try{(function nvStore(){if(!NATIVE())return;const P=plug('Preferences');if(!P)return;
@@ -5841,7 +5841,7 @@ let lgUid=0;;
 </script>
 <script>
 const _lgEmblemPlain=lgEmblem;;
-var ECO={kbWin:20,kbCap:3000,kbOpen:500,kurtPul:800,hgPul:1500,hgH:48,win:5,clean:3,hard:5,vhard:10,replay:1,daily:20,chest:10,chestAd:25,chestAd2:60,tour:[50,30,10],stamp:50,hint:60,tourTry:80,cont:[150,300],kitR:30,kitB:60,kitRk:40,gap:90,adb:1,adbPg:3,rek:20,rekMax:5};;
+var ECO={kbWin:20,kbCap:3000,kbOpen:500,kurtPul:800,hgPul:1500,hgH:48,win:5,clean:3,hard:5,vhard:10,replay:1,daily:20,chest:10,chestAd:25,chestAd2:60,tour:[50,30,10],stamp:50,hint:60,tourTry:80,cont:[150,300],kitR:30,kitB:60,kitRk:40,gap:90,adb:1,adbPg:3,rek:20,rekMax:5,kitH:.5};;
 var LASTAD;try{LASTAD=(Date.now())}catch(e){__jfE(e,"LASTAD")}
 try{try{const c=JSON.parse(localStorage.getItem('jf_eco')||'null');if(c)Object.assign(ECO,c)}catch(e){}
 }catch(e){__jfE(e)}
@@ -6511,7 +6511,7 @@ function draw(){const e=lid,B=$('book'),f=page-Math.floor(page),i0=Math.floor(pa
 let TWN=0;const tw=(ms,f,ez)=>new Promise(r=>{if(RM)ms=1;TWN++;const t0=performance.now();const st=t=>{const u=cl((t-t0)/ms,0,1);try{f(ez?ez(u):u)}catch(e){TWN--;r();return}if(u<1)requestAnimationFrame(st);else{TWN--;r()}};requestAnimationFrame(st)});
 const E={io:u=>u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,out:u=>1-Math.pow(1-u,3),ins:u=>u*u,back:u=>{const c=1.5;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2)}};
 const wobble=(ids,a,d)=>{ids.forEach((id,j)=>{const ph=j*.05;tw(d||620,u=>{const v=cl(u-ph,0,1);wob[id]=u>=1?0:a*Math.exp(-4.2*v)*Math.sin(v*13)},null)})};
-async function openBook(){if(lid>0||busy)return;busy=1;play('paper',.8);await tw(MODE==='win'?820:1000,u=>{lid=E.io(u)});play('tick',.4);wobble(S[page].it.filter(i=>i.floor||i.t==='b').map(i=>i.id),7);if(!RM)tw(900,u=>{yaw=Math.sin(u*Math.PI*2)*5*(1-u)});busy=0;ui()}
+async function openBook(){if(lid>0||busy)return;busy=1;play('paper',.8);await tw(MODE==='win'?820:1000,u=>{lid=E.io(u)});play('tick',.4);if(!ROOT||!S[page]){busy=0;return}wobble(S[page].it.filter(i=>i.floor||i.t==='b').map(i=>i.id),7);if(!RM)tw(900,u=>{yaw=Math.sin(u*Math.PI*2)*5*(1-u)});busy=0;ui()}
 async function closeBook(){if(lid<1||busy)return;busy=1;ui();yv=0;const y0=yaw;play('paper',.8);await tw(MODE==='win'?560:760,u=>{lid=1-E.io(u);yaw=y0*(1-u)});play('tick',.6);busy=0;ui()}
 const lockT=i=>T('{n}. bölümde: {s}').replace('{n}',gL(PLAN.find(n=>n.turn===i)||{L:0})).replace('{s}',SP[i].n());
 async function turn(to){if(busy||lid<1||to===page||to<0||to>=SP.length)return;if(to>unl){say(lockT(to));if(page===unl)await peek();return}busy=1;say('');turned=1;const y0=yaw,st=to>page?1:-1;while(page!==to){const a=page;play('paper',.75);await tw(960,u=>{const v=E.io(u);page=st>0?a+Math.min(v,.99999):a-v;yaw=y0*(1-u)});page=a+st}wobble(S[page].it.filter(i=>i.floor||i.t==='b').map(i=>i.id),6);busy=0;ui()}
@@ -6765,15 +6765,22 @@ async function tiltAsk(b){const no=()=>say(T('Telefon hareketi burada kapalı.')
 const nfCan=()=>{if(V().p.kopek||!K0().dg)return false;if(window.KIT_DEMO)return true;return typeof notifAskDue==='function'&&!ST.nfA1&&notifAskDue(8)&&NF_ST==='prompt'};
 const itemAt=L=>{const n=PLAN.find(p=>p.L===L-30*CW);return n&&n.ask&&!nfCan()?null:n};
 const due=L=>{if(!on()||!(L>=1)||L>30*NB()||L!==(ST.maxLv||0)||L<=(K0().l||0))return false;const w=Math.floor((L-1)/30);return!!(w?BOOK(KEYS[w]).plan.find(p=>p.L===L-30*w):itemAt(L))||w===0&&dogDue()};
+/* 25 Dec 2026 (Cem: half and half): in the first pages one in four closed the game while the book was open, before it 1 in 50. Half of the new players (ECO.kitH,
+   remote: 0 = nobody, 1 = everybody) now fly through pages 1-4 without a stop; the pieces are kept and the book opens after page 5 with all of them standing.
+   The group is drawn once, at the first won page: ST.kH 1 fast, 0 book. Players from before have none and see the book as always. Event: deney (a = group). */
+const FASTL=5,fastG=()=>ST.kH===1,fast=L=>fastG()&&L<FASTL;
+const draw1=L=>{if(L!==1||ST.kH!==undefined||(ST.maxLv||0)!==1||!on()||(K0().l||0)>0)return;ST.kH=Math.random()<ECO.kitH?1:0;saveST();ev('deney',1,ST.kH,0,0,ST.kH?'hizli':'kitap')};
 async function win(L,Q,done){let fin=0;const t0=Date.now(),end=()=>{if(fin)return;fin=1;done()};
   try{if(Q)['fly','nb'].forEach(k=>Q[k]=Q[k].filter(b=>!BK[b.id]));
+    draw1(L);
+    if(fast(L)&&due(L)&&!dogDue()){setBook(0);INI=L-1;const v=V();INI=null;K0().l=L;const n=itemAt(L);if(n){give(v,n);if(n.gh&&!v.p.kopek)K0().dg=dayNum()}pins();saveST();load();end();return}
     if(!due(L)){if(on()&&L===(ST.maxLv||0)&&L>(K0().l||0)){K0().l=L;saveST()}end();return}
     setBook(Math.floor((L-1)/30));INI=L-1;V();INI=null;ahead();const l0=L-30*CW;
     const n=itemAt(L),dog=CB==='o'&&dogDue(),K=K0(),v=V();own=ownNow();GH=ghosts();unl=unlN();K.l=L;if(n){give(v,n);if(n.gh&&!v.p.kopek)K.dg=dayNum()}if(dog)v.p.kopek=1;pins();saveST();try{dotUpd()}catch(e){}ev('kas_win',L,n?1:0,dog?1:0);
     if(!await within(load(),1500)){end();return}await coats();
     const id=n&&(n.d||n.p||(n.b!=null?'b'+n.b:null)),at=!n||n.ask||n.peek||n.gold?0:n.turn?n.turn-1:n.b!=null?(CB==='o'&&n.b===2?1:0):Math.max(0,SP.findIndex(p=>p.s.some(q=>q.id===id)));
     page=at;hm=0;tour=1;turned=1;mount('win');const R0=ROOT,gone=()=>ROOT!==R0,B=$('stage');$('ok').innerHTML=L>=30*NB()?T('Devam'):FLY+'<span>'+T('Uç!')+' · '+T('Bölüm ')+(L+1)+'</span>';STP='ac';SEEN=Date.now();OUT=0;R0.addEventListener('pointerdown',e=>{if(!e.target.closest('[data-k=ok]'))TCH++},true);
-    say(L===1?T('Burası senin köyün. Her bölümde büyüyecek.'):l0===1?T('Yeni kitap: {s}').replace('{s}',T(BO.n)):'');if(!RM)tw(380,u=>{B.style.transform=u<1?`translateY(${((1-E.out(u))*innerHeight*.55).toFixed(1)}px)`:''});await nap(200);await openBook();if(gone()){end();return}await nap(L===1?500:80);
+    say(L===1||fastG()&&L===FASTL?T('Burası senin köyün. Her bölümde büyüyecek.'):l0===1?T('Yeni kitap: {s}').replace('{s}',T(BO.n)):'');if(!RM)tw(380,u=>{B.style.transform=u<1?`translateY(${((1-E.out(u))*innerHeight*.55).toFixed(1)}px)`:''});await nap(200);await openBook();if(gone()){end();return}await nap(L===1?500:80);
     if(n){
       if(n.turn){unl=n.turn;ui();STP='cevir';say(T('Yeni sayfa: yukarı çevir'));await byHand(()=>page===n.turn,()=>turn(n.turn),6500);if(gone()){end();return}await nap(120)}
       if(n.d){await pullIt(n.d,7000);if(gone()){end();return}if(n.more){const f=find(n.more)[1];f.k0=0;own.add(n.more);busy=1;await tw(950,u=>{f.k0=u});f.k0=1;busy=0;play('win');haptic('unlock');say(T('Güneş ve yağmur: gökkuşağı!'));await nap(700)}}
@@ -6786,7 +6793,7 @@ async function win(L,Q,done){let fin=0;const t0=Date.now(),end=()=>{if(fin)retur
     if(gone()){end();return}
     if(dog){if(page!==0){await turn(0);await nap(100)}busy=1;await popIn('kopek');busy=0;poke(...find('kopek'));say(T('Günaydın! {s} geldi.').replace('{s}',nmOf('kopek')))}
     const x=next(l0);
-    if(gone()){end();return}busy=0;okk(1);$('ok').classList.add('go');STP='uc';TOK=Date.now();TCH=0;const hs=hand('uc',()=>[$('ok')],L<4?3200:7000);if(x&&!dog)setTimeout(()=>{if(!gone()&&!n.gh)say(inT(x))},n&&n.peek?0:900);
+    if(gone()){end();return}busy=0;okk(1);$('ok').classList.add('go');STP='uc';TOK=Date.now();TCH=0;const hs=hand('uc',()=>[$('ok')],L<4?3200:7000);if(x&&!dog)setTimeout(()=>{if(!gone()&&!n.gh)say(fastG()&&L===FASTL&&GH.has('kopek')?T('Bu kim? Yarın gelecek.'):inT(x))},n&&n.peek?0:900);
     await new Promise(r=>{$('ok').onclick=()=>{ac();hs();okk(0);TOK=Date.now()-TOK;STP='kapan';r()};const iv=setInterval(()=>{if(gone()){clearInterval(iv);r()}},500)});
     if(gone()){end();return}while(busy&&!gone())await nap(50);dr=null;say('');if(lid===1)await closeBook();ev('kit_ms',L,Date.now()-t0,TOK,TCH);if(!gone())unmount();end()
   }catch(e){try{__jfE(e,'kitwin')}catch(z){}unmount();end()}}
@@ -6806,7 +6813,7 @@ async function goHome(){const R0=ROOT;if(!R0||R0._go)return;R0._go=1;say('');if(
   if(ROOT===R0)unmount();HOME.classList.remove('kOp');play('tick');try{if(homeOn)homeFill();else bar(level)}catch(e){}}
 /* ---- the bar under the page: pages left to the next gift, and the gift itself still in shadow ---- */
 const gPic=n=>!TR?'':n.turn?TR['s_'+SP[n.turn].ic]:n.b!=null?TR[PL[n.b][0]+'1']:n.gold?TR['s_'+(CB==='o'?'altin_ucak':BO.gd)]:TR['s_'+(n.d||n.p)];
-function bar(lv){let b=document.getElementById('kasBar');const mn=on()&&lv>=1&&lv<=30*NB()&&lv===(ST.maxLv||0)+1;if(mn&&!ROOT){setBook(Math.floor((lv-1)/30));ahead()}const l0=lv-30*CW,x=mn&&l0>=1&&l0<=30?next(l0-1):null;if(!on()||!x){if(b)b.remove();return}
+function bar(lv){let b=document.getElementById('kasBar');const mn=on()&&lv>=1&&lv<=30*NB()&&lv===(ST.maxLv||0)+1;if(mn&&!ROOT){setBook(Math.floor((lv-1)/30));ahead()}const l0=lv-30*CW,x=mn&&l0>=1&&l0<=30?next(l0-1):null;if(!on()||!x||fastG()&&lv<=FASTL){if(b)b.remove();if(x)load();return}
   const a=PLAN.filter(p=>p.L<l0&&!p.ask).reduce((q,p)=>p.L,0),N=x.L-a,set=()=>{if(level!==lv)return;const I=document.getElementById('info');b=document.getElementById('kasBar');if(!b){b=document.createElement('button');b.id='kasBar';I.insertBefore(b,document.getElementById('zoomBtn'));b.onclick=()=>{if(busyG()||document.querySelector('.pop,.pnl,.ktp'))return;openTown()}}
     const p=gPic(x);b.innerHTML='<span class="kPip">'+[...Array(N)].map((_,j)=>'<u class="'+(j<l0-1-a?'on':'')+'"></u>').join('')+(p?'<i style="background-image:url('+p+')"></i>':'')+'</span>';b.setAttribute('aria-label',inT(x))};
   set();if(!TR)load().then(ok=>{if(ok)set()})}
@@ -6829,6 +6836,9 @@ try{(()=>{try{const ks=Object.keys(KIT.BID);ks.forEach(q=>{const s=getStk(KIT.BI
   if(ch){const f=q=>KASOLD[q]||q;(ST.cover||[]).forEach(c=>c.id=f(c.id));if(ST.show)ST.show=ST.show.map(q=>q?f(q):q)}
   const nw=!ST.kas||!ST.kas.kt;KIT.K0();if(nw){if((ST.maxLv||0)>0)ALBUM.slice(0,3).forEach(p=>p.items.forEach(s=>{if(!ST.badges[s.id]&&s.ok())ST.badges[s.id]=dayKey(new Date())}));ch=1}
   if(ch)saveST();setTimeout(()=>{KIT.setHome();KIT.load()},500)}catch(e){try{__jfE(e,'kitinit')}catch(z){}}})();
+}catch(e){__jfE(e)}
+const _stripK=stickerStrip;;
+try{stickerStrip=function(L){if(ST.kH===1&&(ST.maxLv||0)<5)return;return _stripK.apply(this,arguments)};
 }catch(e){__jfE(e)}
 const _mergeKas=mergeSaves;;
 try{mergeSaves=function(a,b){const m=_mergeKas(a,b);try{if(a&&b&&m&&m.st){const A=(a.st||{}).kas,B=(b.st||{}).kas,ok=q=>q&&q.kt&&q.m&&q.m.o;if(ok(A)&&ok(B)){const N=(a.at||0)>=(b.at||0)?A:B,O=N===A?B:A,K=JSON.parse(JSON.stringify(N));K.n=N.n||O.n||'';K.l=Math.max(A.l||0,B.l||0);K.dg=N.dg||O.dg||0;Object.keys(O.m).forEach(z=>{const y=O.m[z];if(!y)return;if(!K.m[z]){K.m[z]=JSON.parse(JSON.stringify(y));return}const x=K.m[z];x.p=Object.assign({},y.p,x.p);x.b=x.b||[];(y.b||[]).forEach((v,i)=>{if(v!=null&&x.b[i]==null)x.b[i]=v});for(let i=0;i<x.b.length;i++)if(x.b[i]===undefined)x.b[i]=null;if(y.g)x.g=1;x.c=x.c&&x.c.length?x.c:y.c||[];x.q=Object.assign({},y.q,x.q);x.o=Object.assign({},y.o,x.o);x.s=x.s||{};Object.keys(y.s||{}).forEach(k=>x.s[k]=Math.max(x.s[k]||0,y.s[k]));x.x=x.x&&x.x.length?x.x:y.x||[];x.w=x.w||{};Object.keys(y.w||{}).forEach(k=>x.w[k]=Math.max(x.w[k]||0,y.w[k]))});if(N.fr||O.fr)K.fr=1;m.st.kas=K}else if(ok(A)||ok(B))m.st.kas=ok(A)?A:B}}catch(e){}return m};
