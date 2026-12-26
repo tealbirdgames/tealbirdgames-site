@@ -8,12 +8,20 @@
 //   ad_inter / ad_reward              → reklam_sayac (gecis_gosterildi; odullu_basladi + odullu_tamam: oyun yalnız ödülü alınan videoyu yazar)
 //   iap                               → satin_sayac (urun = mağaza ürün kimliği)
 // İnceleme cihazları (ABD'den gelip hiç sayfa geçmeyen kurulum; Apple/Google denetçileri) eski panodaki kuralla sayılmaz: jk_bekle'de bekler, sayfa geçerse eklenir.
-export const KOPRU = { parti: 2500, enCokParti: 2, araSn: 60, anaUst: 100000 };      // istek başına en çok 5000 satır (ilk kurulum birkaç açılışta tamamlanır)
+export const KOPRU = { parti: 2500, enCokParti: 2, araSn: 60, anaUst: 50000 };      // istek başına en çok 5000 satır (ilk kurulum birkaç açılışta tamamlanır)
 
 const trGun = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 10);
 const modAd = (lv) => (lv < 100000 ? "normal" : lv < 200000 ? "gunluk" : lv < 300000 ? "tur" : "etkinlik");
 const SONUC = { lv_win: "kazandi", lv_fail: "kaybetti", lv_leave: "birakti" };
-const ilgili = new Set(["open", "lv_start", "lv_win", "lv_fail", "lv_leave", "ad_inter", "ad_reward", "iap", "hint", "continue"]);
+// 26 Ara 2026 (Cem: "panoya hepsi akmıyor"): market, teklif, giriş, ekran ve reklam teşhis olayları da köprüden geçer.
+//   open → oturum_basla · mk_ac → magaza_acildi · pk_gor → urun_bakildi · pk_bas (1.0.72'ye kadar) / iap_bas (1.0.73+) → satin_basla · iap_iptal, iap_hata → satin_iptal, satin_hata · iap → satin_bitti
+//   offer → teklif_goruldu · ikikat_teklif → odullu_teklif · gun_ac, tour_start, daily_inv_go → hirs ek_* (gezilen ekran) · notif_tap → bildirim_dokunma
+//   ad_yuk / ad_hata → reklam_yuklendi / reklam_hata · ad_yok → gecis_yok ya da odullu_yok · ad_yarim → odullu_yarim · ad_gelir → reklam_gelir (ve bantta banner_gosterim)
+const ilgili = new Set(["open", "lv_start", "lv_win", "lv_fail", "lv_leave", "ad_inter", "ad_reward", "iap", "hint", "continue",
+  "mk_ac", "pk_gor", "pk_bas", "iap_bas", "iap_iptal", "iap_hata", "offer", "ikikat_teklif", "gun_ac", "tour_start", "daily_inv_go", "notif_tap", "ad_yuk", "ad_hata", "ad_yok", "ad_yarim", "ad_gelir"]);
+const surumNo = (v) => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0), V73 = surumNo("1.0.73");
+const kisa = (s, y) => { const t = String(s || y).replace(/[^A-Za-z0-9_]/g, "").slice(0, 24); return t || y; };
+const REK = new Set(["gecis", "odullu", "banner"]);
 
 export const SEMA_KOPRU = [
   "CREATE TABLE IF NOT EXISTS jk_durum (ad TEXT PRIMARY KEY, deger INTEGER NOT NULL) WITHOUT ROWID",
@@ -26,12 +34,12 @@ async function yaz(db, l) { for (let i = 0; i < l.length; i += 80) await db.batc
 // satırları oyuncu oyuncu işler ve hedef tabloya yazılacak deyimleri üretir
 function deyimler(hedef, satirlar) {
   const d = [], p = (q, ...v) => d.push(hedef.prepare(q).bind(...v));
-  const oy = new Map(), reklam = new Map(), satin = new Map();
+  const oy = new Map(), reklam = new Map(), satin = new Map(), gelir = new Map();
   for (const r of satirlar) {
     if (!ilgili.has(r.ev)) continue;
     let o = oy.get(r.u);
     if (!o) oy.set(r.u, (o = { ilkR: r.r, ilkT: r.t, ilkG: r.g, son: r.t, pf: r.pf || "", cc: r.cc || "", bolum: 1, kazan: 0, oynadi: 0, enUstKazan: 0, oyunSay: 0, gunler: new Map() }));
-    o.son = Math.max(o.son, r.t); if (r.pf && !o.pf) o.pf = r.pf; if (r.v) { o.v = r.v; o.vr = r.r; o.vg = r.g; }
+    o.son = Math.max(o.son, r.t); if (r.pf && !o.pf) o.pf = r.pf; if (r.v) { o.v = r.v; o.vr = r.r; o.vg = r.g; } if (r.os) o.os = r.os;
     const lv = Number(r.lv) || 0, ana = lv > 0 && lv < KOPRU.anaUst;
     if (ana && (r.ev === "open" || r.ev === "lv_start")) o.bolum = Math.max(o.bolum, lv);
     if (r.ev === "lv_start" || r.ev === "lv_win" || r.ev === "lv_fail") o.oynadi = 1;
@@ -44,6 +52,26 @@ function deyimler(hedef, satirlar) {
     const rk = (olay, yer) => { const k = [r.g, r.u, olay, yer, r.pf || "", r.v || ""].join("\u0001"); const x = reklam.get(k); if (x) { x.n++; x.lv = lv; } else reklam.set(k, { g: r.g, u: r.u, olay, yer, pf: r.pf || "", v: r.v || "", lv, n: 1 }); };
     if (r.ev === "ad_inter") rk("gecis_gosterildi", String(r.s || "gecis").slice(0, 30));
     if (r.ev === "ad_reward") { const y = String(r.s || "odul").slice(0, 30); rk("odullu_basladi", y); rk("odullu_tamam", y); }
+    const s = String(r.s || "");
+    if (r.ev === "open") rk("oturum_basla", "oyun");
+    else if (r.ev === "mk_ac") rk("magaza_acildi", "pencere");
+    else if (r.ev === "pk_gor") rk("urun_bakildi", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "iap_bas" || (r.ev === "pk_bas" && surumNo(r.v) < V73)) rk("satin_basla", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "iap_iptal") rk("satin_iptal", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "iap_hata") rk("satin_hata", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "iap") rk("satin_bitti", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "offer") rk("teklif_goruldu", "mg_" + kisa(s, "teklif"));
+    else if (r.ev === "ikikat_teklif") rk("odullu_teklif", "ikikat");
+    else if (r.ev === "gun_ac") rk("hirs", "ek_gunluk");
+    else if (r.ev === "tour_start") rk("hirs", "ek_turnuva");
+    else if (r.ev === "notif_tap") rk("bildirim_dokunma", "hatirlatma");
+    else if (r.ev === "ad_yuk" && REK.has(s)) rk("reklam_yuklendi", s);
+    else if (r.ev === "ad_hata" && REK.has(s.split("_")[0])) rk("reklam_hata", kisa(s, "gecis"));
+    else if (r.ev === "ad_yok") rk(s === "odullu" ? "odullu_yok" : "gecis_yok", s === "odullu" ? "odul" : "hazir_degil");
+    else if (r.ev === "ad_yarim") rk("odullu_yarim", "odul");
+    else if (r.ev === "ad_gelir") { const [tur, para] = s.split("|"); const m = Number(r.a);
+      if (REK.has(tur) && /^[A-Z]{3}$/.test(para || "") && Number.isInteger(m) && m >= 0) { if (tur === "banner") rk("banner_gosterim", "banner");
+        const kes = Math.min(3, Math.max(0, Number(r.b) || 0)), k = [r.g, r.u, tur, r.pf || "", para, kes].join("\u0001"), x = gelir.get(k); if (x) { x.m += m; x.n++; } else gelir.set(k, { g: r.g, u: r.u, tur, pf: r.pf || "", para, kes, m, n: 1 }); } }
     if (r.ev === "iap") { const k = [r.g, r.u, String(r.s || "?"), r.pf || "", r.v || ""].join("\u0001"); const x = satin.get(k); if (x) x.n++; else satin.set(k, { g: r.g, u: r.u, urun: String(r.s || "?").slice(0, 40), pf: r.pf || "", v: r.v || "", n: 1 }); }
   }
   for (const [u, o] of oy) {
@@ -54,11 +82,14 @@ function deyimler(hedef, satirlar) {
     p("INSERT INTO pano_huni_cihaz (id, gun, platform, kaynak, oynadi, bes, onbolum) VALUES (?, ?, ?, 'bilinmiyor', ?, ?, ?) ON CONFLICT(id) DO UPDATE SET oynadi = MAX(oynadi, excluded.oynadi), bes = MAX(bes, excluded.bes), onbolum = MAX(onbolum, excluded.onbolum), platform = CASE WHEN platform = '' THEN excluded.platform ELSE platform END",
       u, o.ilkG, o.pf, o.oynadi, o.enUstKazan >= 5 ? 1 : 0, o.enUstKazan >= 10 ? 1 : 0);
     if (o.v) p("INSERT OR IGNORE INTO reklam_paket (id, paket, gun, platform, derleme, surum, veri, gelir, adet) VALUES (?, ?, ?, ?, 0, ?, '[]', '[]', 0)", u, o.vr, o.vg, o.pf, o.v);      // canlı içerik sürümü (pano "güncel / eski")
+    if (o.os) { const im = /^iOS (.+)$/.exec(o.os), an = /^Android (.+)$/.exec(o.os); if (im || an) p("INSERT INTO oyuncu_telefon (id, kod, os, ekran, zaman) VALUES (?, ?, ?, '', ?) ON CONFLICT(id) DO UPDATE SET os = excluded.os, zaman = excluded.zaman WHERE excluded.os <> oyuncu_telefon.os", u, im ? "iPhone" : "Android", (im || an)[1], o.son); }      // yalnız sistem sürümü (gizlilik metninde yazılı); model gönderilmiyor
     for (const [g, n] of o.gunler) p("INSERT INTO oynama_oyuncu (id, anahtar_karma, gun, say) VALUES (?, '', ?, ?) ON CONFLICT(id) DO UPDATE SET say = say + excluded.say", u, g, n);
   }
   for (const x of reklam.values())
     p("INSERT INTO reklam_sayac (gun, id, olay, yer, platform, derleme, surum, bolum, say) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?) ON CONFLICT(gun, id, olay, yer, platform, derleme) DO UPDATE SET say = say + excluded.say, surum = excluded.surum, bolum = excluded.bolum",
       x.g, x.u, x.olay, x.yer, x.pf, x.v, x.lv, x.n);
+  for (const x of gelir.values())
+    p("INSERT INTO reklam_gelir (gun, id, yer, platform, para, kesinlik, micro_toplam, say) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(gun, id, yer, platform, para, kesinlik) DO UPDATE SET micro_toplam = micro_toplam + excluded.micro_toplam, say = say + excluded.say", x.g, x.u, x.tur, x.pf, x.para, x.kes, x.m, x.n);
   for (const x of satin.values())
     p("INSERT INTO satin_sayac (gun, id, urun, platform, derleme, surum, say) VALUES (?, ?, ?, ?, 0, ?, ?) ON CONFLICT(gun, id, urun, platform, derleme) DO UPDATE SET say = say + excluded.say", x.g, x.u, x.urun, x.pf, x.v, x.n);
   return d;
@@ -72,7 +103,7 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
   let son = dur.son || 0, islenen = 0, birikme = false;
   if (dur.son === undefined) await hedef.prepare("INSERT OR IGNORE INTO jk_durum (ad, deger) VALUES ('son', 0)").run();
   for (let i = 0; i < K.enCokParti; i++) {
-    const l = await tum(kaynak, "SELECT rowid AS r, t, g, u, v, pf, cc, ev, lv, a, b, c, s FROM jf_ev WHERE rowid > ? ORDER BY rowid LIMIT ?", son, K.parti);
+    const l = await tum(kaynak, "SELECT rowid AS r, t, g, u, v, os, pf, cc, ev, lv, a, b, c, s FROM jf_ev WHERE rowid > ? ORDER BY rowid LIMIT ?", son, K.parti);
     if (!l.length) break;
     const ust = l[l.length - 1].r;
     // 21 Ara: aynı anda gelen pano istekleri aynı satırları 2-3 kez işliyordu (sayaçlar şişti). Önce aralığı kap: 'son' hâlâ bizim okuduğumuz değerse ilerlet.
@@ -93,7 +124,7 @@ export async function jkTazele(kaynak, hedef, simdi = Date.now(), K = KOPRU) {
     }
     let satir = l.filter((r) => !atla.has(r.u) && !gecmisAl.includes(r.u));
     for (const u of gecmisAl) {
-      satir = satir.concat(await tum(kaynak, "SELECT rowid AS r, t, g, u, v, pf, cc, ev, lv, a, b, c, s FROM jf_ev WHERE u = ? AND rowid <= ? ORDER BY rowid", u, ust));
+      satir = satir.concat(await tum(kaynak, "SELECT rowid AS r, t, g, u, v, os, pf, cc, ev, lv, a, b, c, s FROM jf_ev WHERE u = ? AND rowid <= ? ORDER BY rowid", u, ust));
       ek.push(hedef.prepare("DELETE FROM jk_bekle WHERE u = ?").bind(u));
     }
     satir.sort((a, b) => a.r - b.r);

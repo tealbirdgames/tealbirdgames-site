@@ -484,7 +484,7 @@ function reklamHesap(h, ar, A = EKRAN) {
 /* ───────── satın almalar ───────── */
 // PANO TAM 5: satın alma ve adım sayaçları 17.12.2026'da canlıya çıktı; aralık o günü kapsıyorsa "0" gerçek sıfırdır
 export const SATIN_SAYAC_BAS = "2026-12-08";      // JETFOLD: iap sayacı
-export const JF_SATIN_ADIM = false;      // JETFOLD: adım sayaçları ve neden sorusu oyunda yok → "henüz ölçülmüyor"
+export const JF_SATIN_ADIM = true;      // JETFOLD: adım sayaçları 26 Ara'dan beri köprüden gelir (vazgeçme ve hata 1.0.73+)
 const SATIN_ADIM = { magaza_acildi: "magaza", urun_bakildi: "bakildi", satin_basla: "basladi", satin_iptal: "iptal", satin_bekliyor: "bekliyor", satin_hata: "hata", satin_bitti: "bitti" };
 function satinHesap(h, ar, para) {
   const olcer = ar.bit >= SATIN_SAYAC_BAS, adim = { magaza: 0, bakildi: 0, basladi: 0, iptal: 0, bekliyor: 0, hata: 0, bitti: 0 };

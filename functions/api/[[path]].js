@@ -15,7 +15,7 @@ import { adGecmisYaz } from '../_pano/adgecmis.mjs';
 import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';
 import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';
 import { kaynakPano, KAYNAK_YOLU } from '../_pano/kaynak.mjs';
-import { jfpIsle, JFP_ON } from '../_jk/jkpano.mjs';      // JETFOLD PANO 2 (19 Ara 2026): Onur'un Knock Shot panosu Jetfold verisiyle (ayrı D1: JFPANO)      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
+import { jfpIsle, jkArka, JFP_ON } from '../_jk/jkpano.mjs';      // JETFOLD PANO 2 (19 Ara 2026): Onur'un Knock Shot panosu Jetfold verisiyle (ayrı D1: JFPANO)      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
 const H = {
   'content-type': 'application/json; charset=utf-8',
@@ -192,6 +192,7 @@ async function lbRoute(db, request, parts) {
 }
 
 // Jetfold: canlı OTA sürümü (pano "güncellemeyi alan" oranı için). 5 dakika bellekte.
+const jfDolu = { g: '' };      // günlük üst sınır dolduysa o gün
 let jfBellek = { t: 0, v: null };
 async function jfGuncel(env, url) {
   const simdi = Date.now(); if (simdi - jfBellek.t < 300000) return jfBellek.v;
@@ -210,6 +211,7 @@ async function guncelSurum(env, url) {
 
 export async function onRequest(ctx) {
   const yanit = await isle(ctx);
+  try { if (ctx.request.method === 'POST' && new URL(ctx.request.url).pathname === '/api/jf-ev') ctx.waitUntil(jkArka(ctx.env.DB, ctx.env.JFPANO).catch(() => {})); } catch (e) { /* ölçüm kaydı panoya bağlı değil */ }
   try { ctx.waitUntil(kullanimYaz(ctx.env.DB, Date.now())); } catch (e) { /* yerel deneme */ }
   return yanit;
 }
@@ -285,8 +287,12 @@ async function isle({ request, env, params }) {
       await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
       await db.prepare('CREATE INDEX IF NOT EXISTS jf_ev_g ON jf_ev (g, ev)').run();
       const now = Date.now();
-      const c = await db.prepare('SELECT COUNT(*) AS n FROM jf_ev WHERE g = ?').bind(new Date(now + 3 * 3600000).toISOString().slice(0, 10)).first();
-      if (c && c.n >= 60000) return jc({ ok: true, eu });
+      // 26 Ara 2026: günün satırlarını saymak her istekte bütün günü okutuyordu (günde 3,9 milyon okuma, ücretsiz sınır 5 milyon). Artık istekte bir değil, kabaca 60 istekte bir sayılır.
+      if (jfDolu.g === new Date(now + 3 * 3600000).toISOString().slice(0, 10)) return jc({ ok: true, eu });
+      if (Math.random() < 1 / 60) {
+        const g = new Date(now + 3 * 3600000).toISOString().slice(0, 10), c = await db.prepare('SELECT COUNT(*) AS n FROM jf_ev WHERE g = ?').bind(g).first();
+        if (c && c.n >= 60000) { jfDolu.g = g; return jc({ ok: true, eu }); }
+      }
       const st = db.prepare('INSERT INTO jf_ev (t, g, u, v, os, pf, cc, ev, lv, a, b, c, s) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
       const rows = [];
       for (const e of b.e.slice(0, 60)) {

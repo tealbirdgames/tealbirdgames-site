@@ -34,7 +34,7 @@ YAMA = {
         ('x.kaynak === "admob" && x.gun === gun && /^KS /.test(String(x.birim || ""))', 'x.kaynak === "admob" && x.gun === gun && /^Jetfold /.test(String(x.birim || ""))', "ekran AdMob birimi", r'x\.gun === gun && /\^\(JF\|Jetfold\) /'),
         ("if (/^KS iOS/i.test(x.birim))", "if (/^Jetfold iOS/i.test(x.birim))", "ekran AdMob iOS", r"if \(/\^\(JF\|Jetfold\) iOS/i"),
         # Jetfold: satın alma sayacı (iap) ilk günden (8 Ara) beri var; adım sayaçları (ürüne bakma, ödeme başladı…) ve "Neden vazgeçtin?" sorusu oyunda yok
-        ('export const SATIN_SAYAC_BAS = "2026-12-17";', 'export const SATIN_SAYAC_BAS = "2026-12-08";      // JETFOLD: iap sayacı\nexport const JF_SATIN_ADIM = false;      // JETFOLD: adım sayaçları ve neden sorusu oyunda yok → "henüz ölçülmüyor"', "satın alma başlangıcı"),
+        ('export const SATIN_SAYAC_BAS = "2026-12-17";', 'export const SATIN_SAYAC_BAS = "2026-12-08";      // JETFOLD: iap sayacı\nexport const JF_SATIN_ADIM = true;      // JETFOLD: adım sayaçları 26 Ara\'dan beri köprüden gelir (vazgeçme ve hata 1.0.73+)', "satın alma başlangıcı"),
         ("adimlar: olcer ? { olculuyor: true", "adimlar: (olcer && JF_SATIN_ADIM) ? { olculuyor: true", "satın alma adımları"),
         ("async function urunBakisOku(db, ar) { return ar.bit < SATIN_SAYAC_BAS ? null :", "async function urunBakisOku(db, ar) { return !JF_SATIN_ADIM || ar.bit < SATIN_SAYAC_BAS ? null :", "ürüne bakış"),
     ],
