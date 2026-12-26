@@ -258,7 +258,7 @@
   }
   function aktifEk(e) {      // HIRS 1: ilk açılış sayacı, oturum, bildirime dokunma (18.12 akşamından beri)
     if (!e || !(e.ilk || e.oturum || e.bildirim)) return ''; const p = [];
-    if (e.ilk) p.push('Oyunu ilk kez açan <b>' + esc(sayi(e.ilk.acildi)) + '</b> (iPhone ' + esc(sayi(e.ilk.ios)) + ', Android ' + esc(sayi(e.ilk.android)) + ') · Kabul’e basan <b>' + esc(sayi(e.ilk.kabul)) + '</b>');
+    if (e.ilk) p.push('Oyunu ilk kez açan <b>' + esc(sayi(e.ilk.acildi)) + '</b> (iPhone ' + esc(sayi(e.ilk.ios)) + ', Android ' + esc(sayi(e.ilk.android)) + ') · ilk uçağa dokunan <b>' + esc(sayi(e.ilk.kabul)) + '</b>');
     if (e.oturum) p.push('Oyuna giriş <b>' + esc(sayi(e.oturum.say)) + '</b> · kişi başı ' + esc(sayi(e.oturum.say / Math.max(1, e.oturum.kisi), 1)));
     if (e.bildirim) p.push('Bildirime dokunan <b>' + esc(sayi(e.bildirim.kisi)) + '</b> kişi');
     return '<p class="alt" style="margin-top:6px">' + p.join('<br>') + '</p>';
@@ -437,7 +437,7 @@
       return ilkOn(l.map((x) => kisiSatir(x, [gunAy(x.gun), x.ulke ? ulkeAd(x.ulke) : '', AD_PLATFORM[x.platform] || '', urunAdi(x.urun), x.n > 1 ? sayi(x.n) + ' kez' : '', x.aldi ? 'sonra aldı' : ''], x.neden.length ? esc(x.neden.map((y) => HATA_AD[y] || y).join(', ')) : '<span class="soluk">Nedeni kayıtlı değil</span>')))
         + '<p class="not">Ödeme ekranı açılamadı ya da mağaza ödemeyi tamamlayamadı; ücret alınmadı.</p>'; } };
   K.nedenler = { baslik: () => 'Neden almadılar?', ikon: 'canta',
-    govde: (d) => { const n = d.satin.bakis && d.satin.bakis.neden; if (!n || !n.soruldu) return '<p class="bos">Bu aralıkta cevap yok.</p><p class="not">Jetfold’da “Neden vazgeçtin?” sorusu henüz sorulmuyor.</p>';
+    govde: (d) => { const n = d.satin.bakis && d.satin.bakis.neden; if (!n || !n.soruldu) return '<p class="bos">Bu aralıkta cevap yok.</p><p class="not">Ödeme ekranını kapatan oyuncuya günde en çok bir kez sorulur. 1.0.74 sürümüyle başladı.</p>';
       const t = n.pahali + n.yontem + n.bakti, sus = Math.max(0, n.soruldu - t);
       return '<div class="sayilar" style="--s:3"><div><div class="et">Pahalı geldi</div><div class="d">' + esc(sayi(n.pahali)) + '</div></div><div><div class="et">Ödeme yöntemi yok</div><div class="d">' + esc(sayi(n.yontem)) + '</div></div><div><div class="et">Sadece baktı</div><div class="d">' + esc(sayi(n.bakti)) + '</div></div></div><p class="alt">' + esc(sayi(n.soruldu)) + ' kişiye soruldu' + (sus ? ' · ' + esc(sayi(sus)) + ' kişi cevap vermeden kapattı' : '') + '</p>'
         + ilkOn((n.kisiler || []).map((x) => '<div class="satir" data-oyac="' + esc(x.k) + '" style="cursor:pointer"><div><div class="ad">' + esc(x.ad || 'Adsız') + (x.kod ? ' <small class="soluk">#' + esc(x.kod) + '</small>' : '') + '</div><div class="alt">' + esc([gunAy(x.gun), x.bolum ? 'Bölüm ' + x.bolum : '', x.urunler.map((u) => urunAdi(u)).join(', ')].filter(Boolean).join(' · ')) + '</div></div><b>' + esc(NEDEN_AD[x.cevap] || 'Cevap vermedi') + '</b></div>')); } };
@@ -1004,8 +1004,8 @@
     return '';
   }
   /* OYUNCU İZİ 1 (19.12, Onur): nereye kaç kez girdi, hangi ürüne / teklife baktı, ödüllü reklamı izledi mi, neden reklam görmedi */
-  const IZ_YER = { acilis: 'Oyunu açtı', magaza: 'Mağaza', gunluk: 'Günlük', cark: 'Şans çarkı', kumbara: 'Kumbara', sezon: 'Sezon kartı', harita: 'Harita', siralama: 'Sıralama', turnuva: 'Turnuva', gorunum: 'Görünüm', profil: 'Profil' };
-  const IZ_ODUL = { ikiKat: 'Bölüm ödülü 2 kat', odulluGecis: 'Bölüm arası ödüllü', gunlukGuc: 'Günlük güç', gunlukIkiKat: 'Günlük ödül 2 kat', gucTanitim: 'Güç deneme', topBitti: 'Top bitince', canBitti: 'Can bitince', yildizYolu: 'Yıldız yolu', seriHediye: 'Seri hediyesi', cark: 'Çark', magazaAltin: 'Bedava altın' };
+  const IZ_YER = { acilis: 'Oyunu açtı', magaza: 'Mağaza', gunluk: 'Günlük', cark: 'Şans çarkı', kumbara: 'Kumbara', sezon: 'Sezon kartı', harita: 'Harita', siralama: 'Sıralama', turnuva: 'Turnuva', gorunum: 'Görünüm', profil: 'Profil', kitap: 'Kasaba kitabı' };
+  const IZ_ODUL = { hint: 'İpucu', life: 'Can / devam', x2: 'Bölüm ödülü 2 kat', ikikat: 'Bölüm ödülü 2 kat', chest: 'Günlük sandık', pul: 'Bedava pul', tour: 'Ligde ek hak', kit: 'Kitap parçası', ikiKat: 'Bölüm ödülü 2 kat', odulluGecis: 'Bölüm arası ödüllü', gunlukGuc: 'Günlük güç', gunlukIkiKat: 'Günlük ödül 2 kat', gucTanitim: 'Güç deneme', topBitti: 'Top bitince', canBitti: 'Can bitince', yildizYolu: 'Yıldız yolu', seriHediye: 'Seri hediyesi', cark: 'Çark', magazaAltin: 'Bedava altın' };
   const IZ_DIGER = { puanSoruldu: 'Oyuna puan vermesi istendi', guncSoruldu: 'Güncelleme penceresini gördü', guncAldi: 'Güncelle’ye bastı', guncSonra: 'Güncellemeye “Daha sonra” dedi', altinYetmedi: 'Bir şey almak istedi, altını yetmedi', adYazdi: 'Adını yazdı', siraSekme: 'Sıralama sekmesi değiştirdi', davet: 'Arkadaş çağırdı', bildirim: 'Bildirime dokundu', ucluDenedi: 'Hediye üçlü atışı kullandı', ucluTeklif: 'Küçük Cephane önerisini gördü', kumbaraHatirlat: 'Altını yetmedi, kumbara hatırlatıldı', vazSoru: 'Teklifi kapatırken son soruyu gördü', vazAldi: 'Son soruda satın almaya bastı' };
   /* NEDEN 1 EK (21.12, Onur): sorulan soru ve verdiği cevap kartın en üstünde; tarihten bağımsız (ömürde bir kez sorulur) */
   function cevapHtml(o) {

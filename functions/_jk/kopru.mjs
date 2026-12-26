@@ -18,8 +18,13 @@ const SONUC = { lv_win: "kazandi", lv_fail: "kaybetti", lv_leave: "birakti" };
 //   offer → teklif_goruldu · ikikat_teklif → odullu_teklif · gun_ac, tour_start, daily_inv_go → hirs ek_* (gezilen ekran) · notif_tap → bildirim_dokunma
 //   ad_yuk / ad_hata → reklam_yuklendi / reklam_hata · ad_yok → gecis_yok ya da odullu_yok · ad_yarim → odullu_yarim · ad_gelir → reklam_gelir (ve bantta banner_gosterim)
 const ilgili = new Set(["open", "lv_start", "lv_win", "lv_fail", "lv_leave", "ad_inter", "ad_reward", "iap", "hint", "continue",
-  "mk_ac", "pk_gor", "pk_bas", "iap_bas", "iap_iptal", "iap_hata", "offer", "ikikat_teklif", "gun_ac", "tour_start", "daily_inv_go", "notif_tap", "ad_yuk", "ad_hata", "ad_yok", "ad_yarim", "ad_gelir"]);
-const surumNo = (v) => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0), V73 = surumNo("1.0.73");
+  "mk_ac", "pk_gor", "pk_bas", "iap_bas", "iap_iptal", "iap_hata", "offer", "ikikat_teklif", "gun_ac", "tour_start", "daily_inv_go", "notif_tap", "ad_yuk", "ad_hata", "ad_yok", "ad_yarim", "ad_gelir",
+  "ekran", "odul_gor", "ad_firsat", "ad_odul_bas", "kabuk", "notif_plan", "iap_bekle", "neden", "kaynak"]);      // son satır 1.0.74+
+const surumNo = (v) => String(v || "").split(".").reduce((s, x) => s * 1000 + (Number(x) || 0), 0), V73 = surumNo("1.0.73"), V74 = surumNo("1.0.74");
+const EKRAN_YER = { turnuva: "ek_turnuva", dunya: "ek_harita", defter: "ek_koleksiyon", gorunum: "ek_koleksiyon", kitap: "ek_kitap", ayar: "ek_ayar" };
+const KAYNAK_ET = new Set(["google-ads", "meta", "tiktok", "play-organik", "play-diger"]);
+// ödeme hatası kodu → Knock Shot'ın neden kodu (hirs · sh_*)
+const HATA_NEDEN = { 6777023: "uy", 6777008: "iy", 6777009: "iy", 6777014: "cd", 6777025: "cd", 6777026: "cd", 6777001: "bg", 6777002: "bg", 6777007: "rd", 6777018: "bi", 6777010: "bi" };
 const kisa = (s, y) => { const t = String(s || y).replace(/[^A-Za-z0-9_]/g, "").slice(0, 24); return t || y; };
 const REK = new Set(["gecis", "odullu", "banner"]);
 
@@ -51,17 +56,26 @@ function deyimler(hedef, satirlar) {
     }
     const rk = (olay, yer) => { const k = [r.g, r.u, olay, yer, r.pf || "", r.v || ""].join("\u0001"); const x = reklam.get(k); if (x) { x.n++; x.lv = lv; } else reklam.set(k, { g: r.g, u: r.u, olay, yer, pf: r.pf || "", v: r.v || "", lv, n: 1 }); };
     if (r.ev === "ad_inter") rk("gecis_gosterildi", String(r.s || "gecis").slice(0, 30));
-    if (r.ev === "ad_reward") { const y = String(r.s || "odul").slice(0, 30); rk("odullu_basladi", y); rk("odullu_tamam", y); }
+    if (r.ev === "ad_reward") { const y = String(r.s || "odul").slice(0, 30); if (surumNo(r.v) < V74) rk("odullu_basladi", y); rk("odullu_tamam", y); }      // 1.0.74+: başlama ayrı olay (ad_odul_bas)
     const s = String(r.s || "");
     if (r.ev === "open") rk("oturum_basla", "oyun");
     else if (r.ev === "mk_ac") rk("magaza_acildi", "pencere");
     else if (r.ev === "pk_gor") rk("urun_bakildi", "mg_" + kisa(s, "bilinmiyor"));
     else if (r.ev === "iap_bas" || (r.ev === "pk_bas" && surumNo(r.v) < V73)) rk("satin_basla", "mg_" + kisa(s, "bilinmiyor"));
     else if (r.ev === "iap_iptal") rk("satin_iptal", "mg_" + kisa(s, "bilinmiyor"));
-    else if (r.ev === "iap_hata") rk("satin_hata", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "iap_hata") { rk("satin_hata", "mg_" + kisa(s, "bilinmiyor")); if (surumNo(r.v) >= V74) rk("hirs", "sh_" + (HATA_NEDEN[Number(r.a)] || "bl")); }
     else if (r.ev === "iap") rk("satin_bitti", "mg_" + kisa(s, "bilinmiyor"));
     else if (r.ev === "offer") rk("teklif_goruldu", "mg_" + kisa(s, "teklif"));
-    else if (r.ev === "ikikat_teklif") rk("odullu_teklif", "ikikat");
+    else if (r.ev === "ikikat_teklif") { if (surumNo(r.v) < V74) rk("odullu_teklif", "ikikat"); }
+    else if (r.ev === "odul_gor") rk("odullu_teklif", kisa(s, "odul"));
+    else if (r.ev === "ad_odul_bas") rk("odullu_basladi", kisa(s, "hint"));
+    else if (r.ev === "ad_firsat") rk("gecis_firsat", kisa(s, "bilinmiyor"));
+    else if (r.ev === "ekran") { if (EKRAN_YER[s]) rk("hirs", EKRAN_YER[s]); }
+    else if (r.ev === "iap_bekle") rk("satin_bekliyor", "mg_" + kisa(s, "bilinmiyor"));
+    else if (r.ev === "neden") { if (["soru", "pahali", "yontem", "bakti"].includes(s)) rk("hirs", "nd_" + s); }
+    else if (r.ev === "notif_plan") { const n = Number(r.a) || 0; rk("bildirim_plan", s === "izin_yok" ? "izin_yok" : n > 14 ? "plan_15" : n > 5 ? "plan_6_14" : n > 0 ? "plan_1_5" : "plan_0"); }
+    else if (r.ev === "kabuk") o.der = Number(r.a) || 0;
+    else if (r.ev === "kaynak") { const e = s.split("|")[0]; if (KAYNAK_ET.has(e)) o.kaynak = e; }
     else if (r.ev === "gun_ac") rk("hirs", "ek_gunluk");
     else if (r.ev === "tour_start") rk("hirs", "ek_turnuva");
     else if (r.ev === "notif_tap") rk("bildirim_dokunma", "hatirlatma");
@@ -81,8 +95,9 @@ function deyimler(hedef, satirlar) {
     p("INSERT OR IGNORE INTO oyuncu_ulke (id, ulke, ilk, gun) VALUES (?, ?, ?, ?)", u, o.cc || "??", o.ilkG, o.ilkG);
     p("INSERT INTO pano_huni_cihaz (id, gun, platform, kaynak, oynadi, bes, onbolum) VALUES (?, ?, ?, 'bilinmiyor', ?, ?, ?) ON CONFLICT(id) DO UPDATE SET oynadi = MAX(oynadi, excluded.oynadi), bes = MAX(bes, excluded.bes), onbolum = MAX(onbolum, excluded.onbolum), platform = CASE WHEN platform = '' THEN excluded.platform ELSE platform END",
       u, o.ilkG, o.pf, o.oynadi, o.enUstKazan >= 5 ? 1 : 0, o.enUstKazan >= 10 ? 1 : 0);
-    if (o.v) p("INSERT OR IGNORE INTO reklam_paket (id, paket, gun, platform, derleme, surum, veri, gelir, adet) VALUES (?, ?, ?, ?, 0, ?, '[]', '[]', 0)", u, o.vr, o.vg, o.pf, o.v);      // canlı içerik sürümü (pano "güncel / eski")
-    if (o.os) { const im = /^iOS (.+)$/.exec(o.os), an = /^Android (.+)$/.exec(o.os); if (im || an) p("INSERT INTO oyuncu_telefon (id, kod, os, ekran, zaman) VALUES (?, ?, ?, '', ?) ON CONFLICT(id) DO UPDATE SET os = excluded.os, zaman = excluded.zaman WHERE excluded.os <> oyuncu_telefon.os", u, im ? "iPhone" : "Android", (im || an)[1], o.son); }      // yalnız sistem sürümü (gizlilik metninde yazılı); model gönderilmiyor
+    if (o.kaynak) p("UPDATE pano_huni_cihaz SET kaynak = ? WHERE id = ? AND kaynak = 'bilinmiyor'", o.kaynak, u);
+    if (o.v) p("INSERT OR IGNORE INTO reklam_paket (id, paket, gun, platform, derleme, surum, veri, gelir, adet) SELECT ?1, ?2, ?3, ?4, MAX(?5, COALESCE((SELECT MAX(derleme) FROM reklam_paket WHERE id = ?1), 0)), ?6, '[]', '[]', 0", u, o.vr, o.vg, o.pf, o.der || 0, o.v);      // canlı içerik sürümü (pano "güncel / eski")
+    if (o.os) { const im = /^iOS (.+)$/.exec(o.os), an = /^Android (.+)$/.exec(o.os); if (im || an) p("INSERT INTO oyuncu_telefon (id, kod, os, ekran, zaman) VALUES (?, ?, ?, '', ?) ON CONFLICT(id) DO UPDATE SET os = excluded.os, zaman = excluded.zaman WHERE excluded.os <> oyuncu_telefon.os AND oyuncu_telefon.kod IN ('Android', 'iPhone') AND oyuncu_telefon.ekran = ''", u, im ? "iPhone" : "Android", (im || an)[1], o.son); }      // yalnız sistem sürümü (gizlilik metninde yazılı); model gönderilmiyor
     for (const [g, n] of o.gunler) p("INSERT INTO oynama_oyuncu (id, anahtar_karma, gun, say) VALUES (?, '', ?, ?) ON CONFLICT(id) DO UPDATE SET say = say + excluded.say", u, g, n);
   }
   for (const x of reklam.values())

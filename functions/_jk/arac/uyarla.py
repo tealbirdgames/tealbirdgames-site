@@ -100,7 +100,7 @@ g = zorunlu(g, "Oyuncu bazında satın alma sayacı 17 Aralık 2026’da başlad
 for _eski in ("Ödemeden vazgeçen oyuncuya bir kez “Neden vazgeçtin?” diye sorulur. 19 Aralık’taki paketle (13SURUM31) başladı.",
               "Ödemeden vazgeçen oyuncuya bir kez “Neden vazgeçtin?” diye sorulur. Bu soru 19 Aralık 2026’da başladı."):      # 21 Ara: Onur metni değiştirdi
     if _eski in g: break
-g = zorunlu(g, _eski, "Jetfold’da “Neden vazgeçtin?” sorusu henüz sorulmuyor.", "neden notu", 1)
+g = zorunlu(g, _eski, "Ödeme ekranını kapatan oyuncuya günde en çok bir kez sorulur. 1.0.74 sürümüyle başladı.", "neden notu", 1)
 # Gelir kartı çizimi: Knock Shot'ın topu yerine kâğıt uçak ve pullar (aynı ölçü ve sınıf)
 m = re.search(r"const CIZIM = '<svg class=\"cizim\".*?</svg>';", g, re.S)
 if not m:
@@ -114,6 +114,9 @@ UCAK_CIZIM = ('<svg class="cizim" viewBox="0 0 300 160" aria-hidden="true">'
   '<g transform="translate(86 104) rotate(7)"><rect width="26" height="26" rx="3" fill="#7DC7A8" stroke="#3E8F6E" stroke-width="2.5" stroke-dasharray="3 2.5"/><rect x="5" y="5" width="16" height="16" rx="2" fill="#E6F7EF"/></g>'
   '<g transform="translate(118 112) rotate(-4)"><rect width="22" height="22" rx="3" fill="#F49AA9" stroke="#C25468" stroke-width="2.5" stroke-dasharray="3 2.5"/></g></svg>')
 g = g[:m.start()] + "const CIZIM = '" + UCAK_CIZIM + "';" + g[m.end():]
+# 26 Ara 2026: Jetfold'un kendi ekran / ödül adları ve ilk açılış yazısı
+for _a, _b, _ad in [(' · Kabul’e basan <b>', ' · ilk uçağa dokunan <b>', 'ilk açılış yazısı'), ("profil: 'Profil' };\n  const IZ_ODUL = {", "profil: 'Profil', kitap: 'Kasaba kitabı' };\n  const IZ_ODUL = { hint: 'İpucu', life: 'Can / devam', x2: 'Bölüm ödülü 2 kat', ikikat: 'Bölüm ödülü 2 kat', chest: 'Günlük sandık', pul: 'Bedava pul', tour: 'Ligde ek hak', kit: 'Kitap parçası',", 'iz adları')]:
+    g = zorunlu(g, _a, _b, _ad, 1)
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import jf_ekran
 g = jf_ekran.yama(g)      # 21 Ara 2026: Jetfold'a özel "Market ve grafik" ekranı
@@ -131,6 +134,8 @@ print("uyarlandı: lib", len(list(lib_h.glob("*.mjs"))), "dosya · dış uç", l
 
 # 21 Ara 2026 (Onur'un 21 Ara paketi): Google Ads API hesap numarası (Jetfold kampanyaları Onur'un 281-405-6123 hesabında, ad süzgeci "Jetfold")
 # ve Knock Shot'a özel silinmiş Meta kampanya adı (META_AD) boşaltılır
+_oi = site / "functions/_jk/lib/oyuncu_iz.mjs"      # 26 Ara 2026: Kasaba kitabı da "gezdiği yerler"de
+_oi.write_text(zorunlu(_oi.read_text(encoding="utf-8"), 'ek_profil: "profil" };', 'ek_profil: "profil", ek_kitap: "kitap" };', "iz yeri kitap", 1), encoding="utf-8")
 _ga = site / "functions/_jk/lib/gads_api.mjs"
 if _ga.exists():
     _t = _ga.read_text(encoding="utf-8")

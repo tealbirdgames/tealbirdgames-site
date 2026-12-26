@@ -5,6 +5,8 @@
 import { jfOzel, jfYol } from "./jfozel.mjs";
 import { panoIsle as onurPano, PANO_YOLLARI } from "./lib/pano.mjs";
 import { jkTazele, KOPRU } from "./kopru.mjs";
+import { anIsle } from "./lib/canli_an.mjs";
+import { acilisIsle } from "./lib/acilis.mjs";
 import { SEMA_ONUR } from "./sema_onur.mjs";
 import { EKRAN } from "./lib/ekran.mjs";
 // Jetfold'un reklam sayaçları: geçiş ve ödüllü ilk günden (8 Ara) beri; bant gösterimi ve yükleme denemesi OTA 1.0.73'ten beri
@@ -51,14 +53,40 @@ async function semaKur(hedef) {
   semaHazir = JFP.semaSurum;
 }
 
-// 26 Ara 2026: köprü yalnız pano açılınca çalışıyordu (21-26 Ara arası kimse açmayınca 23.848 satır bekledi). Artık oyundan ölçüm geldikçe arkada da yürür: en sık 5 dakikada bir, küçük parça.
-let arkaSon = 0, arkaBirikme = true;
-export async function jkArka(kaynak, hedef, simdi = Date.now()) {
+// 26 Ara 2026: köprü yalnız pano açılınca çalışıyordu (21-26 Ara arası kimse açmayınca 23.848 satır bekledi). Artık oyundan ölçüm geldikçe arkada da yürür: en sık dakikada bir, küçük parça.
+// Mağaza ve AdMob raporları da yalnız pano açılınca çekiliyordu (son çekim 21 Ara): altı saatte bir, her seferinde tek kaynak, köprüden ayrı istekte (istek başına dış çağrı sınırı).
+// Kaynağın durumu jk_durum'da kalır: dis_<ad> = son deneme (ms), diseksik_<ad> = eksik ayar sayısı (0 = anahtarlar girili). Ayar adı ya da değeri yazılmaz.
+const DIS_SIRA = [["gelir", "/api/pano-gelir", ""], ["playgelir", "/api/pano-play", "?bolum=gelir"], ["playsistem", "/api/pano-play", "?bolum=sistem"], ["kaynak", "/api/pano-kaynak", ""]], DIS_ARA = 6 * 3600e3;
+export async function jkDis(hedef, env, simdi = Date.now()) {
+  const pano = String((env && env.PANO_ANAHTAR) || ""); if (!hedef || pano.length < 24) return null;
+  const son = new Map(((await hedef.prepare("SELECT ad, deger FROM jk_durum WHERE ad LIKE 'dis_%'").all()).results || []).map((r) => [r.ad, r.deger]));
+  const d = DIS_SIRA.find(([ad]) => simdi - (son.get("dis_" + ad) || 0) >= DIS_ARA); if (!d) return null;
+  const [ad, yol, ek] = d, eski = son.get("dis_" + ad);
+  const kap = eski === undefined ? await hedef.prepare("INSERT OR IGNORE INTO jk_durum (ad, deger) VALUES (?, ?)").bind("dis_" + ad, simdi).run() : await hedef.prepare("UPDATE jk_durum SET deger = ? WHERE ad = ? AND deger = ?").bind(simdi, "dis_" + ad, eski).run();
+  if (!kap.meta || !kap.meta.changes) return null;      // başka bir istek aldı
+  const ortam = { ...JF_DIS_AYAR, ...env, VERITABANI: hedef, PANO_ANAHTAR: pano, YONETICI_ANAHTAR: "" };
+  for (const k of Object.keys(JF_DIS_AYAR)) if (!String(env[k] || "").trim()) ortam[k] = JF_DIS_AYAR[k];
+  const y = await DIS[yol].onRequest({ request: new Request("https://tealbirdgames.com" + yol + ek, { headers: { "x-pano-anahtar": pano } }), env: ortam });
+  const g = await y.json().catch(() => ({})), yaz = (a, n) => hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES (?, ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(a, n).run();
+  if (ad === "gelir") for (const k of ["admob", "asc"]) if (g[k]) await yaz("diseksik_" + k, g[k].bagli === false ? (g[k].eksik || [1]).length : 0);
+  return { ad, durum: y.status };
+}
+
+let arkaSon = 0;
+export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
   if (!kaynak || !hedef || simdi - arkaSon < 20000) return null; arkaSon = simdi;
   await semaKur(hedef);
-  const r = await jkTazele(kaynak, hedef, simdi, { ...KOPRU, parti: 1000, enCokParti: 1, araSn: arkaBirikme ? 60 : 300 });
-  if (r && !r.atlandi) arkaBirikme = r.islenen >= 1000; return r;
+  const dis = await jkDis(hedef, env, simdi).catch(() => null); if (dis) return { dis };
+  const r = await jkTazele(kaynak, hedef, simdi, { ...KOPRU, parti: 1000, enCokParti: 1, araSn: 60 });
+  return r;
 }
+
+// 26 Ara 2026 (Cem: "Knock Shot'ta ne çekiliyorsa bizde de aynısı"): Onur'un "şu an oyunda" işareti + telefon adı (/api/an) ve kimliksiz ilk açılış sayacı (/api/acilis), Jetfold adresleriyle.
+export async function jfAn(govde, ua, hedef, simdi = Date.now()) { if (!hedef) return { durum: 503 }; await semaKur(hedef); return anIsle({ yontem: "POST", govde, ua }, hedef, simdi); }
+export async function jfAcilis(govde, ulke, hedef, simdi = Date.now()) { if (!hedef) return { durum: 503 }; await semaKur(hedef); return acilisIsle({ yontem: "POST", govde, ulke }, hedef, simdi); }
+// oyuncu istatistiği kapatınca pano kopyası da silinir (26 Ara'ya kadar yalnız oyun veritabanından siliniyordu)
+const SIL_ID = ["skor", "sira_kod", "oyuncu_ulke", "pano_huni_cihaz", "reklam_paket", "oyuncu_telefon", "oynama_oyuncu", "oynama", "reklam_sayac", "reklam_gelir", "satin_sayac", "canli_an"];
+export async function jfSil(u, hedef) { if (!hedef) return; await semaKur(hedef); for (const t of SIL_ID) try { await hedef.prepare("DELETE FROM " + t + " WHERE id = ?").bind(u).run(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; } }
 
 // istek: { yontem, yol: "/api/jfp/pano-ekran", sorgu, baslik }  ·  kaynak: oyunun D1'i  ·  hedef: JFPANO  ·  ayar: { panoAnahtar, guncel }
 export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {

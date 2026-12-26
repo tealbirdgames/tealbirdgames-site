@@ -15,7 +15,7 @@ import { adGecmisYaz } from '../_pano/adgecmis.mjs';
 import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';
 import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';
 import { kaynakPano, KAYNAK_YOLU } from '../_pano/kaynak.mjs';
-import { jfpIsle, jkArka, JFP_ON } from '../_jk/jkpano.mjs';      // JETFOLD PANO 2 (19 Ara 2026): Onur'un Knock Shot panosu Jetfold verisiyle (ayrı D1: JFPANO)      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
+import { jfpIsle, jkArka, jfAn, jfAcilis, jfSil, JFP_ON } from '../_jk/jkpano.mjs';      // JETFOLD PANO 2 (19 Ara 2026): Onur'un Knock Shot panosu Jetfold verisiyle (ayrı D1: JFPANO)      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
 const H = {
   'content-type': 'application/json; charset=utf-8',
@@ -211,7 +211,7 @@ async function guncelSurum(env, url) {
 
 export async function onRequest(ctx) {
   const yanit = await isle(ctx);
-  try { if (ctx.request.method === 'POST' && new URL(ctx.request.url).pathname === '/api/jf-ev') ctx.waitUntil(jkArka(ctx.env.DB, ctx.env.JFPANO).catch(() => {})); } catch (e) { /* ölçüm kaydı panoya bağlı değil */ }
+  try { if (ctx.request.method === 'POST' && new URL(ctx.request.url).pathname === '/api/jf-ev') ctx.waitUntil(jkArka(ctx.env.DB, ctx.env.JFPANO, ctx.env).catch(() => {})); } catch (e) { /* ölçüm kaydı panoya bağlı değil */ }
   try { ctx.waitUntil(kullanimYaz(ctx.env.DB, Date.now())); } catch (e) { /* yerel deneme */ }
   return yanit;
 }
@@ -311,12 +311,22 @@ async function isle({ request, env, params }) {
       if (rows.length) await db.batch(rows);
       return jc({ ok: true, eu, n: rows.length });
     }
+    // 26 Ara 2026: "şu an oyunda" işareti (30 sn'de bir, oyuncu başına tek satır) ve kimliksiz ilk açılış sayacı → JFPANO. Avrupa: izin kartına "Olur" diyenler; ilk açılış sayacı Avrupa'da hiç yazılmaz.
+    if ((parts[0] === 'jf-an' || parts[0] === 'jf-acilis') && parts.length === 1 && request.method === 'POST') {
+      const ct = Number(request.headers.get('content-length') || 0); if (ct > 600) return jcb('büyük', 413);
+      const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
+      if (!b || typeof b !== 'object') return jcb('geçersiz');
+      const cc = (request.cf && request.cf.country) || null;
+      if (parts[0] === 'jf-acilis') { if (cc && JF_EU.has(cc)) return jc({ ok: true }); const o = await jfAcilis(b, cc, env.JFPANO); return jc({ ok: o.durum === 200 }, o.durum); }
+      const o = await jfAn(b, request.headers.get('user-agent') || '', env.JFPANO); return jc({ ok: o.durum === 200 }, o.durum);
+    }
     if (parts[0] === 'jf-ev-sil' && parts.length === 1 && request.method === 'POST') {
       const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);
       if (!b || !okPid(b.u)) return jcb('geçersiz');
       await db.prepare('CREATE TABLE IF NOT EXISTS jf_ev (t INTEGER, g TEXT, u TEXT, v TEXT, os TEXT, pf TEXT, cc TEXT, ev TEXT, lv INTEGER, a INTEGER, b INTEGER, c INTEGER, s TEXT)').run();
       await db.prepare('DELETE FROM jf_ev WHERE u = ?').bind(b.u).run();
       try { await db.prepare('DELETE FROM jf_oy WHERE u = ?').bind(b.u).run(); } catch (e) { /* tablo henüz yok */ }
+      try { await jfSil(b.u, env.JFPANO); } catch (e) { return jc({ ok: false }, 500); }
       return jc({ ok: true });
     }
     // Jetfold: gift codes (19 Dec 2026, Cem). Codes live in D1 jf_kod; one use per install (jf_kodk); 10 tries per install per hour (jf_kodd).
