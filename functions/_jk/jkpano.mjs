@@ -65,8 +65,12 @@ async function semaKur(hedef) {
 // 26 Ara 2026: köprü yalnız pano açılınca çalışıyordu (21-26 Ara arası kimse açmayınca 23.848 satır bekledi). Artık oyundan ölçüm geldikçe arkada da yürür: en sık dakikada bir, küçük parça.
 // Mağaza ve AdMob raporları da yalnız pano açılınca çekiliyordu (son çekim 21 Ara): altı saatte bir, her seferinde tek kaynak, köprüden ayrı istekte (istek başına dış çağrı sınırı).
 // Kaynağın durumu jk_durum'da kalır: dis_<ad> = son deneme (ms), diseksik_<ad> = eksik ayar sayısı (0 = anahtarlar girili). Ayar adı ya da değeri yazılmaz.
+// 27 Ara 2026 15:13 (Cem: "Onur başlıyor durdurabilirsin"): gelir ve reklam harcaması raporlarını artık YALNIZ Onur'un panosu çeker ve aynı veritabanına (jetfold-pano) yazar.
+// true iken bu site hiçbir dış rapor çekmez (ne arkada, ne pano açılınca); uçlar yalnız veritabanındakini okur, çünkü anahtarlar uçlara verilmez. Geri almak: false.
+export const RAPOR_ONURDA = true;
 const DIS_SIRA = [["gelir", "/api/pano-gelir", ""], ["playgelir", "/api/pano-play", "?bolum=gelir"], ["playsistem", "/api/pano-play", "?bolum=sistem"], ["kaynak", "/api/pano-kaynak", ""]], DIS_ARA = 6 * 3600e3;
 export async function jkDis(hedef, env, simdi = Date.now()) {
+  if (RAPOR_ONURDA) return null;
   const pano = String((env && env.PANO_ANAHTAR) || ""); if (!hedef || pano.length < 24) return null;
   const son = new Map(((await hedef.prepare("SELECT ad, deger FROM jk_durum WHERE ad LIKE 'dis_%'").all()).results || []).map((r) => [r.ad, r.deger]));
   const d = DIS_SIRA.find(([ad]) => simdi - (son.get("dis_" + ad) || 0) >= DIS_ARA); if (!d) return null;
@@ -89,6 +93,12 @@ export const TAHMIN_SQL = "UPDATE pano_huni_cihaz SET kaynak = 'google-tahmin' W
   + " JOIN pano_googleads_kurulum g ON g.donusum = '' AND g.maliyet_micro > 0 AND instr(g.ad, m.value) > 0 AND g.gun IN (pano_huni_cihaz.gun, date(pano_huni_cihaz.gun, '-1 day')) WHERE u.id = pano_huni_cihaz.id)";
 export async function kaynakTahmin(hedef) { try { return await hedef.prepare(TAHMIN_SQL).run(); } catch (e) { return null; } }
 
+// Kaynak tahmini eskiden rapor çekimiyle birlikte çalışıyordu; çekim durunca saatte bir kendi başına
+async function tahminSaatlik(hedef, simdi) {
+  const d = await hedef.prepare("SELECT deger FROM jk_durum WHERE ad = 'tahmin'").first(); if (d && simdi - d.deger < 3600e3) return;
+  await hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('tahmin', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(simdi).run(); await kaynakTahmin(hedef);
+}
+
 let arkaSon = 0;
 export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
   if (!kaynak || !hedef || simdi - arkaSon < 10000) return null; arkaSon = simdi;
@@ -96,6 +106,7 @@ export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
   const dis = await jkDis(hedef, env, simdi).catch(() => null); if (dis) return { dis };
   const r = await jkTazele(kaynak, hedef, simdi, { ...KOPRU, parti: 1000, enCokParti: 1 });
   if (r && !r.atlandi) await siraPanoYaz(kaynak, hedef).catch(() => 0);      // 27 Ara 2026: oyuncunun yazdığı pilot adı
+  if (RAPOR_ONURDA) await tahminSaatlik(hedef, simdi).catch(() => 0);
   return r;
 }
 
@@ -122,8 +133,8 @@ export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
   if (DIS[ic]) {      // dış kaynak: Onur'un ucu, kendi Response'unu döndürür
     if (!hedef || !ayar.istek || !ayar.env) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
     await semaKur(hedef);
-    const ortam = { ...JF_DIS_AYAR, ...ayar.env, VERITABANI: hedef, PANO_ANAHTAR: pano, YONETICI_ANAHTAR: "" };
-    for (const k of Object.keys(JF_DIS_AYAR)) if (!String(ayar.env[k] || "").trim()) ortam[k] = JF_DIS_AYAR[k];
+    const ortam = { ...JF_DIS_AYAR, ...(RAPOR_ONURDA ? {} : ayar.env), VERITABANI: hedef, PANO_ANAHTAR: pano, YONETICI_ANAHTAR: "" };
+    if (!RAPOR_ONURDA) for (const k of Object.keys(JF_DIS_AYAR)) if (!String(ayar.env[k] || "").trim()) ortam[k] = JF_DIS_AYAR[k];
     return { yanit: await DIS[ic].onRequest({ request: ayar.istek, env: ortam }) };
   }
   if (!PANO_YOLLARI.includes(ic)) return yanit(404, { ok: false, hata: "yol", mesaj: "Uç yok." });
