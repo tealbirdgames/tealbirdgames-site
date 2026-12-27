@@ -5,6 +5,7 @@
 import { jfOzel, jfYol } from "./jfozel.mjs";
 import { panoIsle as onurPano, PANO_YOLLARI } from "./lib/pano.mjs";
 import { jkTazele, KOPRU } from "./kopru.mjs";
+import { siraPanoYaz } from "./sira.mjs";
 import { anIsle } from "./lib/canli_an.mjs";
 import { acilisIsle } from "./lib/acilis.mjs";
 import { SEMA_ONUR } from "./sema_onur.mjs";
@@ -90,6 +91,7 @@ export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
   await semaKur(hedef);
   const dis = await jkDis(hedef, env, simdi).catch(() => null); if (dis) return { dis };
   const r = await jkTazele(kaynak, hedef, simdi, { ...KOPRU, parti: 1000, enCokParti: 1, araSn: 60 });
+  if (r && !r.atlandi) await siraPanoYaz(kaynak, hedef).catch(() => 0);      // 27 Ara 2026: oyuncunun yazdığı pilot adı
   return r;
 }
 
@@ -97,7 +99,7 @@ export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
 export async function jfAn(govde, ua, hedef, simdi = Date.now()) { if (!hedef) return { durum: 503 }; await semaKur(hedef); return anIsle({ yontem: "POST", govde, ua }, hedef, simdi); }
 export async function jfAcilis(govde, ulke, hedef, simdi = Date.now()) { if (!hedef) return { durum: 503 }; await semaKur(hedef); return acilisIsle({ yontem: "POST", govde, ulke }, hedef, simdi); }
 // oyuncu istatistiği kapatınca pano kopyası da silinir (26 Ara'ya kadar yalnız oyun veritabanından siliniyordu)
-const SIL_ID = ["skor", "sira_kod", "oyuncu_ulke", "pano_huni_cihaz", "reklam_paket", "oyuncu_telefon", "oynama_oyuncu", "oynama", "reklam_sayac", "reklam_gelir", "satin_sayac", "canli_an"];
+const SIL_ID = ["skor", "sira_kod", "oyuncu_ulke", "pano_huni_cihaz", "reklam_paket", "oyuncu_telefon", "oynama_oyuncu", "oynama", "reklam_sayac", "reklam_gelir", "satin_sayac", "canli_an", "jk_ad"];
 export async function jfSil(u, hedef) { if (!hedef) return; await semaKur(hedef); for (const t of SIL_ID) try { await hedef.prepare("DELETE FROM " + t + " WHERE id = ?").bind(u).run(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; } }
 
 // istek: { yontem, yol: "/api/jfp/pano-ekran", sorgu, baslik }  ·  kaynak: oyunun D1'i  ·  hedef: JFPANO  ·  ayar: { panoAnahtar, guncel }
@@ -123,7 +125,7 @@ export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
   if (!hedef) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
   await semaKur(hedef);
   let tazele = null;
-  try { tazele = await jkTazele(kaynak, hedef, simdi); } catch (e) { tazele = { hata: String((e && e.message) || e).slice(0, 120) }; }
+  try { tazele = await jkTazele(kaynak, hedef, simdi); if (!tazele.atlandi) await siraPanoYaz(kaynak, hedef).catch(() => 0); } catch (e) { tazele = { hata: String((e && e.message) || e).slice(0, 120) }; }
   const g = ayar.guncel ? [String(ayar.guncel)] : [];
   const o = await onurPano({ yontem: istek.yontem, yol: ic, sorgu: istek.sorgu || {}, baslik: istek.baslik || {} }, hedef,
     { panoAnahtar: pano, yoneticiAnahtar: "", bolumSayisi: JFP.bolumSayisi, hedef: JFP.kurulumHedefTl, saklamaGun: 180,
