@@ -51,3 +51,5 @@ export async function aralikOzet(db, source, scope, range) {
   }
   return { aralik:range, toplam:totals.length?toplam(totals):empty(), ulkeler,birimler,gunluk,haftalik,eksikGunler:gunluk.filter(d=>d.durum==='yok').map(d=>d.ad) };
 }
+// JETFOLD: oyunun gösterim başına gelir ölçümü (ad_gelir) her yeni oyuncuda bu günden beri var
+export const OLCUM_ILK = "2026-12-28";

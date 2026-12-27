@@ -149,3 +149,7 @@ if _t2 != _t: _sd.write_text(_t2, encoding="utf-8")
 # 21 Ara akşam: Jetfold ürünleri ve fiyatları (Onur'un paketinde başka oyunun ürün listesi var)
 import jf_urun
 jf_urun.uygula(site)
+
+# 27 Ara 2026: Onur'un "Geri dönüşler + ROAS" ekranı (ayrı paket, arac/ek/geri-donus-1)
+import geri_donus
+geri_donus.yama(site)

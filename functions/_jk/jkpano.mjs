@@ -22,9 +22,13 @@ import * as disGadsKur from "./dis/pano-googleads-kurulum.mjs";
 import * as disTiktok from "./dis/pano-tiktok.mjs";
 import * as disKaynak from "./dis/pano-kaynak.mjs";
 import * as disKarne from "./dis/pano-karne.mjs";
+import * as disGeri from "./dis/pano-geri-donus.mjs";      // 27 Ara 2026: Onur'un "Geri dönüşler + ROAS" ekranı
+import { GK } from "./lib/gads_kurulum.mjs";
+// Google Ads harcaması Jetfold'da elle aktarılıyor (hesap betiği bağlanana kadar): veri "bayat" sayılıp düşmesin, kapsam aktarımın son gününe kadar
+GK.tazeSaat = 24 * 365;
 // Onur'un dış kaynak uçları (functions/_jk/dis, uyarla.py ile kopyalanır). Kendi yetki denetimleri var; veritabanı = JFPANO.
 const DIS = { "/api/pano-gelir": disGelir, "/api/pano-play": disPlay, "/api/pano-meta": disMeta, "/api/pano-googleads": disGads, "/api/pano-googleads-kurulum": disGadsKur,
-  "/api/pano-tiktok": disTiktok, "/api/pano-kaynak": disKaynak, "/api/pano-karne": disKarne };
+  "/api/pano-tiktok": disTiktok, "/api/pano-kaynak": disKaynak, "/api/pano-karne": disKarne, "/api/pano-geri-donus": disGeri };
 // Jetfold'un GİZLİ OLMAYAN kaynak ayarları (Cloudflare'de aynı adla değişken girilirse o geçerli). Gizli anahtarlar yalnız Cloudflare'de durur.
 export const JF_DIS_AYAR = {
   ADMOB_YAYINCI: "pub-7883300633623925",      // Onur'un AdMob hesabı (Jetfold orada)

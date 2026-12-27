@@ -9,7 +9,7 @@ export const ACAN_ILK = "2026-12-16";      // kaynak etiketinin (1300) ilk gün�
 
 // kampanya adından kısa başlık: "Jetfold - Android - Yükleme - Hindistan" → { platform: "Android", yer: "Hindistan" }
 const YER = { tr: "Türkiye", "türkiye": "Türkiye", turkiye: "Türkiye", in: "Hindistan", hindistan: "Hindistan", us: "ABD", abd: "ABD", eu: "Avrupa", avrupa: "Avrupa", en: "İngilizce", uk: "Birleşik Krallık", gb: "Birleşik Krallık",
-  brezilya: "Brezilya", meksika: "Meksika", filipinler: "Filipinler" };
+  brezilya: "Brezilya", meksika: "Meksika", filipinler: "Filipinler", arabistan: "Suudi Arabistan" };      // JETFOLD: Arabistan
 export function kampanyaAdCoz(ad) {
   const p = String(ad || "").split(/\s+-\s+|\s+/).map((x) => x.trim()).filter(Boolean);
   const platform = p.some((x) => /^(iphone|ios)$/i.test(x)) ? "iPhone" : p.some((x) => /^android$/i.test(x)) ? "Android" : null;

@@ -547,10 +547,11 @@
     jfozel: { baslik: 'Market ve grafik', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'satin', ozel: true },      // 21 Ara 2026 (Jetfold'a özel)
     jfyol: { baslik: 'Yeni oyuncu yolu', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'oyuncuOzet', ozel: true },      // 26 Ara 2026 (Jetfold'a özel)
     oyuncular: { baslik: 'Oyuncular', ana: true, alt: 'oyuncular', serit: 'oyuncuOzet', ozel: true },
+    'geri-donus': { baslik: 'Geri dönüşler', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'oyuncu', ozel: true, tarihsiz: 'Kayıt gününe göre' },      // PANO GERİ DÖNÜŞ 1 (geri-donus.js)
     oyuncu: { baslik: 'Oyuncu geçmişi', geri: ['#oyuncular', 'Oyuncular'], alt: 'oyuncular', serit: 'tekOyuncu', ozel: true }
   };
   const MENU = [['PANO', [['#genel', 'Genel bakış', 'ev'], ['#oyuncular', 'Oyuncular', 'kisi'], ['#oyuncu-ozeti', 'Oyuncu özeti', 'kisi']]],
-    ['RAPORLAR', [['#gelir', 'Gelir ve gider', 'cuzdan'], ['#kampanyalar', 'Kampanyalar', 'megafon'], ['#getiri', 'Reklamdan gelenler', 'hedef'], ['#reklamlar', 'Oyun içi reklamlar', 'oynat'], ['#jfyol', 'Yeni oyuncu yolu', 'kisi'], ['#satin', 'Satın almalar', 'canta'], ['#jfozel', 'Market ve grafik', 'grafik'], ['#bolumler', 'Bölümler', 'katman'], ['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]], ['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]];      // PANO KAPANIS 1: iki eski pano menüden kalktı (adresleri duruyor: /pano/ayrinti.html, /pano/sade.html)
+    ['RAPORLAR', [['#gelir', 'Gelir ve gider', 'cuzdan'], ['#kampanyalar', 'Kampanyalar', 'megafon'], ['#getiri', 'Reklamdan gelenler', 'hedef'], ['#geri-donus', 'Geri dönüşler', 'gecmis'], ['#reklamlar', 'Oyun içi reklamlar', 'oynat'], ['#jfyol', 'Yeni oyuncu yolu', 'kisi'], ['#satin', 'Satın almalar', 'canta'], ['#jfozel', 'Market ve grafik', 'grafik'], ['#bolumler', 'Bölümler', 'katman'], ['#ulkeler', 'Ülkeler ve cihazlar', 'dunya']]], ['AYRINTILAR', [['/pano/jetfold/eski/', 'Eski Jetfold panosu', 'dis'], ['/pano/', 'Vapura panosu', 'dis']]]];      // PANO KAPANIS 1: iki eski pano menüden kalktı (adresleri duruyor: /pano/ayrinti.html, /pano/sade.html)
   const ALT = [['ozet', '#genel', 'Özet', 'ev'], ['oyuncular', '#oyuncular', 'Oyuncular', 'kisi'], ['kampanyalar', '#kampanyalar', 'Kampanyalar', 'megafon'], ['raporlar', '#gelir', 'Raporlar', 'grafik']];
 
   function rota() {
@@ -576,12 +577,12 @@
     const ust = '<div class="ust">' + (e.geri ? '<a class="geri" href="' + e.geri[0] + '">' + ik('sol', 'k') + esc(e.geri[1]) + '</a>' : '<div class="marka">' + LOGO + 'Jetfold</div>') + '<button type="button" class="menu-dugme" id="menuAc">' + ik('menu', 'k') + 'Menü</button></div>';
     const secici = '<div class="secici" role="group" aria-label="Tarih">' + [['bugun', 'Bugün'], ['dun', 'Dün'], ['7', '7 gün'], ['30', '30 gün']].map(([t, a]) => '<button type="button" data-sekme="' + t + '" class="' + (sekme.tur === t ? 'secili' : '') + '">' + a + '</button>').join('')
       + '<button type="button" data-sekme="ozel" class="' + (sekme.tur === 'ozel' ? 'secili' : '') + '">' + ik('takvim', 'k') + 'Özel aralık</button></div>';
-    const bas = '<div class="baslik-alan"><div class="baslik-satir"><h1 id="ekranBaslik">' + esc(e.baslik) + '</h1><span class="tarih-yazi">' + esc(H.aralikYazi(ar.bas, ar.bit, innerWidth >= 1100)) + '<span class="onceki-yazi">/ Önceki dönem ' + esc(H.aralikKisa(ar.onceki.bas, ar.onceki.bit)) + '</span></span></div>' + secici + '</div>';
+    const bas = e.tarihsiz ? '<div class="baslik-alan"><div class="baslik-satir"><h1 id="ekranBaslik">' + esc(e.baslik) + '</h1><span class="tarih-yazi">' + esc(e.tarihsiz) + '</span></div></div>' : '<div class="baslik-alan"><div class="baslik-satir"><h1 id="ekranBaslik">' + esc(e.baslik) + '</h1><span class="tarih-yazi">' + esc(H.aralikYazi(ar.bas, ar.bit, innerWidth >= 1100)) + '<span class="onceki-yazi">/ Önceki dönem ' + esc(H.aralikKisa(ar.onceki.bas, ar.onceki.bit)) + '</span></span></div>' + secici + '</div>';
     // TELEFON 1 (21.12, Onur: "telden açınca eksik gibi"): raporlar arası geçiş telefonda da tek dokunuş (masada soldaki menü)
     const rapor = e.alt === 'raporlar' ? '<nav class="rapor-sekme" aria-label="Raporlar">' + MENU[1][1].filter((x) => x[0] !== '#kampanyalar' && x[0] !== '#getiri').map(([h, a]) => '<a href="' + h + '"' + (h === '#' + ro.ad ? ' class="secili" aria-current="page"' : '') + '>' + esc(a) + '</a>').join('') + '</nav>' : '';
     const serit = '<div class="serit" id="serit"><div class="sol"><span class="nokta canli"></span><span id="seritYazi">…</span><span class="harfler" id="seritHarf"></span><span class="ek" id="seritEk"></span></div><span id="seritBag"></span></div>';
     const alt = '<nav class="alt-cubuk">' + ALT.map(([a, h, y, i]) => '<a href="' + h + '" class="' + (e.alt === a ? 'secili' : '') + '"><span class="ik">' + ik(i) + '</span>' + y + '</a>').join('') + '</nav>';
-    return '<div class="kabuk">' + yan + '<main class="ana' + (e.ana ? '' : ' uzun-ekran') + '"><div class="kurlar" id="kurlar">' + kurHtml() + '</div>' + ust + korumaHtml() + bas + rapor + serit + '<div id="icerik"></div></main></div>' + alt;
+    return '<div class="kabuk">' + yan + '<main class="ana' + (e.ana ? '' : ' uzun-ekran') + '"><div class="kurlar" id="kurlar">' + kurHtml() + '</div>' + ust + korumaHtml() + bas + rapor + (e.tarihsiz ? '' : serit) + '<div id="icerik"></div></main></div>' + alt;
   }
   function kartIzgara(e) {
     if (e.kartlar && EKRANLAR.genel === e) return '<div class="izgara">' + e.kartlar.map(([kid, s]) => (kid.startsWith('#') ? '<h2 class="bolum-baslik ' + s + '">' + esc(kid.slice(1)) + '</h2>' : kabuk(kid, K[kid], s))).join('') + '</div>';
@@ -597,6 +598,7 @@
     if (ro.ad === 'oyuncular') return oyuncularEkran(ic, no);
     if (ro.ad === 'oyuncu') return oyuncuEkran(ic, no, ro.k);
     if (ro.ad === 'getiri') return getiriEkran(ic, no);
+    if (ro.ad === 'geri-donus') { if (window.PanoGeriDonus) return window.PanoGeriDonus.ciz(ic, { getir, esc, ik, no, ekranNo: () => ekranNo, YetkiHata, girisGoster }); ic.innerHTML = '<div class="hata-kutu">Geri dönüş ekranı yüklenemedi (geri-donus.js).</div>'; return; }      // PANO GERİ DÖNÜŞ 1
     if (ro.ad === 'jfozel') return jfOzelEkran(ic, no);
     if (ro.ad === 'jfyol') return jfYolEkran(ic, no);
     aktifVarsayilan();

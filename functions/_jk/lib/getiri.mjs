@@ -61,7 +61,7 @@ export const NEDEN = {
   harcamaYok: "Bu kanalda dönemde harcama yok.",
   oyuncuYok: "Bu kanaldan gelen oyuncu tanınmadı."
 };
-const BOLGE = { TR: "Türkiye", US: "ABD", IN: "Hindistan", GB: "Birleşik Krallık", BR: "Brezilya", MX: "Meksika", PH: "Filipinler" };
+const BOLGE = { TR: "Türkiye", US: "ABD", IN: "Hindistan", GB: "Birleşik Krallık", BR: "Brezilya", MX: "Meksika", PH: "Filipinler", SA: "Suudi Arabistan" };      // JETFOLD: Arabistan
 const AB = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
 export const bolgeBul = (ulke) => (!ulke ? "Bilinmiyor" : BOLGE[ulke] || (AB.has(ulke) ? "Avrupa" : "Diğer"));
 

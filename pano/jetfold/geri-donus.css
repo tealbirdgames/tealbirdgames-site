@@ -1,0 +1,52 @@
+/* PANO GERİ DÖNÜŞ 1 */
+#gdGovde .kart { margin-bottom: 14px; }
+.gd-donem { margin-bottom: 10px; }
+.gd-suzgec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+@media (min-width: 900px) { .gd-suzgec { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gd-sec { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--ikinci); font-weight: 600; }
+.gd-sec select { font: inherit; font-size: 14px; color: var(--yazi); font-weight: 600; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+.gd-kutular { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .gd-kutular { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gd-kutu { background: var(--mor-cok-acik); border-radius: 14px; padding: 10px 12px; }
+.gd-kutu .et { color: var(--ikinci); font-size: 13px; font-weight: 600; }
+.gd-kutu .d { font-size: 22px; font-weight: 800; letter-spacing: -.3px; color: var(--mor); }
+.gd-kutu .alt { font-size: 12px; color: var(--soluk); margin: 0; }
+.gd-kaydir { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+.gd-tablo { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 13.5px; }
+.gd-tablo th { color: var(--ikinci); font-weight: 600; font-size: 12.5px; padding: 4px 6px; white-space: nowrap; text-align: center; }
+.gd-tablo td { padding: 7px 6px; text-align: center; white-space: nowrap; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.gd-tablo .sol { text-align: left; }
+.gd-tablo td.gd-h { font-weight: 700; min-width: 48px; }
+.gd-tablo td.gd-az { opacity: .45; }
+.gd-tablo td.gd-bos { color: var(--soluk); }
+.gd-tablo tr.gd-top td { border-bottom: 2px solid var(--cizgi); }
+.gd-tablo .soluk { color: var(--soluk); font-size: 12px; }
+.gd-kirilim { margin-bottom: 10px; }
+@media (min-width: 1300px) { .gd-kutular { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.gd-olcu { margin-bottom: 14px; }
+.gd-kutu .d.r { color: #16734c; margin-top: 6px; }
+.gd-para { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 12px; color: var(--ikinci); font-size: 14px; }
+.gd-para b { color: var(--yazi); font-size: 16px; }
+.gd-tablo td.gd-iki { padding: 0; min-width: 54px; }
+.gd-iki span { display: block; padding: 4px 6px; font-weight: 700; border-radius: 7px 7px 0 0; }
+.gd-iki span.r { border-radius: 0 0 7px 7px; font-size: 12.5px; font-weight: 600; }
+.gd-tablo th { vertical-align: bottom; }
+.gd-tablo .gd-son.iyi { color: #16734c; }
+.gd-tablo .gd-ad { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.gd-lejant { font-size: 12.5px; color: var(--ikinci); margin: 8px 0; }
+.gd-lejant i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 5px 0 0; }
+.gd-lejant i.m { background: rgba(91,63,208,.7); } .gd-lejant i.y { background: rgba(22,128,84,.7); margin-left: 10px; }
+.gd-uyari { font-size: 13px; color: #8a5200; background: #fff4de; border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
+/* 26.12 (Onur): kampanya adı kesilmez, alt satıra iner; başlığa dokununca sıralama */
+.gd-tablo td.gd-ad.gd-uzun { max-width: none; min-width: 190px; width: 240px; white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.3; font-size: 13px; }
+.gd-sira { font: inherit; color: inherit; background: none; border: 0; padding: 4px 2px; margin: -4px -2px; cursor: pointer; white-space: nowrap; border-radius: 6px; }
+.gd-sira:hover, .gd-sira.secili { color: var(--mor); }
+.gd-sira i { font-style: normal; font-size: 10px; }
+.gd-kitle { margin-bottom: 10px; }
+.gd-kitle-not { margin: 0 0 12px; }
+.gd-alt { display: block; font-size: 11.5px; font-weight: 500; color: var(--soluk); white-space: nowrap; }
+.gd-ara { font-size: 15px; margin: 18px 0 6px; }
+.gd-ayni td.gd-h { color: #16734c; }
+.gd-disari { margin: 0 0 12px; }
+.gd-platform { margin-bottom: 10px; }
+@media (min-width: 900px) { .gd-suzgec.gd-uc { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

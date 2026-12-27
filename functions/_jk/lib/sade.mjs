@@ -136,7 +136,7 @@ function harcamalar(h, ar, kur, simdi, A = SADE) {
       return { ...k, tl, kurulum: null, kurulumEksik: true, kurulumNot: iphone && !yeniKullanici ? OLCUM_NOT.gaIphone : OLCUM_NOT.gadsBekle, acan: yeniKullanici, acanBasiTl: yeniKullanici && tl ? yuvarla(tl / yeniKullanici) : null,
         ek: gm && gm.son_alim ? "Google Ads kurulumu bekleniyor · son: " + saatTr(gm.son_alim) : A.gadsNot }; });
     kampanyalar.push(...gkl);
-    kanal("google", gkl, { ...(g ? { veriBas: g.baslangic, veriSon: g.bitis, sonCekim: gs.son_cekim || null, hata: !!gs.hata } : {}), kaynak: "GA4", gadsSon: gm && gm.son_alim ? gm.son_alim : null }, !g ? "yok" : g.baslangic > lo ? "kismi" : "tamam");
+    kanal("google", gkl, { ...(g ? { veriBas: g.baslangic, veriSon: g.bitis, sonCekim: gs.son_cekim || null, hata: !!gs.hata } : {}), kaynak: g ? "GA4" : "Google Ads", gadsSon: gm && gm.son_alim ? gm.son_alim : null }, !g ? "yok" : g.baslangic > lo ? "kismi" : "tamam");
   }
   // TikTok (yalnız Jetfold / JF adlı kampanyalar). Kurulum TikTok raporundan (iPhone dahil, 1.3.1'de iOS SDK var); rapor kurulum vermezse null + neden.
   // TikTok rapor izni kampanya durumunu vermez → bugün de dün de harcamadıysa durmuştur (bitiş tarihi gelen kampanya da böyle yakalanır)

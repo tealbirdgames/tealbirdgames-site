@@ -32,8 +32,8 @@ export function gelirDagit(reports, counters) {
 }
 export async function oyuncuHazirla(db, env, now = Date.now(), force = false) {
   const today = gun(now), meta = await db.prepare("SELECT * FROM pano_gelir_meta WHERE kaynak='admob'").first();
-  const scope = await kapsamHash(ADMOB_GEREKLI.map(k => env[k]));
-  if (ADMOB_GEREKLI.some(k => !env[k]) || !meta?.son_cekim || meta.kapsam !== scope) return { mevcut: false, mesaj: 'Tahmin için AdMob raporunu Gelir sekmesinden alın.' };
+  const elle = meta?.kapsam === 'elle', scope = elle ? 'elle' : await kapsamHash(ADMOB_GEREKLI.map(k => env[k]));      // JETFOLD: elle aktarım
+  if ((!elle && ADMOB_GEREKLI.some(k => !env[k])) || !meta?.son_cekim || meta.kapsam !== scope) return { mevcut: false, mesaj: 'Tahmin için AdMob raporunu Gelir sekmesinden alın.' };
   const signature = `${scope}|${meta.son_cekim}|${today}|arsiv3`;
   return jsonCache(db, 'oyuncu', signature, async id => {
     const ready = await all(db, `SELECT t.gun,t.zaman FROM pano_gelir_takvim t LEFT JOIN pano_gelir_oyuncu_takvim p ON p.gun=t.gun WHERE t.kaynak='admob' AND t.kapsam=? AND t.durum='hazir' AND t.gun>=? AND t.gun<=? AND (p.gun IS NULL OR p.kapsam<>? OR t.zaman>p.kaynak_zaman OR t.gun>=?)`, scope,ILK_GUN,today,scope,kaydir(today,-2));
