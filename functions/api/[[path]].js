@@ -15,6 +15,7 @@ import { adGecmisYaz } from '../_pano/adgecmis.mjs';
 import { sayacli, kullanimYaz } from '../_pano/sakla.mjs';
 import { jetfoldPano, JF_PANO_YOLU } from '../_pano/jetfold.mjs';
 import { kaynakPano, KAYNAK_YOLU } from '../_pano/kaynak.mjs';
+import { satinIsle } from '../_jk/satin.mjs';      // JETFOLD: Google Play satın almasını mağazadan doğrulama (27 Ara 2026)
 import { siraIsle } from '../_jk/sira.mjs';      // JETFOLD GENEL SIRALAMA (27 Ara 2026): adını yazan gerçek oyuncular
 import { jfpIsle, jkArka, jfAn, jfAcilis, jfSil, JFP_ON } from '../_jk/jkpano.mjs';      // JETFOLD PANO 2 (19 Ara 2026): Onur'un Knock Shot panosu Jetfold verisiyle (ayrı D1: JFPANO)      // JETFOLD PANO kaynakları (16 Ara 2026): Meta, TikTok, AdMob, App Store Connect, Google Play — yalnız okur      // JETFOLD PANO (8 Ara 2026): yalnız okur      // PANO D1 (28.11): günlük okuma / yazma sayacı
 
@@ -331,6 +332,11 @@ async function isle({ request, env, params }) {
       return jc({ ok: true });
     }
     // Jetfold: general ranking of the story pages (27 Dec 2026, Cem). Only players who saved a pilot name themselves; see functions/_jk/sira.mjs
+    if (parts[0] === 'jf-satin' && parts.length === 1 && request.method === 'POST') {
+      const ct = Number(request.headers.get('content-length') || 0); if (ct > 3000) return jcb('büyük', 413);
+      const b = await request.text().then((t) => JSON.parse(t)).catch(() => null), o = await satinIsle(b, env.JFPANO, env).catch(() => ({ durum: 200, govde: { ok: false, hata: 'sunucu' } }));
+      return jc(o.govde, o.durum);
+    }
     if ((parts[0] === 'jf-sira' || parts[0] === 'jf-sira-sil' || parts[0] === 'jf-sira-bildir') && parts.length === 1 && request.method === 'POST') {
       const ct = Number(request.headers.get('content-length') || 0); if (ct > 1000) return jcb('büyük', 413);
       const b = await request.text().then((t) => JSON.parse(t)).catch(() => null);

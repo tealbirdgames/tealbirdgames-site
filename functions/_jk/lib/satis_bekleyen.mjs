@@ -4,7 +4,8 @@
 import { tlKur } from "./kur.mjs";      // PANO KUR 1
 const ON = "com.ornek.jetfold.";
 // 21.12.2026 mağaza liste fiyatları (Onur'un tablosu, iki mağazada aynı) [TRY, USD] (yılbaşı indirimli; 16.01.2027'de eski fiyatlar dönünce güncellenir)
-export const LISTE = { kese: [89.99, 2.99], sandik: [349.99, 9.99], hazine: [399.99, 11.99], noads: [499.99, 14.99], reklamsiz_hazine: [549.99, 15.99], kurtarma: [299.99, 8.99], kumbara: [299.99, 8.99], hosgeldin: [149.99, 4.99] };      // JETFOLD ürünleri [TRY, USD yaklaşık]
+// 27 Ara 2026: Türkiye fiyatları 22 Aralık'ta indi, liste eskisinde kalmıştı (raporu gelmemiş satış yaklaşık iki kat görünüyordu). USD sütunu yaklaşık.
+export const LISTE = { kese: [49.99, 2.99], sandik: [149.99, 9.99], hazine: [199.99, 11.99], noads: [249.99, 14.99], reklamsiz_hazine: [219.99, 15.99], kurtarma: [99.99, 8.99], kumbara: [149.99, 8.99], hosgeldin: [79.99, 4.99] };      // JETFOLD ürünleri [TRY, USD yaklaşık]
 /* Listeden ele geçen pay (vergi + mağaza payı düşülmüş), mağazaların kendi raporlarından:
    App Store 19.12.2026: Türkiye 5,54/9,99 = 16,62/29,99 = 0,555 (Kasım'da 0,673'tü: Apple payı %15'ten %30'a çıkmış görünüyor), öteki ülkeler 0,70.
    Google Play Kasım kazanç raporu: Türkiye 42,49/59,99 = 0,708; öteki ülkeler 0,85.

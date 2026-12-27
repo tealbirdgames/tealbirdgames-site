@@ -1,3 +1,4 @@
+import { adGecmisYaz } from './lib/adgecmis.mjs';
 // Jetfold GENEL SIRALAMA (27 Ara 2026, Cem): adını yazan oyuncular hikâyede kaçıncı sırada. Yalnız gerçek oyuncular; bilgisayar pilotu yok.
 // Oyuncu ancak adını kendisi kaydedince girer (oyundaki ad kartı görüneceğini söyler) ve istediği an çıkar: satır silinir.
 //   POST /api/jf-sira          {u, oku:1}                      → tablo
@@ -108,11 +109,14 @@ export async function siraIsle(tur, b, { db, pano, kotu, okPid, simdi = Date.now
 
 // ---- PANO: oyuncunun yazdığı ad, "Pilot 1484" yerine görünsün. jk_ad = kurulum → ad; skor satırı sonradan gelirse de ad kaybolmaz.
 const PANO_AD = 'UPDATE skor SET ad = (SELECT j.ad FROM jk_ad j WHERE j.id = skor.id) WHERE id IN (SELECT id FROM jk_ad) AND ad <> (SELECT j.ad FROM jk_ad j WHERE j.id = skor.id)';
+// 27 Ara 2026: ad değişince "eski → yeni" satırı (Onur'un "isim değiştirenler" kartı ad_gecmis'ten okur). İlk kez ad yazmak değişiklik sayılmaz.
 export async function siraPanoYaz(kaynak, hedef) {
   if (!kaynak || !hedef) return 0;
   await siraKur(kaynak); await hedef.prepare('CREATE TABLE IF NOT EXISTS jk_ad (id TEXT PRIMARY KEY, ad TEXT NOT NULL) WITHOUT ROWID').run();
   const d = await hedef.prepare("SELECT deger FROM jk_durum WHERE ad = 'ad_son'").first(), son = d ? d.deger : 0;
   const { results } = await kaynak.prepare('SELECT u, c, ad, adt FROM jf_sira WHERE adt > ? ORDER BY adt LIMIT 400').bind(son).all();
+  const eski = results.length ? new Map(((await hedef.prepare('SELECT id, ad FROM jk_ad WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(results.map((r) => r.c || r.u))).all()).results || []).map((r) => [r.id, r.ad])) : new Map();
+  for (const r of results) { const id = r.c || r.u; if (eski.has(id) && eski.get(id) !== r.ad) await adGecmisYaz(hedef, id, eski.get(id), r.ad, r.adt).catch(() => 0); }
   const l = results.map((r) => hedef.prepare('INSERT INTO jk_ad (id, ad) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET ad = excluded.ad').bind(r.c || r.u, r.ad));
   if (results.length) l.push(hedef.prepare("INSERT INTO jk_durum (ad, deger) VALUES ('ad_son', ?) ON CONFLICT(ad) DO UPDATE SET deger = excluded.deger").bind(results[results.length - 1].adt));
   l.push(hedef.prepare(PANO_AD)); await hedef.batch(l);
@@ -120,6 +124,6 @@ export async function siraPanoYaz(kaynak, hedef) {
 }
 export async function siraPanoSil(hedef, id) {
   if (!hedef) return;
-  try { await hedef.batch([hedef.prepare('DELETE FROM jk_ad WHERE id = ?').bind(id), hedef.prepare("UPDATE skor SET ad = COALESCE('Pilot ' || (SELECT kod FROM sira_kod WHERE id = ?1), 'Pilot') WHERE id = ?1").bind(id)]); }
+  try { await hedef.batch([hedef.prepare('DELETE FROM jk_ad WHERE id = ?').bind(id), hedef.prepare('DELETE FROM ad_gecmis WHERE id = ?').bind(id), hedef.prepare("UPDATE skor SET ad = COALESCE('Pilot ' || (SELECT kod FROM sira_kod WHERE id = ?1), 'Pilot') WHERE id = ?1").bind(id)]); }
   catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; }
 }

@@ -7,7 +7,11 @@ import { panoIsle as onurPano, PANO_YOLLARI } from "./lib/pano.mjs";
 import { jkTazele, KOPRU } from "./kopru.mjs";
 import { siraPanoYaz } from "./sira.mjs";
 import { anIsle } from "./lib/canli_an.mjs";
-import { acilisIsle } from "./lib/acilis.mjs";
+import { acilisIsle, acilisOzet } from "./lib/acilis.mjs";
+import { MAGAZA } from "./lib/surum_bilgi.mjs";
+// Jetfold mağaza paketleri (Knock Shot'ın derleme tablosu yerine): Android kod N → 1.0.(N−2); iPhone 16 = 1.0.4, 19 = 1.0.5
+MAGAZA.android = [[2, 5, "kapalı test"], ...Array.from({ length: 10 }, (_, i) => [i + 6, i + 6, "1.0." + (i + 4)])];
+MAGAZA.ios = [[1, 15, "1.0.3 ve öncesi"], [16, 16, "1.0.4"], [17, 18, "TestFlight"], [19, 19, "1.0.5"]];
 import { SEMA_ONUR } from "./sema_onur.mjs";
 import { EKRAN } from "./lib/ekran.mjs";
 // Jetfold'un reklam sayaçları: geçiş ve ödüllü ilk günden (8 Ara) beri; bant gösterimi ve yükleme denemesi OTA 1.0.73'ten beri
@@ -87,10 +91,10 @@ export async function kaynakTahmin(hedef) { try { return await hedef.prepare(TAH
 
 let arkaSon = 0;
 export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
-  if (!kaynak || !hedef || simdi - arkaSon < 20000) return null; arkaSon = simdi;
+  if (!kaynak || !hedef || simdi - arkaSon < 10000) return null; arkaSon = simdi;
   await semaKur(hedef);
   const dis = await jkDis(hedef, env, simdi).catch(() => null); if (dis) return { dis };
-  const r = await jkTazele(kaynak, hedef, simdi, { ...KOPRU, parti: 1000, enCokParti: 1, araSn: 60 });
+  const r = await jkTazele(kaynak, hedef, simdi, { ...KOPRU, parti: 1000, enCokParti: 1 });
   if (r && !r.atlandi) await siraPanoYaz(kaynak, hedef).catch(() => 0);      // 27 Ara 2026: oyuncunun yazdığı pilot adı
   return r;
 }
@@ -99,7 +103,7 @@ export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
 export async function jfAn(govde, ua, hedef, simdi = Date.now()) { if (!hedef) return { durum: 503 }; await semaKur(hedef); return anIsle({ yontem: "POST", govde, ua }, hedef, simdi); }
 export async function jfAcilis(govde, ulke, hedef, simdi = Date.now()) { if (!hedef) return { durum: 503 }; await semaKur(hedef); return acilisIsle({ yontem: "POST", govde, ulke }, hedef, simdi); }
 // oyuncu istatistiği kapatınca pano kopyası da silinir (26 Ara'ya kadar yalnız oyun veritabanından siliniyordu)
-const SIL_ID = ["skor", "sira_kod", "oyuncu_ulke", "pano_huni_cihaz", "reklam_paket", "oyuncu_telefon", "oynama_oyuncu", "oynama", "reklam_sayac", "reklam_gelir", "satin_sayac", "canli_an", "jk_ad"];
+const SIL_ID = ["skor", "sira_kod", "oyuncu_ulke", "pano_huni_cihaz", "reklam_paket", "oyuncu_telefon", "oynama_oyuncu", "oynama", "reklam_sayac", "reklam_gelir", "satin_sayac", "canli_an", "jk_ad", "ad_gecmis", "yedek", "jk_satin_tutar", "satin_dogrulama"];
 export async function jfSil(u, hedef) { if (!hedef) return; await semaKur(hedef); for (const t of SIL_ID) try { await hedef.prepare("DELETE FROM " + t + " WHERE id = ?").bind(u).run(); } catch (e) { if (!/no such table/i.test(String(e && e.message))) throw e; } }
 
 // istek: { yontem, yol: "/api/jfp/pano-ekran", sorgu, baslik }  ·  kaynak: oyunun D1'i  ·  hedef: JFPANO  ·  ayar: { panoAnahtar, guncel }
@@ -112,7 +116,8 @@ export async function jfpIsle(istek, kaynak, hedef, ayar, simdi = Date.now()) {
     if (!kaynak) return yanit(503, { ok: false, hata: "depo", mesaj: "Oyun veritabanı bağlı değil." });
     try { const s = istek.sorgu || {}; if (s.b !== "yol") return yanit(200, await jfOzel(kaynak, s, simdi));
       const y = await jfYol(kaynak, s, simdi); let islenen = null; try { const r = hedef && (await hedef.prepare("SELECT deger FROM jk_durum WHERE ad = 'son'").first()); islenen = r ? r.deger : null; } catch { /* köprü henüz kurulmadı */ }
-      return yanit(200, { ...y, islenen }); } catch (e) { return yanit(500, { ok: false, hata: "sorgu", mesaj: String((e && e.message) || e).slice(0, 160) }); }
+      const acilis = hedef ? await acilisOzet(hedef, y.bas, y.bit) : null;      // kimliksiz ilk açılış sayacı (Avrupa hariç)
+      return yanit(200, { ...y, islenen, acilis }); } catch (e) { return yanit(500, { ok: false, hata: "sorgu", mesaj: String((e && e.message) || e).slice(0, 160) }); }
   }
   if (DIS[ic]) {      // dış kaynak: Onur'un ucu, kendi Response'unu döndürür
     if (!hedef || !ayar.istek || !ayar.env) return yanit(503, { ok: false, hata: "depo", mesaj: "Pano veritabanı (JFPANO) bağlı değil." });
