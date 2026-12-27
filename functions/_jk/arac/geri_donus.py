@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Onur'un 26-27 Aralık 2026 "Geri dönüşler + ROAS" ekranı (Drive › uretim › pano-geri-donus-1) → Jetfold panosu.
 Kullanım: python3 geri_donus.py <tealbirdgames-site>   (uyarla.py en sonda kendisi çağırır; iki kez çalıştırmak zararsız)
-Onur'un özgün dosyaları arac/ek/geri-donus-1/ içinde. Beklenen yer bulunamazsa DURUR."""
+Onur'un özgün dosyaları arac/ek/geri-donus-1/ içinde (.txt: Cloudflare functions/ altındaki .js/.mjs dosyalarını uç sanıp derlemeye çalışıyor). Beklenen yer bulunamazsa DURUR."""
 import sys, pathlib
 
 def yama(site):
@@ -13,7 +13,7 @@ def yama(site):
     def yz(p, s):      # var olan dosyanın satır sonu korunur
         cr = p.exists() and b"\r\n" in p.read_bytes(); p.write_bytes((s.replace("\n", "\r\n") if cr else s).encode("utf-8"))
     # 1) kütüphane
-    s = lf(ek / "geri_donus.mjs")
+    s = lf(ek / "geri_donus.mjs.txt")
     s = z(s, '"Meksika": "MX", "Filipinler": "PH" };', '"Meksika": "MX", "Filipinler": "PH", "Suudi Arabistan": "SA" };      // JETFOLD: Arabistan kampanyası', "ülke adı")
     s = z(s, "Oturum sayacı 18 Aralık'tan beri; öncesinde yalnız oynama kaydı paylaşanlar ve reklam görenler sayılabildi (dönüş eksik görünebilir).", "Jetfold'da kayıtlar 8 Aralık'tan beri tutuluyor. Oyuncunun hangi reklamdan geldiği 27 Aralık'ta (Android 1.0.13) başladı; daha önce gelenlerin kaynağı bilinmiyor.", "sınır notu")
     (lib / "geri_donus.mjs").write_text(s, encoding="utf-8")
@@ -32,10 +32,10 @@ def yama(site):
     p = lib / "sade.mjs"; s = lf(p)      # Jetfold'da GA4 maliyet yedeği yok: o gün satır yoksa bile kaynak adı doğru yazılsın
     if 'kaynak: g ? "GA4"' not in s: yz(p, z(s, 'kaynak: "GA4", gadsSon:', 'kaynak: g ? "GA4" : "Google Ads", gadsSon:', "GA4 adı"))
     # 2) uç
-    s = lf(ek / "pano-geri-donus.js"); s = z(s, "'../../lib/pano.mjs'", "'../lib/pano.mjs'", "yol 1").replace("'../../lib/", "'../lib/")
+    s = lf(ek / "pano-geri-donus.js.txt"); s = z(s, "'../../lib/pano.mjs'", "'../lib/pano.mjs'", "yol 1").replace("'../../lib/", "'../lib/")
     (site / "functions/_jk/dis/pano-geri-donus.mjs").write_text(s, encoding="utf-8")
     # 3) ön yüz
-    s = lf(ek / "geri-donus.js")
+    s = lf(ek / "geri-donus.js.txt")
     s = z(s, "'/api/pano-geri-donus'", "'/api/jfp/pano-geri-donus'", "uç"); s = s.replace("ks.pano.geridonus3", "jf.pano.geridonus")
     s = z(s, "const durum = { donem: 90,", "const durum = { donem: 7,", "dönem varsayılanı")      # JETFOLD: reklamlar 22 Aralık'ta başladı; uzun dönem reklamsız günlerin gelirini de sayar
     s = z(s, "yon: -1, kitle: 'reklam' };", "yon: -1, kitle: 'hepsi' };\n  const KAYNAK_ILK = '2026-12-27';      // JETFOLD: oyuncunun hangi reklamdan geldiği bu günden beri biliniyor; \"Reklamla gelenler\" yalnız bu günden sonrasını (oyuncu + harcama) sayar", "kitle varsayılanı")
@@ -43,7 +43,7 @@ def yama(site):
     s = z(s, "for (const x of veri.harcama || []) { if (x[0] < ilk || bagliMi(x)) continue;", "for (const x of veri.harcama || []) { if (x[0] < ilk || veri.gunler[x[0]] < KAYNAK_ILK || bagliMi(x)) continue;", "dışarıda kalan")
     s = z(s, "Yalnız reklamla geldiği bilinen oyuncular ve o oyuncuları getiren reklamların harcaması.</p>'", "Yalnız reklamla geldiği bilinen oyuncular ve o oyuncuları getiren reklamların harcaması. Kaynak bilgisi 27 Aralık’ta başladı: önceki günler burada yok, onlar için “Hepsi”ne bak.</p>'", "reklam notu")
     s = z(s, "Hepsi: reklamsız gelenler de içinde. Harcadığın paranın karşılığını görmek için \"Reklamla gelenler\"i seç.", "Hepsi: reklamsız gelenler de içinde. 27 Aralık’tan önce gelenlerin hangi reklamdan geldiği bilinmediği için Jetfold’da açılışta bu görünür; o günden sonrası için “Reklamla gelenler”i seç. Reklamlar 22 Aralık’ta başladı: daha uzun dönem seçince reklamsız günlerin geliri de sayılır ve ROAS olduğundan yüksek görünür.", "hepsi notu")
-    (on / "geri-donus.js").write_text(s, encoding="utf-8"); (on / "geri-donus.css").write_text(lf(ek / "geri-donus.css"), encoding="utf-8")
+    (on / "geri-donus.js").write_text(s, encoding="utf-8"); (on / "geri-donus.css").write_text(lf(ek / "geri-donus.css.txt"), encoding="utf-8")
     p = on / "genel.js"; s = lf(p)
     if "'geri-donus'" not in s:
         a = "    oyuncu: { baslik: 'Oyuncu geçmişi',"; s = z(s, a, "    'geri-donus': { baslik: 'Geri dönüşler', geri: ['#genel', 'Genel bakış'], alt: 'raporlar', serit: 'oyuncu', ozel: true, tarihsiz: 'Kayıt gününe göre' },      // PANO GERİ DÖNÜŞ 1 (geri-donus.js)\n" + a, "ekran")
