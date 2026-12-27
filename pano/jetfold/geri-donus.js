@@ -5,12 +5,12 @@
   const AD = { platform: { android: 'Android', ios: 'iPhone', web: 'Web', bilinmiyor: 'Bilinmiyor' } };
   const ULKE = (() => { try { return new Intl.DisplayNames(['tr'], { type: 'region' }); } catch (e) { return null; } })();
   const ulkeAd = (u) => (u === '??' ? 'Bilinmiyor' : (ULKE && ULKE.of(u)) || u);
-  const durum = { donem: 7, platform: '', ulke: '', kanal: '', kampanya: '', kirilim: 'kampanya', olcu: 'iki', sira: 'kayit', yon: -1, kitle: 'hepsi' };
-  const KAYNAK_ILK = '2026-12-27';      // JETFOLD: oyuncunun hangi reklamdan geldiği bu günden beri biliniyor; "Reklamla gelenler" yalnız bu günden sonrasını (oyuncu + harcama) sayar
+  const durum = { donem: 90, platform: '', ulke: '', kanal: '', kampanya: '', kirilim: 'kampanya', olcu: 'iki', sira: 'kayit', yon: -1, kitle: 'reklam' };
+  const KAYNAK_ILK = '2026-12-22';      // JETFOLD: reklamların ilk günü; "Reklamla gelenler" yalnız bu günden sonrasını (oyuncu + harcama) sayar
   // KİTLE (26.12, Onur: "para harcadığımız kitleyi görmeliyiz, genele değil"): açılışta yalnız reklamla geldiği bilinen oyuncular + o kanalların harcaması
   const REKLAM_KANAL = new Set(['google', 'meta', 'tiktok', 'apple']);
-  try { const s = JSON.parse(localStorage.getItem('jf.pano.geridonus') || 'null'); if (s && typeof s === 'object') Object.assign(durum, s, { ulke: '', kampanya: '' }); if (durum.platform !== 'android' && durum.platform !== 'ios') durum.platform = ''; } catch (e) { /* yok */ }
-  const sakla = () => { try { localStorage.setItem('jf.pano.geridonus', JSON.stringify({ donem: durum.donem, platform: durum.platform, kanal: durum.kanal, kirilim: durum.kirilim, olcu: durum.olcu, sira: durum.sira, yon: durum.yon, kitle: durum.kitle })); } catch (e) { /* özel kip */ } };
+  try { const s = JSON.parse(localStorage.getItem('jf.pano.geridonus2') || 'null'); if (s && typeof s === 'object') Object.assign(durum, s, { ulke: '', kampanya: '' }); if (durum.platform !== 'android' && durum.platform !== 'ios') durum.platform = ''; } catch (e) { /* yok */ }
+  const sakla = () => { try { localStorage.setItem('jf.pano.geridonus2', JSON.stringify({ donem: durum.donem, platform: durum.platform, kanal: durum.kanal, kirilim: durum.kirilim, olcu: durum.olcu, sira: durum.sira, yon: durum.yon, kitle: durum.kitle })); } catch (e) { /* özel kip */ } };
   let veri = null, A = null, yukleniyor = null;
 
   const gunEkle = (g, n) => { const d = new Date(g + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
@@ -98,14 +98,14 @@
   }
   function kitleNot() {
     if (iosOzel()) return '<p class="gd-uyari gd-disari">iPhone\'da reklamla gelen oyuncu ayrılamıyor (Apple kuralı). Burada <b>bütün iPhone oyuncuları</b> ÷ <b>bütün iPhone reklam harcaması</b> var; kendi bulup indirenler de içinde, gerçek reklam ROAS\'ı bundan düşüktür.</p>';
-    if (durum.kitle === 'hepsi') return '<p class="gd-uyari">Hepsi: reklamsız gelenler de içinde. 27 Aralık’tan önce gelenlerin hangi reklamdan geldiği bilinmediği için Jetfold’da açılışta bu görünür; o günden sonrası için “Reklamla gelenler”i seç. Reklamlar 22 Aralık’ta başladı: daha uzun dönem seçince reklamsız günlerin geliri de sayılır ve ROAS olduğundan yüksek görünür.</p>';
+    if (durum.kitle === 'hepsi') return '<p class="gd-uyari">Hepsi: reklamsız gelenler de içinde. Harcadığın paranın karşılığı için “Reklamla gelenler”i seç. Reklamlar 22 Aralık’ta başladı: burada 7 günden uzun dönem seçince reklamsız günlerin geliri de sayılır ve ROAS olduğundan yüksek görünür.</p>';
     if (durum.kitle === 'organik') return '<p class="not gd-kitle-not">Reklamsız gelenler: mağazadan kendi bulanlar, kaynağı belli olmayanlar ve iPhone\'da ayrılamayanlar. Harcama yok, ROAS hesaplanmaz.</p>';
     const ilk = veri.gunler.length - durum.donem, s = veri.soz, m = new Map(); let disari = 0;
     for (const x of veri.harcama || []) { if (x[0] < ilk || veri.gunler[x[0]] < KAYNAK_ILK || bagliMi(x)) continue; const kn = s.kanal[x[3]];
       const ad = kn === 'appstore' ? 'iPhone\'daki Google / Meta / TikTok' : kn === 'apple' ? 'Apple Ads' : x[4] >= 0 ? s.kampanya[x[4]] : (veri.kanalAd[kn] || kn);
       m.set(ad, (m.get(ad) || 0) + x[5]); disari += x[5]; }
-    return '<p class="not gd-kitle-not">Yalnız reklamla geldiği bilinen oyuncular ve o oyuncuları getiren reklamların harcaması. Kaynak bilgisi 27 Aralık’ta başladı: önceki günler burada yok, onlar için “Hepsi”ne bak.</p>'
-      + (disari >= 1 ? '<p class="gd-uyari gd-disari">Oyuncusu görünmeyen harcama <b>' + tl(disari) + '</b> ROAS\'a girmedi: ' + [...m].sort((a, b) => b[1] - a[1]).map(([a, v]) => A.esc(a) + ' ' + tl(v)).join(' · ') + '. iPhone\'da Apple oyuncunun hangi reklamdan geldiğini vermiyor; tıklama kampanyası kurulum saymıyor.</p>' : '');
+    return '<p class="not gd-kitle-not">Yalnız reklamla geldiği bilinen oyuncular ve o oyuncuları getiren reklamların harcaması. 27 Aralık’tan önce gelen Android oyuncuları, o gün ülkelerinde çıkan reklama yazıldı (tahmin): oyun kaynağı o tarihten beri ölçüyor.</p>'
+      + (disari >= 1 ? '<p class="gd-uyari gd-disari">Oyuncusu görünmeyen harcama <b>' + tl(disari) + '</b> ROAS\'a girmedi: ' + [...m].sort((a, b) => b[1] - a[1]).map(([a, v]) => A.esc(a) + ' ' + tl(v)).join(' · ') + '. Avrupa’da oyuncu izin vermeden kayıt tutmuyoruz (yasa gereği), o yüzden oradan gelenler görünmüyor.</p>' : '');
   }
 
   function eksikNot() {

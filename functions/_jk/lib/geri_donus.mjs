@@ -17,7 +17,7 @@ import { SADE, sadeHam, sadeHesapla } from "./sade.mjs";
 import { kapsamlar } from "./ekran.mjs";
 import { kampanyaAdCoz } from "./kuran_acan.mjs";
 
-export const GD = { gunler: [0, 1, 3, 7, 14, 21, 30, 60], varsayilan: 90, enCok: 120, saklaMs: 30 * 60000, anahtar: "geridonus2" };
+export const GD = { gunler: [0, 1, 3, 7, 14, 21, 30, 60], varsayilan: 90, enCok: 120, saklaMs: 30 * 60000, anahtar: "geridonus2j" };
 export const GD_KOHORT_SQL = "SELECT h.id AS id, h.gun AS gun, h.platform AS platform, h.kaynak AS kaynak, u.ulke AS ulke,"
   + " (SELECT json_extract(d.v, '$.kaynak') FROM depo d WHERE d.k = 'oyuncu:' || h.id) AS kj,"
   + " (SELECT json_extract(d.v, '$.edinim') FROM depo d WHERE d.k = 'oyuncu:' || h.id) AS ed"
@@ -140,7 +140,7 @@ export async function geriDonusHesapla(db, simdi, gunSay = GD.varsayilan, kur = 
   return { ok: true, bugun, lo, hi: bugun, gunSay: n, gunler, donusGunleri: GD.gunler, soz, harcama, harcamaEksik: hr.eksik.map(([g, k]) => [gunIx.get(g), KANAL_KISA[k]]), esleme, kur,
     kanalAd: Object.fromEntries(KANALLAR.map((x) => [x.k, x.ad])), oyuncular, hesaplandi: simdi,
     not: { tanim: "Kayıttan N gün sonra oyunu açıp oynayan (oynama kaydı ya da oyunun oturum / reklam sayacı). O gün bitmediyse paydaya girmez.",
-      kohort: "Kayıt günü Türkiye saatiyle, sunucuya ilk kayıt.", sinir: "Jetfold'da kayıtlar 8 Aralık'tan beri tutuluyor. Oyuncunun hangi reklamdan geldiği 27 Aralık'ta (Android 1.0.13) başladı; daha önce gelenlerin kaynağı bilinmiyor.",
+      kohort: "Kayıt günü Türkiye saatiyle, sunucuya ilk kayıt.", sinir: "Jetfold'da kayıtlar 8 Aralık'tan beri tutuluyor. Oyuncunun hangi reklamdan geldiği 27 Aralık'ta (Android 1.0.13) başladı; daha önce gelen Android oyuncuları o gün ülkelerinde çıkan reklama yazıldı (tahmin). Avrupa ve iPhone oyuncusu ancak izin verirse kaydedilir.",
       kampanya: "Google, Meta ve TikTok çoğu oyuncuda kampanya adını vermiyor; o oyuncular aynı gün aynı ülkede harcayan kampanyaya yazıldı (tahmin). iPhone'daki Google / Meta / TikTok oyuncusu kampanyaya bağlanamaz (Apple kuralı): o kampanyalarda yalnız harcama görünür.",
       roas: "ROAS = o oyuncuların N. güne kadar getirdiği para (reklam geliri tahmini + satın almadan ele geçen) ÷ kayıt oldukları günlerin reklam harcaması. %100 = harcama çıktı. Reklamsız (organik) gelen oyuncuların geliri de içindedir; yalnız reklamı görmek için \"Nereden geldi\" süzgecini seç.",
       appstore: "App Store kanalı: iPhone'daki Google / Meta / TikTok harcaması buraya yazılır, ama kanalda organik gelenler de var; gerçek reklam ROAS'ı bundan düşüktür." } };

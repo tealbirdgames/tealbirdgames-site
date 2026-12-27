@@ -21,7 +21,7 @@ export function kampanyaAdCoz(ad) {
 export const ACAN_SQL = "SELECT g, p, kaynak, ulke, yon, COUNT(*) AS n FROM (SELECT CAST((k.zaman + ?) / 86400000 AS INTEGER) AS g, h.platform AS p, h.kaynak AS kaynak, u.ulke AS ulke,"
   + " CASE WHEN h.kaynak = 'play-diger' THEN (SELECT json_extract(d.v, '$.kaynak.utm_source') FROM depo d WHERE d.k = 'oyuncu:' || h.id) END AS yon"
   + " FROM sira_kod k JOIN pano_huni_cihaz h ON h.id = k.id LEFT JOIN oyuncu_ulke u ON u.id = k.id WHERE k.zaman >= ? AND k.zaman < ?"
-  + " AND (h.kaynak IN ('google-ads', 'play-diger', 'apple-ads', 'tiktok', 'instagram') OR h.kaynak LIKE 'meta%')) GROUP BY g, p, kaynak, ulke, yon";
+  + " AND (h.kaynak IN ('google-ads', 'google-tahmin', 'play-diger', 'apple-ads', 'tiktok', 'instagram') OR h.kaynak LIKE 'meta%')) GROUP BY g, p, kaynak, ulke, yon";
 export const acanSatirlari = (l, tkGun = null) => (l || []).map((r) => ({ gun: new Date(r.g * 86400000).toISOString().slice(0, 10), platform: r.p === "ios" ? "iPhone" : "Android", kanal: kanalBul(r.kaynak, r.yon, new Date(r.g * 86400000).toISOString().slice(0, 10), tkGun), yer: bolgeBul(r.ulke), n: Number(r.n) || 0 }));
 
 // AÇAN: kampanyalara yazar (yerinde). ga4: Map(kampanya adı → Map(gün → yeni kullanıcı)).

@@ -37,7 +37,7 @@ const KANAL_AD = Object.fromEntries(KANALLAR.map((x) => [x.k, x.ad]));
 export function kanalBul(etiket, yon, gun = null, tk = null) {
   const e = String(etiket || "bilinmiyor");
   if (e === "play-diger" && yon === TIKTOK_YON && (!tk || !gun || tk.has(gun) || tk.has(gunEkle(gun, -1)))) return "tiktok";
-  if (e === "google-ads") return "google";
+  if (e === "google-ads" || e === "google-tahmin") return "google";      // JETFOLD: tahmin = kaynak ölçümünden önce, reklam çıkan ülkeden gelen Android oyuncusu
   if (e === "meta" || e.startsWith("meta-") || e === "instagram") return "meta";
   if (e === "tiktok") return "tiktok";
   if (e === "apple-ads") return "apple";

@@ -68,6 +68,7 @@ export async function jkDis(hedef, env, simdi = Date.now()) {
   const [ad, yol, ek] = d, eski = son.get("dis_" + ad);
   const kap = eski === undefined ? await hedef.prepare("INSERT OR IGNORE INTO jk_durum (ad, deger) VALUES (?, ?)").bind("dis_" + ad, simdi).run() : await hedef.prepare("UPDATE jk_durum SET deger = ? WHERE ad = ? AND deger = ?").bind(simdi, "dis_" + ad, eski).run();
   if (!kap.meta || !kap.meta.changes) return null;      // başka bir istek aldı
+  await kaynakTahmin(hedef);
   const ortam = { ...JF_DIS_AYAR, ...env, VERITABANI: hedef, PANO_ANAHTAR: pano, YONETICI_ANAHTAR: "" };
   for (const k of Object.keys(JF_DIS_AYAR)) if (!String(env[k] || "").trim()) ortam[k] = JF_DIS_AYAR[k];
   const y = await DIS[yol].onRequest({ request: new Request("https://tealbirdgames.com" + yol + ek, { headers: { "x-pano-anahtar": pano } }), env: ortam });
@@ -75,6 +76,13 @@ export async function jkDis(hedef, env, simdi = Date.now()) {
   if (ad === "gelir") for (const k of ["admob", "asc"]) if (g[k]) await yaz("diseksik_" + k, g[k].bagli === false ? (g[k].eksik || [1]).length : 0);
   return { ad, durum: y.status };
 }
+
+// 27 Ara 2026 (Cem: "retention / ROAS doğru veri çekmiyor"): kaynağını bildirmeyen Android oyuncusu, kayıt günü (ya da bir gün önce) ülkesinde Jetfold reklamı harcama yaptıysa
+//   'google-tahmin' olur. Kaynak ölçümü 27 Aralık'ta başladı; o gün kaynağı bilinen 67 oyuncunun 65'i Google Ads'ti. Gerçek kaynak gelirse kopru.mjs üstüne yazar.
+export const TAHMIN_SQL = "UPDATE pano_huni_cihaz SET kaynak = 'google-tahmin' WHERE kaynak = 'bilinmiyor' AND platform = 'android' AND gun >= '2026-12-22' AND EXISTS (SELECT 1 FROM oyuncu_ulke u"
+  + " JOIN json_each('{\"TR\":\"Türkiye\",\"US\":\"ABD\",\"IN\":\"Hindistan\",\"MX\":\"Meksika\",\"PH\":\"Filipinler\",\"SA\":\"Arabistan\"}') m ON m.key = u.ulke"
+  + " JOIN pano_googleads_kurulum g ON g.donusum = '' AND g.maliyet_micro > 0 AND instr(g.ad, m.value) > 0 AND g.gun IN (pano_huni_cihaz.gun, date(pano_huni_cihaz.gun, '-1 day')) WHERE u.id = pano_huni_cihaz.id)";
+export async function kaynakTahmin(hedef) { try { return await hedef.prepare(TAHMIN_SQL).run(); } catch (e) { return null; } }
 
 let arkaSon = 0;
 export async function jkArka(kaynak, hedef, env, simdi = Date.now()) {
