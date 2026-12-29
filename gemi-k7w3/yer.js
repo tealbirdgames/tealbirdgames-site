@@ -1,0 +1,51 @@
+// Keşif adasının zemini (Cem, 29.12.2026): kıvrılan bir patika ve yan koylar. Kodla çizilir, yakınlaşınca bulanıklaşmaz.
+// Renkler eski ada resminden (ada_zemin.webp) alındı. Ada.js yalnız buradaki uzaklığı (kd) ve yolu (yol) bilir.
+window.AdaYer=(()=>{
+// yolun durakları: x, y, yarı genişlik. Uyanış → sal
+const YOL=[[140,1010,190],[-40,770,170],[-190,500,185],[-60,230,182],[180,30,200],[170,-260,182],[-30,-480,195],[70,-770,232],[-190,-960,208],[-470,-960,206]];
+// yan koylar: hazineler burada, uğramak isteğe bağlı
+const KOY=[[[-230,480,120],[-505,372,128]],[[220,-260,120],[480,-322,128]],[[110,-800,130],[415,-930,136]]];
+const EG=1.2,X0=-820,Y0=-1340,AR=14,NX=118,NY=192;
+const parca=(x,y,a,b)=>{const dx=b[0]-a[0],dy=(b[1]-a[1])*EG,px=x-a[0],py=(y-a[1])*EG,t=Math.max(0,Math.min(1,(px*dx+py*dy)/(dx*dx+dy*dy)));return Math.hypot(px-dx*t,py-dy*t)-(a[2]+(b[2]-a[2])*t)};
+const smin=(a,b,k)=>{const h=Math.max(0,k-Math.abs(a-b))/k;return Math.min(a,b)-h*h*k*.25};
+const ham=(x,y)=>{let d=1e9;for(let i=1;i<YOL.length;i++)d=smin(d,parca(x,y,YOL[i-1],YOL[i]),70);for(const[a,b]of KOY)d=smin(d,parca(x,y,a,b),80);return d+8*Math.sin(x*.021+y*.013)+7*Math.sin(y*.031-x*.017+2)+4*Math.sin((x+y)*.047)};
+const F=new Float32Array(NX*NY);for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)F[j*NX+i]=ham(X0+i*AR,Y0+j*AR);
+// kıyıya uzaklık: eksi içeride, artı suda
+const kd=(x,y)=>{const u=Math.max(0,Math.min(NX-1.01,(x-X0)/AR)),v=Math.max(0,Math.min(NY-1.01,(y-Y0)/AR)),i=u|0,j=v|0,a=u-i,b=v-j,k=j*NX+i;return(F[k]*(1-a)+F[k+1]*a)*(1-b)+(F[k+NX]*(1-a)+F[k+NX+1]*a)*b};
+const egim=(x,y)=>{const a=kd(x+8,y)-kd(x-8,y),b=kd(x,y+8)-kd(x,y-8),u=Math.hypot(a,b)||1;return[a/u,b/u]};
+// bir noktadan verilen yönde kıyıya kadar yürü, k: kıyıdan ne kadar açıkta dursun
+const kiyi=(x,y,dx,dy,k)=>{const u=Math.hypot(dx,dy);dx/=u;dy/=u;for(let i=0;i<160&&kd(x,y)<k;i++){x+=dx*6;y+=dy*6}return[x,y]};
+// seviye çizgileri (yürüyen kareler)
+function cizgi(sv){const K=new Map(),ekle=(a,b,p,q)=>{for(const[u,v,w]of[[a,b,p],[b,a,q]]){let e=K.get(u);if(!e)K.set(u,e={p:w,k:[]});e.k.push(v)}};
+ for(let j=0;j<NY-1;j++)for(let i=0;i<NX-1;i++){const k=j*NX+i,a=F[k]-sv,b=F[k+1]-sv,c=F[k+NX+1]-sv,d=F[k+NX]-sv,n=(a<0)|(b<0)<<1|(c<0)<<2|(d<0)<<3;if(!n||n===15)continue;const x=X0+i*AR,y=Y0+j*AR,U=['h'+k,[x+AR*a/(a-b),y]],S=['v'+(k+1),[x+AR,y+AR*b/(b-c)]],A=['h'+(k+NX),[x+AR*d/(d-c),y+AR]],T=['v'+k,[x,y+AR*a/(a-d)]];
+  for(const[p,q]of{1:[[T,U]],2:[[U,S]],3:[[T,S]],4:[[S,A]],5:[[T,U],[S,A]],6:[[U,A]],7:[[T,A]],8:[[A,T]],9:[[A,U]],10:[[U,S],[A,T]],11:[[A,S]],12:[[S,T]],13:[[S,U]],14:[[U,T]]}[n])ekle(p[0],q[0],p[1],q[1])}
+ const L=[];while(K.size){let u=K.keys().next().value,o=null;const l=[];while(u!=null){const e=K.get(u);if(!e)break;K.delete(u);l.push(e.p);const n=e.k.find(v=>v!==o&&K.has(v));o=u;u=n}if(l.length>6)L.push(l)}return L}
+const yolYap=L=>{const p=new Path2D();for(const l of L){const n=l.length,o=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],m=o(l[n-1],l[0]);p.moveTo(m[0],m[1]);for(let i=0;i<n;i++){const q=o(l[i],l[(i+1)%n]);p.quadraticCurveTo(l[i][0],l[i][1],q[0],q[1])}p.closePath()}return p};
+const C0=cizgi(0),P={su3:yolYap(cizgi(64)),su2:yolYap(cizgi(36)),k:yolYap(C0),ic:yolYap(cizgi(-20))};
+// patikanın orta çizgisi: yumuşatılmış, eşit aralıklı
+const ORTA=(()=>{const L=[],n=YOL.length,g=i=>YOL[Math.max(0,Math.min(n-1,i))];for(let i=0;i<n-1;i++)for(let k=0;k<24;k++){const t=k/24,a=g(i-1),b=g(i),c=g(i+1),d=g(i+2),f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);L.push([f(0),f(1)])}L.push(YOL[n-1].slice(0,2));let s=0;return L.map((p,i)=>{if(i)s+=Math.hypot(p[0]-L[i-1][0],p[1]-L[i-1][1]);return[p[0],p[1],s]})})(),BOY=ORTA[ORTA.length-1][2];
+const yolda=s=>{let i=1;while(i<ORTA.length-1&&ORTA[i][2]<s)i++;const a=ORTA[i-1],b=ORTA[i],t=Math.max(0,Math.min(1,(s-a[2])/(b[2]-a[2]||1)));return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+const neresi=(x,y)=>{let m=1e9,s=0;for(const p of ORTA){const u=(p[0]-x)**2+(p[1]-y)**2;if(u<m){m=u;s=p[2]}}return s};
+const izle=(b,e)=>{const p=new Path2D();ORTA.forEach(([x,y,s],i)=>{if(s<b||s>e)return;p.lineTo(x,y)});return p},IZ=izle(60,BOY-90),IZK=KOY.map(([a,b])=>{const p=new Path2D(),s=yolda(neresi(a[0],a[1]));p.moveTo(s[0],s[1]);p.quadraticCurveTo(a[0],a[1],b[0]-(b[0]-a[0])*.18,b[1]-(b[1]-a[1])*.18);return p});
+// rastgele ama hep aynı süsler
+let to=11;const r=()=>(to=to*16807%2147483647)/2147483647;
+const ayak=[];for(let s=70;s<BOY-60;s+=27){const a=yolda(s),b=yolda(s+6),u=Math.hypot(b[0]-a[0],b[1]-a[1])||1,k=(ayak.length&1?1:-1)*9,q=(r()-.5)*16;ayak.push([a[0]-(b[1]-a[1])/u*(k+q),a[1]+(b[0]-a[0])/u*(k+q)*.7,Math.atan2(b[1]-a[1],b[0]-a[0])])}
+const OT=[],TAS=[],CIM=[];for(const l of C0)for(let i=0;i<l.length;i+=1){const[x,y]=l[i],[ex,ey]=egim(x,y);if(ey<-.35&&r()<.32){const b=26+r()*44;CIM.push([x-ex*(b*.55),y-ey*(b*.35),b,b*.42,r()*.5-.25]);const n=1+(r()*2.4|0);for(let k=0;k<n;k++)OT.push([x-ex*18+(r()-.5)*b*1.3,y-ey*14+r()*10,20+r()*16,r()*3|0])}else if(r()<.07)TAS.push([x-ex*(34+r()*40),y-ey*(30+r()*30),5+r()*9])}
+for(let i=0;i<1500&&OT.length<190;i++){const x=X0+r()*NX*AR,y=Y0+r()*NY*AR,s=yolda(neresi(x,y));if(kd(x,y)<-34&&Math.hypot(x-s[0],y-s[1])>86)OT.push([x,y,17+r()*13,r()*3|0])}
+OT.sort((a,b)=>a[1]-b[1]);
+const tuval=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c};
+const OTR=[[[-22,-26,8],[-9,-44,9],[4,-54,10],[17,-38,9],[27,-20,7]],[[-15,-38,9],[0,-28,8],[14,-50,10],[26,-26,7]],[[-24,-34,8],[-6,-52,10],[10,-34,9],[22,-42,8]]].map(L=>tuval(96,84,q=>{q.translate(48,74);q.lineJoin='round';q.fillStyle='rgba(96,66,24,.2)';q.beginPath();q.ellipse(0,1,30,7,0,0,7);q.fill();for(const[x,y,w]of L){q.beginPath();q.moveTo(x*.42-w*.6,2);q.quadraticCurveTo(x*.5-w*.4,y*.55,x,y);q.quadraticCurveTo(x*.62+w*.55,y*.5,x*.42+w*.7,2);q.closePath();q.lineWidth=5;q.strokeStyle='#4f7434';q.stroke();const d=q.createLinearGradient(0,y,0,2);d.addColorStop(0,'#b6d36a');d.addColorStop(1,'#7fa445');q.fillStyle=d;q.fill()}}));
+let KUM=null;const kumYap=(g,i)=>{const w=440,h=250;const c=tuval(w*2,h*2,q=>{for(const[a,b]of[[0,0],[1,0],[0,1],[1,1]]){q.save();q.translate(a?w*2:0,b?h*2:0);q.scale(a?-1:1,b?-1:1);q.drawImage(i,470,310,w,h,0,0,w,h);q.restore()}});return g.createPattern(c,'repeat')};
+// zemin: dünya biriminde çizilir, tuval kameraya göre taşınır
+function ciz(g,resim,X,Y,z,gz,RM,B){if(!KUM&&resim&&resim.width)KUM=kumYap(g,resim);const n=RM?0:Math.sin(gz*.9),gor=(x,y,m)=>x>B[0]-m&&x<B[2]+m&&y>B[1]-m&&y<B[3]+m;g.save();g.translate(X,Y);g.scale(z,z);g.lineJoin='round';
+ g.fillStyle='rgba(120,236,222,.26)';g.fill(P.su3);g.fillStyle='rgba(176,248,234,.36)';g.fill(P.su2);g.strokeStyle=`rgba(244,255,252,${.4+.2*n})`;g.lineWidth=36+14*n;g.stroke(P.k);g.strokeStyle='rgba(248,255,252,.85)';g.lineWidth=13+4*n;g.save();g.translate(0,9);g.stroke(P.k);g.restore();
+ // alt kenarda ıslak kum kalınlığı, sonra adanın kendisi
+ g.save();g.translate(0,11);g.fillStyle='#b98249';g.fill(P.k);g.strokeStyle='#6d4422';g.lineWidth=5;g.stroke(P.k);g.restore();g.fillStyle='#e3b77c';g.fill(P.k);g.strokeStyle='#7a4e28';g.lineWidth=3.5;g.stroke(P.k);
+ g.save();g.translate(0,-7);g.fillStyle=KUM||'#f9e3b1';g.fill(P.ic);g.restore();g.save();g.clip(P.k);
+ for(const[x,y,a,b,t]of CIM)if(gor(x,y,90)){g.fillStyle='#8fb24e';g.beginPath();g.ellipse(x,y+3,a,b,t,0,6.3);g.fill();g.fillStyle='#abca60';g.beginPath();g.ellipse(x,y,a*.95,b*.9,t,0,6.3);g.fill()}
+ g.lineCap='round';for(const[p,w]of[[IZ,86],...IZK.map(p=>[p,46])]){g.strokeStyle='rgba(222,178,112,.34)';g.lineWidth=w;g.stroke(p);g.strokeStyle='rgba(232,192,128,.42)';g.lineWidth=w*.62;g.stroke(p)}
+ g.fillStyle='rgba(138,92,44,.3)';for(const[x,y,a]of ayak)if(gor(x,y,20)){g.beginPath();g.ellipse(x,y,7.5,4,a,0,6.3);g.fill()}g.restore();
+ for(const[x,y,b]of TAS)if(gor(x,y,30)){g.fillStyle='rgba(120,80,36,.22)';g.beginPath();g.ellipse(x+3,y+b*.4,b*1.1,b*.5,0,0,6.3);g.fill();g.fillStyle='#e9c795';g.strokeStyle='#8a5c34';g.lineWidth=2;g.beginPath();g.ellipse(x,y,b,b*.62,-.15,0,6.3);g.fill();g.stroke()}
+ g.restore()}
+const ot=(g,o,X,Y,z,s)=>{const w=o[2]*1.9*z,h=w*84/96;g.save();g.translate(X,Y);if(s)g.transform(1,0,s,1,0,0);g.drawImage(OTR[o[3]],-w/2,-h*.88,w,h);g.restore()};
+return{YOL,KOY,BOY,kd,egim,kiyi,yolda,neresi,ciz,ot,OT}})();

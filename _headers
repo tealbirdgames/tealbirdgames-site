@@ -27,3 +27,10 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-cache
   X-Frame-Options: DENY
+
+/gemi-k7w3/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+
+/gemi-k7w3/g/*
+  Cache-Control: public, max-age=3600

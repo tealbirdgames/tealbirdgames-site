@@ -13,6 +13,12 @@ binding = "JFPANO"
 database_name = "jetfold-pano"
 database_id = "32a217b1-977a-483a-b155-a192eb306d42"
 
+# YÜZEN KALE klan sunucusu (29 Ara 2026): /api/gemi/*, kod functions/_gemi. Kaynağı next-stop-village/denemeler/gemi/sunucu
+[[d1_databases]]
+binding = "GEMI"
+database_name = "yuzen-kale"
+database_id = "843c7662-96dc-4b5e-b2c0-2f11f2dbeb78"
+
 # JETFOLD PANO (21 Ara 2026): Google Play rapor kovası ve paket adı (gizli değil). Servis hesabı JSON'u Cloudflare'de Secret olarak: PLAY_SERVIS_JSON
 [vars]
 PLAY_RAPOR_KOVASI = "pubsite_prod_6164315922132760286"
