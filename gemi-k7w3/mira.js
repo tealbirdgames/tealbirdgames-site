@@ -1,6 +1,6 @@
 // Rehber Mira'nın konuşma balonu ve açılış filmi. Hikâye: PLAN.md "Hikâye"
 window.Mira=function(A){
-const{L,cal,RM}=A,$=i=>document.getElementById(i),AD={mira:L('Mira','Mira'),mor:L('Mor Reis','Purple Chief')};
+const{L,cal,RM}=A,$=i=>document.getElementById(i),AD={mira:L('Mira','Mira'),mor:L('Mor Reis','Captain Violet')};
 let sira=null,n=0,son=0,bit=null;
 function ciz(){const s=sira[n],mor=s.r==='mor',k=$('soz');k.hidden=false;k.className=mor?'mor':'';$('o').classList.add('sozde');$('sozr').src=`g/${s.r}.webp`;$('soza').textContent=mor?AD.mor:AD.mira;$('sozt').textContent=s.t;son=performance.now();if(s.ses)cal(s.ses);if(!RM){$('sozr').animate([{transform:`translate(${mor?40:-40}px,14px)`,opacity:.3},{transform:'none',opacity:1}],{duration:150,easing:'cubic-bezier(.2,.9,.3,1.15)'});$('sozb').animate([{transform:'scale(.92)',opacity:0},{transform:'none',opacity:1}],{duration:110,easing:'ease-out'})}}
 function konus(l,f){sira=l;n=0;bit=f||null;A.dur();ciz()}
@@ -9,7 +9,7 @@ $('soz').addEventListener('click',ileri);
 // ---- açılış filmi: altı resim, kamera gezer. x: bakılan yer (soldan sağa 0-1), y: yukarıdan aşağı, b: büyütme
 const F=[
  {r:'f1',x:[.34,.6],y:.45,b:[1,1.08],s:3.8,t:L('Denizlerin en güçlü kalesi seninkiydi, Kaptan.','Yours was the strongest fortress at sea, Captain.')},
- {r:'f2',x:[.62,.44],y:.35,b:[1.16,1.02],s:3.6,ses:'boru',t:L('Ta ki Mor Reis kızıl filosuyla gelene kadar.','Until the Purple Chief came with his red fleet.')},
+ {r:'f2',x:[.62,.44],y:.35,b:[1.16,1.02],s:3.6,ses:'boru',t:L('Ta ki Mor Reis kızıl filosuyla gelene kadar.','Until Captain Violet came with his red fleet.')},
  {r:'f3',x:[.12,.56],y:.4,b:[1.05,1.22],s:3.6,ses:'patla',sars:1,top:1,t:L('O gece kaleni denize gömdü.','That night, he sank it beneath the waves.')},
  {r:'f4',x:[.3,.5],y:.45,b:[1.02,1.14],s:3.6,ses:'firtina',sars:1,t:L('Yanında yalnız rotacın Mira kaldı.','Only Mira, your navigator, stayed by your side.')},
  {r:'f5',x:[.44,.52],y:.5,b:[1.24,1.02],s:3.8,ses:'su',t:L('Dalgalar ikinizi ıssız bir adaya sürükledi.','The waves carried you both to a lonely island.')},

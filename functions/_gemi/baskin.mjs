@@ -34,15 +34,15 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) =>
     await lig.puanla(db, o.id, pa, y, o); if (!bot) await lig.puanla(db, b.sav, ps, 0);
     return { no: b.no, yildiz: y, oran, puan: pa, altin: g[0], kereste: g[1] };
   }
-  const bakGemi = (db, id) => db.prepare('SELECT g.*,o.ad,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.oyuncu=?').bind(id).first();
-  const goster = (x) => { const r = oku(x.veri); if (r.destek && !x.klan) r.destek = null; return { kim: x.oyuncu, ad: x.ad, klan: x.klan ? { ad: x.kad, bust: x.bust } : null, lig: x.lig, r }; };
+  const bakGemi = (db, id) => db.prepare('SELECT g.*,o.ad,o.yuz yz,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.oyuncu=?').bind(id).first();
+  const goster = (x) => { const r = oku(x.veri); if (r.destek && !x.klan) r.destek = null; return { kim: x.oyuncu, ad: x.ad, yz: x.yz || '', klan: x.klan ? { ad: x.kad, bust: x.bust } : null, lig: x.lig, r }; };
 
   return {
     gemiYaz,
     uc: {
       async rakipler(db, o, b) {
         const q = K.kurulumTemiz(b.q), t = Date.now(); if (!q || q.k < K.BASKIN_AC) dur('gecersiz', 400);
-        const S = await db.batch([-1, 0, 1].map((z) => db.prepare('SELECT g.*,o.ad,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.kosk=?1 AND g.kalkan<?2 AND g.mesgul<?2 AND g.t>?3 AND g.oyuncu<>?4 AND (o.klan IS NULL OR o.klan<>?5) AND NOT EXISTS(SELECT 1 FROM baskin x WHERE x.sal=?4 AND x.sav=g.oyuncu AND x.t>?6) ORDER BY g.t DESC LIMIT 24').bind(Math.max(1, Math.min(K.EN, q.k + z)), t, t - 21 * GUN, o.id, o.klan || '-', t - ARA)));
+        const S = await db.batch([-1, 0, 1].map((z) => db.prepare('SELECT g.*,o.ad,o.yuz yz,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.kosk=?1 AND g.kalkan<?2 AND g.mesgul<?2 AND g.t>?3 AND g.oyuncu<>?4 AND (o.klan IS NULL OR o.klan<>?5) AND NOT EXISTS(SELECT 1 FROM baskin x WHERE x.sal=?4 AND x.sav=g.oyuncu AND x.t>?6) ORDER BY g.t DESC LIMIT 24').bind(Math.max(1, Math.min(K.EN, q.k + z)), t, t - 21 * GUN, o.id, o.klan || '-', t - ARA)));
         const al = new Set(), l = [-1, 0, 1].map((zor, i) => {
           const L = S[i].results.filter((x) => !al.has(x.oyuncu)), x = L[Math.floor(Math.random() * L.length)];
           if (x) { al.add(x.oyuncu); return { zor, ...goster(x) }; } return { zor, bot: 1, seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 };

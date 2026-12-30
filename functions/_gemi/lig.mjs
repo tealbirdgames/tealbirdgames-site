@@ -36,7 +36,7 @@ export const ligUc = ({ dur }) => {
     uc: {
       async lig(db, o) {
         await kapat(db, o); const h = haftaNo(), t = Date.now(), b = await db.prepare('SELECT * FROM ligde WHERE hafta=? AND oyuncu=?').bind(h, o.id).first();
-        const [g, e] = await db.batch([db.prepare('SELECT x.oyuncu id,o.ad,o.kosk,k.ad klan,k.bust,x.puan,x.yildiz FROM ligde x JOIN oyuncu o ON o.id=x.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE x.grup=? ORDER BY x.puan DESC,x.t LIMIT 30').bind(b ? b.grup : -1), db.prepare('SELECT * FROM ligde WHERE oyuncu=? AND bitti=1 AND alindi=0 ORDER BY hafta DESC LIMIT 1').bind(o.id)]);
+        const [g, e] = await db.batch([db.prepare('SELECT x.oyuncu id,o.ad,o.yuz yz,o.kosk,k.ad klan,k.bust,x.puan,x.yildiz FROM ligde x JOIN oyuncu o ON o.id=x.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE x.grup=? ORDER BY x.puan DESC,x.t LIMIT 30').bind(b ? b.grup : -1), db.prepare('SELECT * FROM ligde WHERE oyuncu=? AND bitti=1 AND alindi=0 ORDER BY hafta DESC LIMIT 1').bind(o.id)]);
         const x = e.results[0];
         return { no: h, kalan: Math.round((haftaSonu(h) - t) / 1000), lig: o.lig, grup: g.results, gecen: x ? { sira: x.sira, say: x.say, lig: x.lig, yeni: x.yeni, puan: x.puan, ...odul(x.lig, x.sira, x.puan) } : null };
       },
@@ -47,8 +47,8 @@ export const ligUc = ({ dur }) => {
       async sirala(db, o, b) {
         const h = haftaNo();
         if (b.tur === 'klanlar') return { l: (await db.prepare('SELECT k.id,k.ad,k.bust,k.uye,SUM(x.puan) puan FROM ligde x JOIN oyuncu o ON o.id=x.oyuncu JOIN klan k ON k.id=o.klan WHERE x.hafta=? GROUP BY k.id HAVING SUM(x.puan)>0 ORDER BY puan DESC LIMIT 50').bind(h).all()).results, benim: o.klan };
-        if (b.tur === 'klan') { if (!o.klan) dur('klansiz'); return { l: (await db.prepare('SELECT o.id,o.ad,o.kosk,o.lig,COALESCE(x.puan,0) puan FROM oyuncu o LEFT JOIN ligde x ON x.oyuncu=o.id AND x.hafta=? WHERE o.klan=? ORDER BY puan DESC,o.lig DESC,o.kosk DESC LIMIT 50').bind(h, o.klan).all()).results, benim: o.id }; }
-        return { l: (await db.prepare('SELECT o.id,o.ad,o.kosk,x.lig,x.puan,k.ad klan,k.bust FROM ligde x JOIN oyuncu o ON o.id=x.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE x.hafta=? AND x.puan>0 ORDER BY x.lig DESC,x.puan DESC,x.t LIMIT 50').bind(h).all()).results, benim: o.id };
+        if (b.tur === 'klan') { if (!o.klan) dur('klansiz'); return { l: (await db.prepare('SELECT o.id,o.ad,o.yuz yz,o.kosk,o.lig,COALESCE(x.puan,0) puan FROM oyuncu o LEFT JOIN ligde x ON x.oyuncu=o.id AND x.hafta=? WHERE o.klan=? ORDER BY puan DESC,o.lig DESC,o.kosk DESC LIMIT 50').bind(h, o.klan).all()).results, benim: o.id }; }
+        return { l: (await db.prepare('SELECT o.id,o.ad,o.yuz yz,o.kosk,x.lig,x.puan,k.ad klan,k.bust FROM ligde x JOIN oyuncu o ON o.id=x.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE x.hafta=? AND x.puan>0 ORDER BY x.lig DESC,x.puan DESC,x.t LIMIT 50').bind(h).all()).results, benim: o.id };
       },
     },
     sil: (db, id) => [db.prepare('DELETE FROM ligde WHERE oyuncu=?').bind(id)],
