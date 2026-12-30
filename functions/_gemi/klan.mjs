@@ -9,14 +9,14 @@
 // Gemi yedeği: yedek {veri} · kod (yeni taşıma kodu) · tasi {kod} -> {id, jeton, ad, veri, kod}  (kimliksiz; eski telefonun jetonu biter) · yorum {metin,bilgi}
 import { kotuAd } from './suzgec.mjs';
 import { baskinUc } from './baskin.mjs';
-import { ligUc } from './lig.mjs';
+import { ligUc, haftaNo } from './lig.mjs';
 import { hayatUc } from './hayat.mjs';
 import { etkUc } from './etkinlik.mjs';
 
 // asker yerleri mantik.js ASKER ile aynı olmalı (dene.mjs denetler)
 export const YER = { kilic: 1, tufek: 1, tokmak: 3, yagmaci: 1, barutcu: 2, balon: 5, bombaci: 3, hekim: 5, zipkinci: 4, dalgic: 8 };
 const EN = 50, ISTEK_BEK = 600e3, BUST = 50, SIKAYET = 3, GUN = 86400e3;
-const YEDEK_EN = 48e3, DUNYA_EN = 25;   // bir dünyada en çok 25 klan (Onur'un harita taslağı)
+const YEDEK_EN = 48e3, SEZON_HEDEF = 2000, DUNYA_EN = 25;   // bir dünyada en çok 25 klan (Onur'un harita taslağı)
 const UYE = 1, YARDIMCI = 2, LIDER = 3;
 export const destekYer = (sv) => (sv > 0 ? 3 + Math.floor((sv - 1) * 0.42) : 0);
 
@@ -124,6 +124,20 @@ const UC = {
     const k = o.klan ? await db.prepare('SELECT dunya FROM klan WHERE id=?').bind(o.klan).first() : await db.prepare('SELECT MAX(dunya) dunya FROM klan').first(), d = (k && k.dunya) || 1;
     return { dunya: d, klanlar: (await db.prepare('SELECT * FROM klan WHERE dunya=? ORDER BY (id=?) DESC, kupa DESC, olustu LIMIT 25').bind(d, o.klan || '').all()).results.map(kart) };
   },
+  // klan arkadaşının gemisine bakma
+  async gez(db, o, b) { klanda(o); const u = await uyeBul(db, o, b.kim), g = await db.prepare('SELECT veri FROM gemi WHERE oyuncu=?').bind(u.id).first(); if (!g) dur('gemi_yok'); return { r: JSON.parse(g.veri) }; },
+  // Mor Reis'in filosu: 28 günlük sezonda bütün oyuncuların lig yıldızları
+  async sezon(db) { const h = haftaNo(), b = h - ((h - 2974) % 4 + 4) % 4, r = await db.prepare('SELECT COALESCE(SUM(yildiz),0) y FROM ligde WHERE hafta BETWEEN ? AND ?').bind(b, b + 3).first(); return { yildiz: r.y, hedef: SEZON_HEDEF }; },
+  // arkadaş daveti: yeni oyuncu bir kez, ilk gününde yazılır. Köşk 4 olunca ikisine de 20 inci, bir kişi en çok 10 davet
+  async davetle(db, o, b) {
+    const k = kodYap(b.kod); if (k === o.id || Date.now() - o.olustu > GUN) dur('gecersiz', 400); const e = await db.prepare('SELECT id FROM oyuncu WHERE id=? AND olustu<?').bind(k, o.olustu).first(); if (!e) dur('gecersiz', 404);
+    const r = await db.prepare('INSERT OR IGNORE INTO davet(yeni,eski,t) SELECT ?1,?2,?3 WHERE (SELECT COUNT(*) FROM davet WHERE eski=?2)<10').bind(o.id, k, Date.now()).run(); if (!r.meta.changes) dur('gecersiz'); return { tamam: true };
+  },
+  async davetler(db, o) { const l = (await db.prepare('SELECT o.ad,o.kosk,d.eodul al FROM davet d JOIN oyuncu o ON o.id=d.yeni WHERE d.eski=? ORDER BY d.t').bind(o.id).all()).results, y = await db.prepare('SELECT yodul FROM davet WHERE yeni=?').bind(o.id).first(); return { l, hazir: l.filter((x) => x.kosk >= 4 && !x.al).length + (y && !y.yodul && o.kosk >= 4 ? 1 : 0) }; },
+  async davetodul(db, o) {
+    const [a, b] = await db.batch([db.prepare('UPDATE davet SET eodul=1 WHERE eski=? AND eodul=0 AND (SELECT kosk FROM oyuncu WHERE id=davet.yeni)>=4').bind(o.id), db.prepare('UPDATE davet SET yodul=1 WHERE yeni=? AND yodul=0 AND ?>=4').bind(o.id, o.kosk)]);
+    const n = a.meta.changes + b.meta.changes; if (!n) dur('odul_yok'); return { inci: 20 * n };
+  },
   async ayril(db, o) { klanda(o); await cik(db, o, 'ayril'); return yenile(db, o.id); },
   async ayar(db, o, b) {
     klanda(o); const Y = [];
@@ -173,7 +187,7 @@ const UC = {
     if ((await db.prepare('SELECT COUNT(*) n FROM yorum WHERE oyuncu=? AND t>?').bind(o.id, t - GUN).first()).n >= 5) dur('yavas', 429);
     await db.prepare('INSERT INTO yorum(oyuncu,metin,bilgi,t) VALUES(?,?,?,?)').bind(o.id, m, String(b.bilgi || '').slice(0, 120), t).run(); return { tamam: true };
   },
-  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), ...ETK.sil(db, o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
+  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), ...ETK.sil(db, o.id), db.prepare('DELETE FROM davet WHERE yeni=?1 OR eski=?1').bind(o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
   ...BAS.uc, ...LIG.uc, ...HAYAT.uc, ...ETK.uc,
 };
 
