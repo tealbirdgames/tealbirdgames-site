@@ -1,6 +1,6 @@
 // Gerçek oyuncunun gemisine baskın (30.12.2026). Kural dosyası oyunun kendi mantik.js'i: sonuç telefondan alınmaz, sunucu baskını kayıttan oynatıp bulur.
 //  rakipler {q}            -> {l:[{zor, bot, seed} | {zor, kim, ad, klan, lig, puan, r}], q0}
-//  saldir {i,q} | {no,q}   -> {no, tohum, deniz, r | bot}     no: intikam alınacak baskın
+//  saldir {i,q} | {no,q} | {canavar:1,q} | {savas:1,hedef,q}   -> {no, tohum, deniz, r | bot}     no: intikam alınacak baskın
 //  bitir {no,log,son}      -> {yildiz, oran, puan, fark}      son: çekilme adımı
 //  izle {no}               -> {q,r,log,tohum,deniz,son,...}   paylaşma linkiyle de açılır
 //  gordum {t}              -> gelen baskınlar telefona işlendi
@@ -13,7 +13,7 @@ export const oku = (s, y = null) => { try { return JSON.parse(s); } catch (e) { 
 export const puanSal = (y, fark, bot) => (y ? Math.round(([0, 8, 16, 26][y] + 2 * Math.max(-2, Math.min(2, fark))) * (bot ? 0.5 : 1)) : -4);
 export const puanSav = (y) => [5, -4, -7, -10][y];
 
-export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig) => {
+export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk) => {
   // yedek gelince savunma kartı yenilenir. Kalkan mağazadan alınmış olabilir: uzun olan geçerli. Köşk 4'e yeni gelene 1 gün kalkan
   async function gemiYaz(db, o, v) {
     const r = K.savunma(v), t = Date.now(); if (!r) return; if (r.sv < K.BASKIN_AC) return;
@@ -24,6 +24,8 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig) => {
   const yarim = async (db, o) => { const b = await db.prepare('SELECT * FROM baskin WHERE sal=? AND durum=0').bind(o.id).first(); if (b) await kapat(db, o, b, null); };
   async function kapat(db, o, b, w, log, son) {
     const t = Date.now(), y = w ? w.yildiz : 0, oran = w ? w.oran : 0, r = oku(b.r), bot = !b.sav, c = w && y ? K.payC(w) : 0, g = bot ? [0, 0] : r.pay.map((x) => Math.round(x * c)), q = oku(b.q);
+    // canavar ve klan savaşı vuruşu: lig, ganimet ve kalkan işlemez
+    if (b.ek) { const e = oku(b.ek), d = await db.prepare('UPDATE baskin SET durum=1,log=?,son=?,yildiz=?,oran=?,altin=0,kereste=0,pa=0,ps=0,bitti=? WHERE no=? AND durum=0').bind(JSON.stringify(log || []), son == null ? null : son, y, oran, t, b.no).run(); if (!d.meta.changes) dur('bitti'); return { no: b.no, yildiz: y, oran, altin: 0, kereste: 0, ...(await etk.bitir(db, o, b.no, e, w)) }; }
     const pa = puanSal(y, r.sv - q.k, bot), ps = bot ? 0 : puanSav(y);
     const d = await db.prepare('UPDATE baskin SET durum=1,log=?,son=?,yildiz=?,oran=?,altin=?,kereste=?,pa=?,ps=?,bitti=? WHERE no=? AND durum=0').bind(JSON.stringify(log || []), son == null ? null : son, y, oran, g[0], g[1], pa, ps, t, b.no).run();
     if (!d.meta.changes) dur('bitti');
@@ -51,8 +53,8 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig) => {
       },
       async saldir(db, o, b) {
         const q = K.kurulumTemiz(b.q), t = Date.now(); if (!q || q.k < K.BASKIN_AC) dur('gecersiz', 400);
-        await yarim(db, o); let r, sav = null, intikam = null, bot = null;
-        if (b.no) {
+        await yarim(db, o); let r, sav = null, intikam = null, bot = null, oz = null;
+        if (b.canavar || b.savas) { oz = await etk.saldir(db, o, b, q); r = oz.r; bot = oz.bot || null; } else if (b.no) {
           const e = await db.prepare('SELECT * FROM baskin WHERE no=? AND sav=? AND durum=1').bind(kodYap(b.no), o.id).first(); if (!e || e.intikam || t - e.t > INTIKAM) dur('intikam_yok');
           sav = e.sal; intikam = e.no;
         } else {
@@ -67,9 +69,9 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig) => {
           if (intikam) await db.prepare('UPDATE baskin SET intikam=1 WHERE no=?').bind(intikam).run();
         }
         const no = rastgele(10), tohum = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1, deniz = K.denizGun(gunNo(t));
-        await db.batch([db.prepare('INSERT INTO baskin(no,sal,sav,t,durum,q,r,tohum,deniz,bot) VALUES(?,?,?,?,0,?,?,?,?,?)').bind(no, o.id, sav, t, JSON.stringify(q), JSON.stringify(r), tohum, deniz, bot ? JSON.stringify(bot) : null),
-          db.prepare('UPDATE gemi SET kalkan=MAX(0,kalkan-3600000) WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM baskin WHERE no IN (SELECT no FROM baskin WHERE t<? LIMIT 20)').bind(t - SAKLA)]);
-        return { no, tohum, deniz, q, ...ek, r: bot ? undefined : r, bot };
+        await db.batch([db.prepare('INSERT INTO baskin(no,sal,sav,t,durum,q,r,tohum,deniz,bot,ek) VALUES(?,?,?,?,0,?,?,?,?,?,?)').bind(no, o.id, sav, t, JSON.stringify(q), JSON.stringify(r), tohum, deniz, bot ? JSON.stringify(bot) : null, oz ? JSON.stringify(oz.ek) : null),
+          ...(oz ? [] : [db.prepare('UPDATE gemi SET kalkan=MAX(0,kalkan-3600000) WHERE oyuncu=?').bind(o.id)]), db.prepare('DELETE FROM baskin WHERE no IN (SELECT no FROM baskin WHERE t<? LIMIT 20)').bind(t - SAKLA)]);
+        return { no, tohum, deniz, q, ...ek, ...(oz ? { ad: oz.ad, ozel: oz.ek.tur } : {}), r: bot ? undefined : r, bot };
       },
       async bitir(db, o, b) {
         const e = await db.prepare('SELECT * FROM baskin WHERE no=? AND sal=?').bind(kodYap(b.no), o.id).first(); if (!e) dur('gecersiz', 404); if (e.durum) return { no: e.no, yildiz: e.yildiz, oran: e.oran, puan: e.pa, altin: e.altin, kereste: e.kereste };
