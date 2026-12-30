@@ -16,7 +16,7 @@ import { etkUc } from './etkinlik.mjs';
 // asker yerleri mantik.js ASKER ile aynı olmalı (dene.mjs denetler)
 export const YER = { kilic: 1, tufek: 1, tokmak: 3, yagmaci: 1, barutcu: 2, balon: 5, bombaci: 3, hekim: 5, zipkinci: 4, dalgic: 8 };
 const EN = 50, ISTEK_BEK = 600e3, BUST = 50, SIKAYET = 3, GUN = 86400e3;
-const YEDEK_EN = 48e3;
+const YEDEK_EN = 48e3, DUNYA_EN = 25;   // bir dünyada en çok 25 klan (Onur'un harita taslağı)
 const UYE = 1, YARDIMCI = 2, LIDER = 3;
 export const destekYer = (sv) => (sv > 0 ? 3 + Math.floor((sv - 1) * 0.42) : 0);
 
@@ -110,7 +110,7 @@ const UC = {
   async kur(db, o, b) {
     if (o.klan) dur('zaten'); const ad = uygunAd(b.ad, 'klan_ad'), id = rastgele(8), t = Date.now();
     const r = await db.prepare('UPDATE oyuncu SET klan=?,rol=3,katildi=?,verdi=0,aldi=0 WHERE id=? AND klan IS NULL').bind(id, t, o.id).run(); if (!r.meta.changes) dur('zaten');
-    await db.batch([db.prepare('INSERT INTO klan(id,ad,ara,bust,acik,uye,kupa,son,olustu) VALUES(?,?,?,?,?,1,?,?,?)').bind(id, ad, sade(ad), tam(b.bust, 1, BUST, 1), b.acik === false ? 0 : 1, o.kupa, t, t), olay(db, id, 'kur', o.ad)]);
+    await db.batch([db.prepare('INSERT INTO klan(id,ad,ara,bust,acik,uye,kupa,son,olustu,dunya) SELECT ?1,?2,?3,?4,?5,1,?6,?7,?7,COALESCE((SELECT dunya FROM klan GROUP BY dunya HAVING COUNT(*)<?8 ORDER BY dunya LIMIT 1),(SELECT COALESCE(MAX(dunya),0)+1 FROM klan))').bind(id, ad, sade(ad), tam(b.bust, 1, BUST, 1), b.acik === false ? 0 : 1, o.kupa, t, DUNYA_EN), olay(db, id, 'kur', o.ad)]);
     return yenile(db, o.id);
   },
   async katil(db, o, b) {
@@ -118,6 +118,11 @@ const UC = {
     // tek cümlede: klan duruyorsa ve yer varsa girer, iki kişi aynı anda son yere giremez
     const r = await db.prepare('UPDATE oyuncu SET klan=?1,rol=1,katildi=?2,verdi=0,aldi=0 WHERE id=?3 AND klan IS NULL AND EXISTS(SELECT 1 FROM klan WHERE id=?1) AND (SELECT COUNT(*) FROM oyuncu WHERE klan=?1)<?4').bind(id, Date.now(), o.id, EN).run();
     if (!r.meta.changes) dur('dolu'); await db.batch([say(db, id), olay(db, id, 'katil', o.ad), olayKirp(db, id)]); return yenile(db, o.id);
+  },
+  // harita: kendi dünyandaki klan limanları. Klansız oyuncu en yeni dünyayı görür
+  async harita(db, o) {
+    const k = o.klan ? await db.prepare('SELECT dunya FROM klan WHERE id=?').bind(o.klan).first() : await db.prepare('SELECT MAX(dunya) dunya FROM klan').first(), d = (k && k.dunya) || 1;
+    return { dunya: d, klanlar: (await db.prepare('SELECT * FROM klan WHERE dunya=? ORDER BY (id=?) DESC, kupa DESC, olustu LIMIT 25').bind(d, o.klan || '').all()).results.map(kart) };
   },
   async ayril(db, o) { klanda(o); await cik(db, o, 'ayril'); return yenile(db, o.id); },
   async ayar(db, o, b) {
