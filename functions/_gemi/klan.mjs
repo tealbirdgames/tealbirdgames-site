@@ -4,9 +4,12 @@
 //  kayit {ad}                 -> {id, jeton, ad}
 //  durum {kosk,kupa,bina,al}  -> {ben, klan|null, gelen:[{no,tip,ad}]}   al: telefona işlenen son bağış numarası
 //  ad {ad} · liste {ara} · kur {ad,bust,acik} · katil {id} · ayril · ayar {bust,acik} · rol {kim,rol} · at {kim}
+//  Baskın uçları baskin.mjs, lig uçları lig.mjs
 //  iste {tip,yer} · ver {kim,tip} · sikayet {id} · sil
 // Gemi yedeği: yedek {veri} · kod (yeni taşıma kodu) · tasi {kod} -> {id, jeton, ad, veri, kod}  (kimliksiz; eski telefonun jetonu biter) · yorum {metin,bilgi}
 import { kotuAd } from './suzgec.mjs';
+import { baskinUc } from './baskin.mjs';
+import { ligUc } from './lig.mjs';
 
 // asker yerleri mantik.js ASKER ile aynı olmalı (dene.mjs denetler)
 export const YER = { kilic: 1, tufek: 1, tokmak: 3, yagmaci: 1, barutcu: 2, balon: 5, bombaci: 3, hekim: 5, zipkinci: 4, dalgic: 8 };
@@ -56,6 +59,7 @@ const olayKirp = (db, k) => db.prepare('DELETE FROM olay WHERE klan=?1 AND no<(S
 const klanda = (o) => { if (!o.klan) dur('klansiz'); };
 const kart = (k) => ({ id: k.id, ad: k.ad, bust: k.bust, acik: !!k.acik, uye: k.uye, kupa: k.kupa });
 
+const ARAC = { dur, tam, kodYap, rastgele }, LIG = ligUc(ARAC), BAS = baskinUc(ARAC, LIG);
 async function durum(db, o, b) {
   const t = Date.now(), kosk = tam(b.kosk, 1, 13, o.kosk), kupa = tam(b.kupa, 0, 99999, o.kupa), bina = tam(b.bina, 0, 13, o.bina), al = tam(b.al, 0, 1e12, 0), Y = [];
   // boşuna yazma: yalnız değişince ya da 5 dakikada bir
@@ -64,7 +68,7 @@ async function durum(db, o, b) {
   if (al) Y.push(db.prepare('DELETE FROM bagis WHERE alan=? AND no<=?').bind(o.id, al));
   if (Y.length) await db.batch(Y);
   Object.assign(o, { kosk, kupa, bina });
-  return bak(db, o);
+  const r = await bak(db, o); if (kosk >= 4) Object.assign(r, await BAS.bak(db, o)); return r;
 }
 async function bak(db, o) {
   const t = Date.now(), ben = { id: o.id, ad: o.ad, klan: o.klan || null, rol: o.rol, bek: Math.max(0, Math.ceil((o.istedi + ISTEK_BEK - t) / 1000)) };
@@ -153,7 +157,7 @@ const UC = {
   async yedek(db, o, b) {
     const v = b.veri; if (!v || typeof v !== 'object' || v.surum !== 1 || !Array.isArray(v.bina) || !v.bina.length || v.bina.length > 200) dur('gecersiz', 400);
     const m = JSON.stringify(v); if (m.length > YEDEK_EN) dur('buyuk', 413); const t = Date.now(), kosk = tam((v.bina.find((x) => x && x.tip === 'kosk') || {}).sv, 1, 13, 1);
-    await db.prepare('INSERT INTO yedek(oyuncu,veri,kosk,t) VALUES(?1,?2,?3,?4) ON CONFLICT(oyuncu) DO UPDATE SET veri=?2,kosk=?3,t=?4 WHERE t<?5').bind(o.id, m, kosk, t, t - 5e3).run(); return { tamam: true };
+    await db.prepare('INSERT INTO yedek(oyuncu,veri,kosk,t) VALUES(?1,?2,?3,?4) ON CONFLICT(oyuncu) DO UPDATE SET veri=?2,kosk=?3,t=?4 WHERE t<?5').bind(o.id, m, kosk, t, t - 5e3).run(); await BAS.gemiYaz(db, o, v); return { tamam: true };
   },
   // 16 harf, 80 bit. Sunucuda özeti durur; yeni kod istenince ya da kullanılınca eskisi geçmez
   async kod(db, o) { if (!(await db.prepare('SELECT 1 x FROM yedek WHERE oyuncu=?').bind(o.id).first())) dur('yedek_yok'); const k = rastgele(16); await db.prepare('UPDATE oyuncu SET kod=? WHERE id=?').bind(await ozet('kod' + k), o.id).run(); return { kod: k }; },
@@ -162,14 +166,15 @@ const UC = {
     if ((await db.prepare('SELECT COUNT(*) n FROM yorum WHERE oyuncu=? AND t>?').bind(o.id, t - GUN).first()).n >= 5) dur('yavas', 429);
     await db.prepare('INSERT INTO yorum(oyuncu,metin,bilgi,t) VALUES(?,?,?,?)').bind(o.id, m, String(b.bilgi || '').slice(0, 120), t).run(); return { tamam: true };
   },
-  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
+  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
+  ...BAS.uc, ...LIG.uc,
 };
 
 export async function klanIsle(req, db, yol, c) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
   try {
     if (!db) dur('kapali', 503); if (req.method !== 'POST' || yol.length !== 1) dur('yok', 404);
-    const en = yol[0] === 'yedek' ? 65536 : 4096; if (+(req.headers.get('content-length') || 0) > en) dur('buyuk', 413);
+    const en = yol[0] === 'yedek' ? 65536 : yol[0] === 'bitir' ? 32768 : 4096; if (+(req.headers.get('content-length') || 0) > en) dur('buyuk', 413);
     const metin = await req.text(); if (metin.length > en) dur('buyuk', 413); let b = null; try { b = JSON.parse(metin); } catch (e) { }
     if (!b || typeof b !== 'object' || Array.isArray(b)) dur('gecersiz', 400);
     if (yol[0] === 'kayit') {
@@ -182,6 +187,7 @@ export async function klanIsle(req, db, yol, c) {
       const jeton = rastgele(32), yeniKod = rastgele(16), r = await db.prepare('UPDATE oyuncu SET jeton=?,kod=? WHERE id=? AND kod=?').bind(await ozet(jeton), await ozet('kod' + yeniKod), o.id, h).run(); if (!r.meta.changes) dur('kod_yok', 404);
       return yanit({ id: o.id, jeton, ad: o.ad, kod: yeniKod, veri: JSON.parse(o.veri) });
     }
+    if (yol[0] === 'izle') return yanit(await UC.izle(db, null, b));   // paylaşılan baskın linki kimliksiz açılır
     if (!Object.hasOwn(UC, yol[0])) dur('yok', 404);
     return yanit(await UC[yol[0]](db, await kimlik(db, req), b));
   } catch (e) { if (e instanceof Hata) return yanit({ hata: e.kod }, e.st); console.error('gemi', yol.join('/'), e && e.message); return yanit({ hata: 'sunucu' }, 500); }
