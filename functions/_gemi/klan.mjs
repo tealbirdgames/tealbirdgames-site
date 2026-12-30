@@ -195,6 +195,7 @@ const UC = {
 
 export async function klanIsle(req, db, yol, c) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
+  if (req.method === 'GET' && yol.length === 1 && yol[0] === 'durum') return new Response(null, { status: 204, headers: H }); // oyunun internet yoklaması, veritabanına gitmez
   try {
     if (!db) dur('kapali', 503); if (req.method !== 'POST' || yol.length !== 1) dur('yok', 404);
     const en = yol[0] === 'yedek' ? 65536 : yol[0] === 'bitir' ? 32768 : 4096; if (+(req.headers.get('content-length') || 0) > en) dur('buyuk', 413);
