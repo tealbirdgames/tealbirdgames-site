@@ -2,6 +2,7 @@
 #yk{position:fixed;inset:0;z-index:60;overflow:hidden;background:#0c3a57;color:#fff6e2;font:700 17px/1.2 BC,"Arial Narrow",sans-serif;text-align:center;user-select:none;-webkit-user-select:none;transition:opacity .45s}
 #yk.git{opacity:0;pointer-events:none}
 #yk .rs{position:absolute;inset:-3%;width:106%;height:106%;max-width:none;object-fit:cover;object-position:88% 62%;animation:yksal 7s ease-in-out infinite alternate}
+#yk .rs.on{filter:blur(14px)}
 @keyframes yksal{from{transform:translateY(-.7%) rotate(-.35deg)}to{transform:translateY(.9%) rotate(.4deg)}}
 #yk .ad{position:absolute;left:50%;top:calc(4.5vh + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(78vw,360px);aspect-ratio:428/211;display:grid;place-items:center;padding:14% 9% 4%;background:url(g/u_tabela.webp) center/100% 100% no-repeat;font-size:clamp(28px,9vw,42px);line-height:1;text-shadow:0 3px 0 #2e180a,0 0 6px #2e180a;filter:drop-shadow(0 6px 6px #0006);margin:0}
 #yk .alt{position:absolute;left:0;right:0;bottom:0;padding:90px 22px calc(22px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#06253ae6 58%)}
