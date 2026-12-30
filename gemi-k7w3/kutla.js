@@ -17,7 +17,7 @@ const ISIK=tuval(64,64,q=>{const d=q.createRadialGradient(32,32,0,32,32,32);d.ad
 const PIR=tuval(48,48,q=>{q.fillStyle='#fffbe0';q.shadowColor='#ffcf4a';q.shadowBlur=6;q.beginPath();for(let i=0;i<8;i++){const a=i*.7854-1.5708,u=i%2?4.6:20;q.lineTo(24+Math.cos(a)*u,24+Math.sin(a)*u)}q.closePath();q.fill()});
 const RENK=['#e2402c','#fff1d0','#2fa39a','#ffc93c','#7a4bb8'],BOY={altin:25,kereste:33,inci:23,kupa:36};
 const say2=a=>a*a*(3-2*a);
-function boyut(){const w=O.clientWidth,h=O.clientHeight,d=Math.min(2,devicePixelRatio||1);if(w!==W||h!==H||d!==D){W=w;H=h;D=d;cv.width=W*D;cv.height=H*D}}
+function boyut(){const w=O.clientWidth,h=O.clientHeight,d=Math.min(2,devicePixelRatio||1)*TABLET;if(w!==W||h!==H||d!==D){W=w;H=h;D=d;cv.width=W*D;cv.height=H*D}}
 function baslat(){if(cal_)return;boyut();cal_=true;son=0;cv.style.display='block';requestAnimationFrame(tik)}
 const ekle=p=>{if(P.length<420)P.push(p)};
 function ciz(p){const a=p.al==null?1:p.al;if(a<=0)return;g.globalAlpha=a;const r=p.r;
