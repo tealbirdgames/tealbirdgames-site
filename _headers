@@ -34,10 +34,3 @@
 
 /gemi-k7w3/g/*
   Cache-Control: public, max-age=3600
-
-# Oyun kodu her açılışta sorulsun: alan adının 4 saatlik tarayıcı saklaması güncellemeyi geciktirmesin (30 Ara 2026)
-/gemi-k7w3/*.js
-  Cache-Control: no-cache
-
-/gemi-k7w3/*.css
-  Cache-Control: no-cache
