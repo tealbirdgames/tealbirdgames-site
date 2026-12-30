@@ -15,3 +15,5 @@
 @media(prefers-reduced-motion:reduce){#yk .rs{animation:none}}
 /* ayarlardaki grafik düğmeleri */
 #kut .grf{flex-wrap:wrap}#kut .grfs{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}#kut .grfs button{min-width:0;min-height:48px}
+/* Google ile giriş */
+.gdug{min-height:44px;display:grid;place-items:center;margin:2px auto;font:600 14px/1.25 BC;color:#7a3b1c;text-align:center}#kut .hsp{display:block}#kut .hsp small{display:block;margin:3px 0 9px}.hspd{display:grid;grid-template-columns:1fr auto;gap:8px}
