@@ -18,7 +18,7 @@ function basla(bitti){const L=temsil(),i=R.feribot;if(RM||!L.length||!i||!i.natu
  const son=Math.max(...B.flatMap(b=>b.L.map(a=>a.t0)))+ATLA+.12;S={t:0,B,son,bitti,d:0,k0:{...kam},k1:[(E[0][0]+E[1][0])/2+50,(E[0][1]+E[1][1])/2+95]};document.getElementById('o').classList.add('sahne');cal('su')}
 function gec(){if(S&&!pKap){S.t=Math.max(S.t,S.son+DUDUK+GIT*.72)}}
 function tik(dt){if(perde>0&&!S){perde=Math.max(0,perde-dt/.32)}if(!S)return;const q=S;q.t+=dt;const u=yum(q.t/.42),W=A.W(),H=A.H(),z=W/620;kam.x=q.k0.x+(q.k1[0]-q.k0.x)*u;kam.y=q.k0.y+(q.k1[1]-q.k0.y)*u;kam.z=q.k0.z+(z-q.k0.z)*u;
- const g0=q.son+DUDUK;if(!q.d&&q.t>q.son){q.d=1;cal('boru')}
+ const g0=q.son+DUDUK;if(!q.d&&q.t>q.son){q.d=1;cal('duduk')}
  if(q.t>g0+GIT*.68){pKap=true;perde=Math.min(1,perde+dt/.24)}
  if(perde>=1){const f=q.bitti;S=null;pKap=false;document.getElementById('o').classList.remove('sahne');f()}}
 // bir feribotun o anki yeri: düşüş, suda oturma, düdükte geri yaslanma, çıkış
