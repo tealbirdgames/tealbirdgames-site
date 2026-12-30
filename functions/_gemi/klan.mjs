@@ -4,12 +4,13 @@
 //  kayit {ad}                 -> {id, jeton, ad}
 //  durum {kosk,kupa,bina,al}  -> {ben, klan|null, gelen:[{no,tip,ad}]}   al: telefona işlenen son bağış numarası
 //  ad {ad} · liste {ara} · kur {ad,bust,acik} · katil {id} · ayril · ayar {bust,acik} · rol {kim,rol} · at {kim}
-//  Baskın uçları baskin.mjs, lig uçları lig.mjs
+//  Baskın uçları baskin.mjs, lig uçları lig.mjs, sohbet, yardım ve dükkân hayat.mjs
 //  iste {tip,yer} · ver {kim,tip} · sikayet {id} · sil
 // Gemi yedeği: yedek {veri} · kod (yeni taşıma kodu) · tasi {kod} -> {id, jeton, ad, veri, kod}  (kimliksiz; eski telefonun jetonu biter) · yorum {metin,bilgi}
 import { kotuAd } from './suzgec.mjs';
 import { baskinUc } from './baskin.mjs';
 import { ligUc } from './lig.mjs';
+import { hayatUc } from './hayat.mjs';
 
 // asker yerleri mantik.js ASKER ile aynı olmalı (dene.mjs denetler)
 export const YER = { kilic: 1, tufek: 1, tokmak: 3, yagmaci: 1, barutcu: 2, balon: 5, bombaci: 3, hekim: 5, zipkinci: 4, dalgic: 8 };
@@ -59,7 +60,7 @@ const olayKirp = (db, k) => db.prepare('DELETE FROM olay WHERE klan=?1 AND no<(S
 const klanda = (o) => { if (!o.klan) dur('klansiz'); };
 const kart = (k) => ({ id: k.id, ad: k.ad, bust: k.bust, acik: !!k.acik, uye: k.uye, kupa: k.kupa });
 
-const ARAC = { dur, tam, kodYap, rastgele }, LIG = ligUc(ARAC), BAS = baskinUc(ARAC, LIG);
+const ARAC = { dur, tam, kodYap, rastgele }, LIG = ligUc(ARAC), BAS = baskinUc(ARAC, LIG), HAYAT = hayatUc({ ...ARAC, klanda: (o) => klanda(o), yenile: (db, id) => yenile(db, id), olay: (...a) => olay(...a) });
 async function durum(db, o, b) {
   const t = Date.now(), kosk = tam(b.kosk, 1, 13, o.kosk), kupa = tam(b.kupa, 0, 99999, o.kupa), bina = tam(b.bina, 0, 13, o.bina), al = tam(b.al, 0, 1e12, 0), Y = [];
   // boşuna yazma: yalnız değişince ya da 5 dakikada bir
@@ -80,7 +81,7 @@ async function bak(db, o) {
     db.prepare('SELECT i.oyuncu id,o.ad,i.tip,i.yer,i.dolu,i.t,o.bina FROM istek i JOIN oyuncu o ON o.id=i.oyuncu WHERE i.klan=? AND i.dolu<i.yer AND i.t>? ORDER BY i.t DESC LIMIT 50').bind(o.klan, t - GUN),
     db.prepare('SELECT no,tur,kim,kime,ek,t FROM olay WHERE klan=? ORDER BY no DESC LIMIT 20').bind(o.klan)]);
   const K = k.results[0]; if (!K) return { ben, klan: null, gelen: g.results };
-  return { ben, gelen: g.results, klan: { ...kart(K), uyeler: u.results.map((x) => ({ ...x, once: Math.max(0, Math.round((t - x.gordu) / 60e3)), gordu: undefined })), istekler: i.results.map((x) => ({ ...x, t: undefined, once: Math.round((t - x.t) / 60e3) })), olaylar: l.results.map((x) => ({ ...x, t: undefined, once: Math.round((t - x.t) / 60e3) })) } };
+  return { ben, gelen: g.results, klan: { ...(await HAYAT.bak(db, o)), ...kart(K), uyeler: u.results.map((x) => ({ ...x, once: Math.max(0, Math.round((t - x.gordu) / 60e3)), gordu: undefined })), istekler: i.results.map((x) => ({ ...x, t: undefined, once: Math.round((t - x.t) / 60e3) })), olaylar: l.results.map((x) => ({ ...x, t: undefined, once: Math.round((t - x.t) / 60e3) })) } };
 }
 const yenile = async (db, id) => bak(db, await db.prepare('SELECT * FROM oyuncu WHERE id=?').bind(id).first());
 
@@ -88,10 +89,10 @@ async function cik(db, o, tur, eden = '') {
   const k = o.klan;
   // yalnız hâlâ o klandaysa çıkar: iki istek üst üste gelirse ikincisi boşa gider
   const r = await db.prepare('UPDATE oyuncu SET klan=NULL,rol=0,verdi=0,aldi=0 WHERE id=? AND klan=?').bind(o.id, k).run(); if (!r.meta.changes) return;
-  await db.batch([db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM bagis WHERE alan=?').bind(o.id), olay(db, k, tur, o.ad, eden),
+  await db.batch([db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM bagis WHERE alan=?').bind(o.id), ...HAYAT.cik(db, o.id), olay(db, k, tur, o.ad, eden),
     // lider gidince: önce yardımcı lider, yoksa en eski üye lider olur
     db.prepare('UPDATE oyuncu SET rol=3 WHERE id=(SELECT id FROM oyuncu WHERE klan=?1 ORDER BY rol DESC, katildi LIMIT 1) AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1 AND rol=3)').bind(k),
-    say(db, k), db.prepare('DELETE FROM olay WHERE klan=?1 AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1)').bind(k), db.prepare('DELETE FROM klan WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1)').bind(k)]);
+    say(db, k), ...HAYAT.bosKlan(db, k), db.prepare('DELETE FROM olay WHERE klan=?1 AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1)').bind(k), db.prepare('DELETE FROM klan WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1)').bind(k)]);
 }
 const uyeBul = async (db, o, kim) => (await db.prepare('SELECT * FROM oyuncu WHERE id=? AND klan=?').bind(kodYap(kim), o.klan).first()) || dur('uye_yok', 404);
 
@@ -140,7 +141,7 @@ const UC = {
     klanda(o); const u = await uyeBul(db, o, b.kim); if (u.id === o.id || !Object.hasOwn(YER, b.tip)) dur('gecersiz', 400);
     // yer ayırma tek cümlede: iki kişi aynı anda gönderirse taşmaz
     const y = YER[b.tip], r = await db.prepare('UPDATE istek SET dolu=dolu+?1 WHERE oyuncu=?2 AND klan=?3 AND dolu+?1<=yer AND t>?4').bind(y, u.id, o.klan, Date.now() - GUN).run(); if (!r.meta.changes) dur('istek_dolu');
-    await db.batch([db.prepare('INSERT INTO bagis(alan,veren,ad,tip,t) VALUES(?,?,?,?,?)').bind(u.id, o.id, o.ad, b.tip, Date.now()), db.prepare('UPDATE oyuncu SET verdi=verdi+? WHERE id=?').bind(y, o.id), db.prepare('UPDATE oyuncu SET aldi=aldi+? WHERE id=?').bind(y, u.id), olay(db, o.klan, 'ver', o.ad, u.ad, b.tip), olayKirp(db, o.klan)]);
+    await db.batch([db.prepare('INSERT INTO bagis(alan,veren,ad,tip,t) VALUES(?,?,?,?,?)').bind(u.id, o.id, o.ad, b.tip, Date.now()), db.prepare('UPDATE oyuncu SET verdi=verdi+? WHERE id=?').bind(y, o.id), db.prepare('UPDATE oyuncu SET aldi=aldi+? WHERE id=?').bind(y, u.id), olay(db, o.klan, 'ver', o.ad, u.ad, b.tip), HAYAT.kazan(db, o.id, 2 * y), olayKirp(db, o.klan)]);
     return yenile(db, o.id);
   },
   // üç ayrı oyuncu şikâyet edince ad kendiliğinden kaldırılır
@@ -166,8 +167,8 @@ const UC = {
     if ((await db.prepare('SELECT COUNT(*) n FROM yorum WHERE oyuncu=? AND t>?').bind(o.id, t - GUN).first()).n >= 5) dur('yavas', 429);
     await db.prepare('INSERT INTO yorum(oyuncu,metin,bilgi,t) VALUES(?,?,?,?)').bind(o.id, m, String(b.bilgi || '').slice(0, 120), t).run(); return { tamam: true };
   },
-  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
-  ...BAS.uc, ...LIG.uc,
+  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
+  ...BAS.uc, ...LIG.uc, ...HAYAT.uc,
 };
 
 export async function klanIsle(req, db, yol, c) {

@@ -2,7 +2,7 @@
 // Sunucunun durduğu adreste gerçek klanlar çalışır (klan-ag.js). Başka yerde klan bu telefonda durur, katılınan klanlar örnektir.
 window.Klan=function(A){
 let AG=null;const {K,L,R,ek,olcXY,yaz,el,dug,ac,h1,p,kapat,im,cal,haber,KUT,RM,say,sn,yz,ASK,AL,KE}=A,$=i=>document.getElementById(i),s=()=>A.s(),N=(tr,en)=>TRi?tr:en,TRi=L(1,0);
-const HW=220,HH=248;
+const HW=220,HH=248,HV1=new Image(),HV2=new Image();HV1.src='g/s_sohbet.webp';HV2.src='g/s_yardim.webp';
 const TURLER=[[L('Taş','Stone'),'#8d8f8a'],[L('Ahşap','Wood'),'#a8683a'],[L('Bronz','Bronze'),'#8a6a34'],[L('Gümüş','Silver'),'#8c97a6'],[L('Altın','Gold'),'#d99a1e']];
 const AD=(TRi?'Huysuz Kaptan,Tek Göz Nine,Bıyıklı Dev,Gülen Miço,Tüylü Leydi,Göbekli Aşçı,Dürbün Dede,Örgülü Tayfa,Uykucu Gözcü,Kovakafa,Kaptan Köpekbalığı,Bay Ahtapot,Mors Baba,Kızgın Balon,Kaplumbağa Dayı,Yengeç Bey,Obur Pelikan,Fırfırlı Fok,Kılıç Ustası,Çaydanlık Yengeç,Amiral Papağan,Sırıtan Maymun,Korsan Keçi,Kaptan Pati,Çivili Buldok,Gururlu Horoz,Koca Ayı,Kurnaz Tilki,Bilge Baykuş,Peynirci Fare,Deniz Kızı Ece,Denizler Kralı,Kraken,Deniz Ejderi,Fener Balığı,Hayalet Kaptan,Denizanası Ece,Kemik Kaptan,Mercan Devi,Şövalye Denizatı,Yeleli Kral,Altın Ejder,Ateş Kuşu,Kartal Göz,Fil Amiral,Kaplan Reis,Boynuzlu Dalgıç,Taçlı Reis,Taçlı Kraliçe,Kurt Kaptan'
 :'Grumpy Captain,One-Eyed Granny,Moustache Giant,Grinning Cabin Boy,Feathered Lady,Jolly Cook,Old Spyglass,Braided Sailor,Sleepy Lookout,Stuck Bucket,Captain Shark,Mister Octopus,Old Walrus,Angry Puffer,Uncle Turtle,Sir Crab,Hungry Pelican,Ruffled Seal,Swordmaster,Teapot Hermit,Admiral Parrot,Grinning Monkey,Pirate Goat,Captain Paws,Spiked Bulldog,Proud Rooster,Big Bear,Sly Fox,Wise Owl,Cheesy Rat,Mermaid Queen,King of the Seas,Kraken,Sea Serpent,Lantern Fish,Ghost Captain,Jellyfish Queen,Captain Bones,Coral Giant,Seahorse Knight,Maned King,Golden Dragon,Fire Bird,Eagle Eye,Admiral Elephant,Tiger Chief,Horned Diver,Crowned Chief,Crowned Queen,Wolf Captain').split(',');
@@ -14,7 +14,9 @@ function ciz(g,kam,o,as,no,dt,uye){const k=R['kaide'+as],b=R.bustlar;if(!k||!k.w
  if(!no||!b||!b.width){if(uye){const u=RM?0:Math.abs(Math.sin(performance.now()/420))*5*z;yaz('?',X,Y-h*1.25-u,Math.max(16,30*z*o),'#ffe58a')}return}
  // yeni seçilen büst yukarıdan iner, kaideye oturunca ezilip toparlanır
  const u=RM?1:Math.min(1,t0/.34),e=u*u,c=t0-.34,ez=c>0&&!RM?Math.exp(-7*c)*Math.sin(c*21)*.13:0,bw=w*1.62,bh=bw*HH/HW,i=no-1,by=Y-h*.7-(1-e)*190*z*o;if(t0>=.34&&dus){dus=0;cal('patla');const[a,d]=ek(q.x,q.y-q.g*.8);KUT.isik(a,d,150*z*o+40);KUT.kivilcim(a,d,16,300);KUT.yildizTozu(a,d,12,280)}
- g.save();g.globalAlpha=Math.min(1,t0*9);g.translate(X,by);g.scale(1+ez,1-ez);g.drawImage(b,i%10*HW,(i/10|0)*HH,HW,HH,-bw/2,-bh,bw,bh);g.restore()}
+ g.save();g.globalAlpha=Math.min(1,t0*9);g.translate(X,by);g.scale(1+ez,1-ez);g.drawImage(b,i%10*HW,(i/10|0)*HH,HW,HH,-bw/2,-bh,bw,bh);g.restore();
+ // yeni yazı ya da yardım bekleyen varsa büstün üstünde işareti sallanır
+ const hv=uye&&AG?AG.HAY.haberVar():0;if(hv){const r=hv&2?HV2:HV1;if(r.naturalWidth){const u=RM?0:Math.sin(performance.now()/300)*3,w2=Math.max(30,46*z*o),h2=w2*r.naturalHeight/r.naturalWidth;g.drawImage(r,X+bw*.3-w2/2,by-bh*1.02-h2*.6+u,w2,h2)}}}
 const vur=(x,y,o)=>{const q=gemide({o});return Math.abs(x-q.x)<q.g*.62&&y<q.y+8&&y>q.y-q.g*2.7};
 // ---- pencere
 const yuz=(no,b)=>`<i class="bst" style="--b:${b}px;--x:${(no-1)%10};--y:${(no-1)/10|0}" role="img" aria-label="${AD[no-1]}"></i>`;
