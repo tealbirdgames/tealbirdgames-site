@@ -1,1 +1,0 @@
-export const onRequest = (c) => { const n = Math.min(4e7, +new URL(c.request.url).searchParams.get('n') || 1e6); let a = 1.1, s = 0; for (let i = 0; i < n; i++) { a = Math.sqrt(a * 1.0001 + i % 7); s += a; } return new Response(String(s)); };
