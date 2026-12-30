@@ -3,7 +3,7 @@
 window.Gercek=function(A){
 const {K,L,TR,el,dug,ac,h1,p,kapat,im,cal,haber,KUT,say,AL,KE,AG}=A,$=i=>document.getElementById(i),s=()=>A.s(),kacis=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const acik=()=>!!AG&&!s().ders&&K.kosk(s())>=K.BASKIN_AC,LIG=[L('Tahta lig','Driftwood'),L('Bronz lig','Bronze'),L('Gümüş lig','Silver'),L('Altın lig','Gold'),L('Mercan lig','Coral'),L('Efsane lig','Legend')];
-const ZR=[L('Kolay','Easy'),L('Dengi','Even'),L('Zor','Hard')],arti=n=>(n>0?'+':'')+n;
+const ZR=[L('Kolay','Easy'),L('Dengin','Even'),L('Zor','Hard')],arti=n=>(n>0?'+':'')+n;
 let T=null,mesgul=false,tT=0;
 const ordum=()=>{const q=s();if(K.orduYer(q)||K.kapHazir(q))return true;A.ordu();haber(L('Önce asker bas','Train troops first'));return false};
 // ---- rakip listesi: gerçek kaptanın adı, klanı ve ligi yazar, bilgisayar gemisi açıkça "Bilgisayar" diye görünür
