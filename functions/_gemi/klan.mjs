@@ -14,6 +14,7 @@ import { ligUc, haftaNo } from './lig.mjs';
 import { hayatUc } from './hayat.mjs';
 import { etkUc } from './etkinlik.mjs';
 import { girisUc } from './giris.mjs';
+import { denizUc } from './deniz.mjs';
 
 // asker yerleri mantik.js ASKER ile aynı olmalı (dene.mjs denetler)
 export const YER = { kilic: 1, tufek: 1, tokmak: 3, yagmaci: 1, barutcu: 2, balon: 5, bombaci: 3, hekim: 5, zipkinci: 4, dalgic: 8 };
@@ -63,7 +64,7 @@ const olayKirp = (db, k) => db.prepare('DELETE FROM olay WHERE klan=?1 AND no<(S
 const klanda = (o) => { if (!o.klan) dur('klansiz'); };
 const kart = (k) => ({ id: k.id, ad: k.ad, bust: k.bust, acik: !!k.acik, uye: k.uye, kupa: k.kupa });
 
-const ARAC = { dur, tam, kodYap, rastgele }, LIG = ligUc(ARAC), HAYAT = hayatUc({ ...ARAC, klanda: (o) => klanda(o), yenile: (db, id) => yenile(db, id), olay: (...a) => olay(...a) }), ETK = etkUc({ ...ARAC, klanda: (o) => klanda(o), olay: (...a) => olay(...a), kazan: HAYAT.kazan }), BAS = baskinUc(ARAC, LIG, ETK), GIR = girisUc({ dur, rastgele, ozet });
+const ARAC = { dur, tam, kodYap, rastgele }, LIG = ligUc(ARAC), HAYAT = hayatUc({ ...ARAC, klanda: (o) => klanda(o), yenile: (db, id) => yenile(db, id), olay: (...a) => olay(...a) }), ETK = etkUc({ ...ARAC, klanda: (o) => klanda(o), olay: (...a) => olay(...a), kazan: HAYAT.kazan }), DNZ = denizUc({ dur, tam }), BAS = baskinUc(ARAC, LIG, ETK, () => DNZ), GIR = girisUc({ dur, rastgele, ozet });
 async function durum(db, o, b) {
   const t = Date.now(), kosk = tam(b.kosk, 1, 13, o.kosk), kupa = tam(b.kupa, 0, 99999, o.kupa), bina = tam(b.bina, 0, 13, o.bina), al = tam(b.al, 0, 1e12, 0), Y = [];
   // boşuna yazma: yalnız değişince ya da 5 dakikada bir
@@ -189,8 +190,8 @@ const UC = {
     if ((await db.prepare('SELECT COUNT(*) n FROM yorum WHERE oyuncu=? AND t>?').bind(o.id, t - GUN).first()).n >= 5) dur('yavas', 429);
     await db.prepare('INSERT INTO yorum(oyuncu,metin,bilgi,t) VALUES(?,?,?,?)').bind(o.id, m, String(b.bilgi || '').slice(0, 120), t).run(); return { tamam: true };
   },
-  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), ...ETK.sil(db, o.id), ...GIR.sil(db, o.id), db.prepare('DELETE FROM davet WHERE yeni=?1 OR eski=?1').bind(o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
-  ...BAS.uc, ...LIG.uc, ...HAYAT.uc, ...ETK.uc, ...GIR.uc,
+  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), ...ETK.sil(db, o.id), ...DNZ.sil(db, o.id), ...GIR.sil(db, o.id), db.prepare('DELETE FROM davet WHERE yeni=?1 OR eski=?1').bind(o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
+  ...BAS.uc, ...LIG.uc, ...HAYAT.uc, ...ETK.uc, ...GIR.uc, ...DNZ.uc,
 };
 
 export async function klanIsle(req, db, yol, c) {

@@ -1,6 +1,6 @@
 // Gerçek oyuncunun gemisine baskın (30.12.2026). Kural dosyası oyunun kendi mantik.js'i: sonuç telefondan alınmaz, sunucu baskını kayıttan oynatıp bulur.
 //  rakipler {q}            -> {l:[{zor, bot, seed} | {zor, kim, ad, klan, lig, puan, r}], q0}
-//  saldir {i,q} | {no,q} | {canavar:1,q} | {savas:1,hedef,q}   -> {no, tohum, deniz, r | bot}     no: intikam alınacak baskın
+//  saldir {i,q} | {no,q} | {hedef,q} | {npc,q} (haritadan, deniz.mjs) | {canavar:1,q} | {savas:1,hedef,q}   -> {no, tohum, deniz, r | bot}     no: intikam alınacak baskın
 //  bitir {no,log,son}      -> {yildiz, oran, puan, fark}      son: çekilme adımı
 //  izle {no}               -> {q,r,log,tohum,deniz,son,...}   paylaşma linkiyle de açılır
 //  gordum {t}              -> gelen baskınlar telefona işlendi
@@ -13,7 +13,7 @@ export const oku = (s, y = null) => { try { return JSON.parse(s); } catch (e) { 
 export const puanSal = (y, fark, bot) => (y ? Math.round(([0, 8, 16, 26][y] + 2 * Math.max(-2, Math.min(2, fark))) * (bot ? 0.5 : 1)) : -4);
 export const puanSav = (y) => [5, -4, -7, -10][y];
 
-export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk) => {
+export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) => {
   // yedek gelince savunma kartı yenilenir. Kalkan mağazadan alınmış olabilir: uzun olan geçerli. Köşk 4'e yeni gelene 1 gün kalkan
   async function gemiYaz(db, o, v) {
     const r = K.savunma(v), t = Date.now(); if (!r) return; if (r.sv < K.BASKIN_AC) return;
@@ -54,7 +54,9 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk) => {
       async saldir(db, o, b) {
         const q = K.kurulumTemiz(b.q), t = Date.now(); if (!q || q.k < K.BASKIN_AC) dur('gecersiz', 400);
         await yarim(db, o); let r, sav = null, intikam = null, bot = null, oz = null;
-        if (b.canavar || b.savas) { oz = await etk.saldir(db, o, b, q); r = oz.r; bot = oz.bot || null; } else if (b.no) {
+        if (b.canavar || b.savas) { oz = await etk.saldir(db, o, b, q); r = oz.r; bot = oz.bot || null; } else if (b.hedef || b.npc) {
+          const x = await acikDeniz().saldirYer(db, o, q, b); if (x.sav) sav = x.sav; else { bot = x.bot; r = K.botGemi(bot.q0, bot.zor, bot.seed); r.destek = r.destek || null; }
+        } else if (b.no) {
           const e = await db.prepare('SELECT * FROM baskin WHERE no=? AND sav=? AND durum=1').bind(kodYap(b.no), o.id).first(); if (!e || e.intikam || t - e.t > INTIKAM) dur('intikam_yok');
           sav = e.sal; intikam = e.no;
         } else {
