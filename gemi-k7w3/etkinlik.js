@@ -21,8 +21,9 @@ function canavar(){if(!C)return[p(L('Dürbünle denize bakılıyor…','Watching
  v.push(bas('tuzak',L('En çok vuranlar','Top hitters')));if(!d.liste.length)v.push(p(L('Bu hafta daha kimse vurmadı.','No hits yet this week.')));d.liste.forEach((x,i)=>v.push(el('div','sat lgr'+(x.id===D().ben.id?' ben':''),`<i class="lgn${i<3?' m'+(i+1):''}">${i+1}</i><span></span><div><b>${kacis(x.ad)}</b><small>${x.n} ${L('vuruş','hits')}</small></div><strong>${say(x.puan)}</strong>`)));return v}
 const im_=i=>`<img class="gi" src="g/${i}.webp" alt="">`;
 // ---- savaş
-const skor=()=>`<div class="svs"><div><span class="kly">${A.yuz(D().klan.bust,58)}</span><b>${kacis(D().klan.ad)}</b></div><div class="svy"><b>${S.biz.y}</b>${im_('s_yildiz')}<b>${S.on.y}</b><small>${yz(S.biz)} · ${yz(S.on)}</small></div><div><span class="kly">${A.yuz(S.rakip.bust,58)}</span><b>${kacis(S.rakip.ad)}</b>${S.bot?`<small>${L('Bilgisayar klanı','Computer clan')}</small>`:''}</div></div>`,yz=x=>{const o=Math.round(100*x.o/S.n);return TR?'%'+o:o+'%'};
-function satir(x,on){const vur=on&&S.asama==='savas'&&S.benSira,r=el('div','sat svl',`<i class="lgn">${x.sira}</i><div><b>${kacis(x.ad)}</b><small>${L('Köşk','Keep')} ${x.kosk} · ${x.vur}/2 ${L('vuruş','attacks')}</small></div>${x.y!=null?yil(x.y):`<small class="svb">${on?L('Daha vurulmadı','Not attacked'):L('Sağlam','Standing')}</small>`}`);
+const botAd=x=>S&&S.bot?Adlar.bot(x):x;   // yalnız bilgisayar klanının adları çevrilir, gerçek oyuncununki asla
+const skor=()=>`<div class="svs"><div><span class="kly">${A.yuz(D().klan.bust,58)}</span><b>${kacis(D().klan.ad)}</b></div><div class="svy"><b>${S.biz.y}</b>${im_('s_yildiz')}<b>${S.on.y}</b><small>${yz(S.biz)} · ${yz(S.on)}</small></div><div><span class="kly">${A.yuz(S.rakip.bust,58)}</span><b>${kacis(botAd(S.rakip.ad))}</b>${S.bot?`<small>${L('Bilgisayar klanı','Computer clan')}</small>`:''}</div></div>`,yz=x=>{const o=Math.round(100*x.o/S.n);return TR?'%'+o:o+'%'};
+function satir(x,on){const vur=on&&S.asama==='savas'&&S.benSira,r=el('div','sat svl',`<i class="lgn">${x.sira}</i><div><b>${kacis(on?botAd(x.ad):x.ad)}</b><small>${L('Köşk','Keep')} ${x.kosk} · ${x.vur}/2 ${L('vuruş','attacks')}</small></div>${x.y!=null?yil(x.y):`<small class="svb">${on?L('Daha vurulmadı','Not attacked'):L('Sağlam','Standing')}</small>`}`);
  if(vur){const yp=S.vurdugum.includes(x.sira),b=dug(yp?'':'k',yp?L('Vurdun','Done'):L('Vur','Attack'),()=>A.saldir({savas:1,hedef:x.sira},b));b.dataset.hedef=x.sira;b.disabled=yp||S.vurdugum.length>=2;r.append(b)}return r}
 function savas(){if(!S)return[p(L('Savaş odası açılıyor…','Opening the war room…'),'arn')];const v=[],k=D().klan,lider=D().ben.rol>1,a=S.asama;
  if(a==='ara'){v.push(el('div','cnk sva',`<img src="g/s_savas.webp" alt=""><div><b>${L('Rakip klan aranıyor','Finding a rival clan')}</b><span>${L(`${S.n}’e ${S.n} savaş. En geç ${uzun(kal(S.kalan,sst))} içinde bulunur.`,`${S.n} vs ${S.n}. Found within ${uzun(kal(S.kalan,sst))}.`)}</span></div>`),p(L('Denginiz bir klan yoksa bilgisayar klanıyla savaşırsınız.','If no clan matches, you’ll fight a computer clan.'),'not'));if(lider)v.push(dug('',L('Aramayı durdur','Stop searching'),()=>yap('savasiptal',{},r=>{S=r;sst=performance.now();ver++})));return v}
@@ -36,6 +37,66 @@ function savas(){if(!S)return[p(L('Savaş odası açılıyor…','Opening the wa
  if(!lider){v.push(p(L('Savaşı klanın lideri ya da yardımcısı başlatır.','The leader or a co-leader starts the war.')));return v}
  const U=k.uyeler.filter(u=>u.kosk>=AC);if(!secili)secili=new Set(U.filter(u=>u.once<2880).slice(0,15).map(u=>u.id));v.push(bas('ordu',L('Kimler savaşsın?','Who goes to war?')),p(L(`En az 2 kişi. Yalnız Köşk ${AC} ve üstü.`,`At least 2 captains, Keep ${AC} or higher.`),'not'));
  for(const u of U){const v_=secili.has(u.id),b=el('button','sat ank',`<div><b>${kacis(u.ad)}</b><small>${L('Köşk','Keep')} ${u.kosk}</small></div><i></i>`);b.setAttribute('role','switch');b.setAttribute('aria-checked',v_);b.dataset.sec=u.id;b.onclick=()=>{v_?secili.delete(u.id):secili.size<15&&secili.add(u.id);cal('tik');ver++;A.yenile()};v.push(b)}
- const n=[...secili].filter(i=>U.some(u=>u.id===i)).length,b=dug('k',`${L('Savaş ara','Find a war')} · ${n}’${L('e','v')} ${n}`,()=>yap('savasara',{uye:[...secili]},r=>{S=r;sst=performance.now();yeniMi=0;ver++;cal('boru')}));b.innerHTML=TR?`Savaş ara · ${n} kişi`:`Find a war · ${n} ships`;b.id='svara';b.disabled=n<2;v.push(b);return v}
+ const n=[...secili].filter(i=>U.some(u=>u.id===i)).length,b=dug('k',L(`Savaş ara · ${n} kişi`,`Find a war · ${n} ships`),()=>yap('savasara',{uye:[...secili]},r=>{S=r;sst=performance.now();yeniMi=0;ver++;cal('boru')}));b.id='svara';b.disabled=n<2;v.push(b);return v}
 let yeniMi=0;
-return{bant,haberVar,canavar,savas,cek,taze,CN,anahtar:t=>[ver,Math.floor(performance.now()/6e4),A.mesgul(),t==='savas'?D().klan.uyeler.length:0],bantAn(){const k=D().klan;return[k.cn&&[k.cn.tur,k.cn.acik,k.cn.hak,Math.floor(k.cn.kalan/60)],k.sv&&[k.sv.asama,k.sv.hak,Math.floor(k.sv.kalan/60)],acik(),A.sek()]}}};
+return{bant,haberVar,canavar,savas,cek,taze,CN,botAd,anahtar:t=>[ver,Math.floor(performance.now()/6e4),A.mesgul(),t==='savas'?D().klan.uyeler.length:0],bantAn(){const k=D().klan;return[k.cn&&[k.cn.tur,k.cn.acik,k.cn.hak,Math.floor(k.cn.kalan/60)],k.sv&&[k.sv.asama,k.sv.hak,Math.floor(k.sv.kalan/60)],acik(),A.sek()]}}};
+// ---- Hazır adlar (adlar-1, 30.12.2026). Sunucu bilgisayar klanlarının adını Türkçe yollar (../sunucu/_gemi/etkinlik.mjs BKLAN ve BAD); burada oyuncunun diline çevrilir.
+// Sözlük dosyalarından ayrıdır. Her satır bir ad, sıra KOD ile aynı. En çok 16 harf. Sunucuya ad eklenirse buraya da satır ekle, sonra: node test/adlar.mjs
+window.Adlar=(()=>{
+const KOD=['tr','en','de','fr','es','pt','it','ru','hi','th','ar','fil'];   // es-MX → es, pt-BR → pt. ru: oyunda daha yok, açılırsa hazır
+const ILK='Kaptan|Captain|Kapitän|Capitaine|Capitán|Capitão|Capitano|Капитан|कप्तान|กัปตัน|القبطان|Kapitan'.split('|');
+const BOT=new Map(`
+Kızıl Pençeler|Red Claws|Rote Klauen|Griffes Rouges|Garras Rojas|Garras Rubras|Artigli Rossi|Красные Когти|लाल पंजे|กรงเล็บแดง|مخالب حمراء|Pulang Kuko
+Paslı Çapalar|Rusty Anchors|Rostige Anker|Ancres Rouillées|Anclas Oxidadas|Âncora Oxidada|Ancore e Ruggine|Ржавые Якоря|ज़ंगी लंगर|สมอสนิม|المراسي الصدئة|Lumang Angkla
+Kara Dalga|Black Wave|Schwarze Welle|Vague Noire|Ola Negra|Onda Negra|Onda Nera|Чёрная Волна|काली लहर|คลื่นดำ|الموجة السوداء|Itim na Alon
+Mercan Kurtları|Coral Wolves|Korallenwölfe|Loups de Corail|Lobos de Coral|Lobos de Coral|Lupi di Corallo|Коралловые Волки|मूंगा भेड़िए|หมาป่าปะการัง|ذئاب المرجان|Lobo ng Korales
+Sis Avcıları|Mist Hunters|Nebeljäger|Chasse-Brume|Cazanieblas|Caça-Névoa|Cacciabruma|Охотники Тумана|धुंध शिकारी|นักล่าหมอก|صيادو الضباب|Tugis ng Hamog
+Tek Kulak|One Ear|Einohr|Une-Oreille|Una Oreja|Uma Orelha|Un Orecchio|Одноухий|एक कान|หูเดียว|أذن واحدة|Isang Tenga
+Pas Tutan|Old Rust|Alter Rost|Vieille Rouille|Viejo Óxido|Velha Ferrugem|Vecchia Ruggine|Старая Ржавчина|पुराना ज़ंग|สนิมเก่า|الصدأ القديم|Kalawang
+Kum Fırtınası|Sandstorm|Sandsturm|Vent de Sable|Viento de Arena|Vento de Areia|Vento di Sabbia|Песчаная Буря|रेत का तूफ़ान|พายุทราย|عاصفة الرمل|Bagyong Buhangin
+Demir Diş|Iron Tooth|Eisenzahn|Dent de Fer|Diente de Hierro|Dente de Ferro|Dente di Ferro|Железный Зуб|लोहे का दांत|ฟันเหล็ก|ناب الحديد|Ngiping Bakal
+Yosun Baba|Papa Kelp|Papa Seetang|Papa Varech|Papá Alga|Papai Alga|Papà Alga|Папаша Тина|शैवाल बाबा|ลุงสาหร่าย|أبو طحلب|Tatay Lumot
+Kör Fener|Blind Lantern|Blinde Laterne|Lanterne Sourde|Farol Ciego|Lanterna Cega|Lanterna Cieca|Слепой Фонарь|अंधी लालटेन|ตะเกียงบอด|فانوس أعمى|Bulag na Parol
+Tuz Kazanı|Salt Kettle|Salzkessel|Chaudron Salé|Caldero Salado|Tacho Salgado|Pentola Salata|Соляной Котёл|नमक कड़ाही|หม้อเกลือ|قدر الملح|Kalderong Asin
+Kırık Pusula|Broken Compass|Kaputter Kompass|Boussole Cassée|Brújula Rota|Bússola Partida|Bussola Rotta|Битый Компас|टूटा कंपास|เข็มทิศพัง|بوصلة مكسورة|Sirang Kompas
+Gece Kuşu|Night Owl|Nachtvogel|Oiseau de Nuit|Ave Nocturna|Ave Noturna|Gufo Notturno|Ночная Птица|रात का पंछी|นกฮูกราตรี|طائر الليل|Kuwago ng Gabi
+Boz Yelken|Grey Sail|Graues Segel|Voile Grise|Vela Gris|Vela Cinza|Vela Grigia|Серый Парус|धूसर पाल|ใบเรือเทา|الشراع الرمادي|Abong Layag
+Taş Yumruk|Stone Fist|Steinfaust|Poing de Pierre|Puño de Piedra|Punho de Pedra|Pugno di Pietra|Каменный Кулак|पत्थर मुक्का|หมัดหิน|قبضة الحجر|Kamaong Bato
+Uzun Kepçe|Long Ladle|Lange Kelle|Longue Louche|Cucharón Largo|Colher Comprida|Mestolo Lungo|Длинный Черпак|लंबी कलछी|กระบวยยาว|المغرفة الطويلة|Mahabang Sandok
+Sakar Dümen|Clumsy Helm|Schiefes Ruder|Barre Folle|Timón Torpe|Leme Torto|Timone Storto|Кривой Штурвал|टेढ़ी पतवार|หางเสือเบี้ยว|دفة عوجاء|Tabinging Timon
+Kuru Kafa|Old Skull|Knochenkopf|Tête de Mort|Calavera|Caveira|Teschio|Голый Череп|खोपड़ी|หัวกะโหลก|الجمجمة|Bungo
+Mor Bıyık|Purple Whisker|Lila Schnauzer|Moustache Mauve|Bigote Morado|Bigode Roxo|Baffo Viola|Лиловый Ус|बैंगनी मूंछ|หนวดม่วง|الشارب البنفسجي|Lilang Bigote
+`.trim().split('\n').map(x=>x.split('|')).map(x=>[x[0],x]));
+// "Kaptan adını yaz" penceresi (adlar-2, 30.12.2026): başlık | açıklama | Sonra. Kaydet ile hata yazıları sözlükte zaten var
+const YAZI=Object.fromEntries(`
+tr|Kaptan adını yaz|Öbür kaptanlar seni bu adla görecek.|Sonra
+en|Name your captain|Other captains will see you by this name.|Later
+de|Dein Kapitänsname|Andere Kapitäne sehen dich unter diesem Namen.|Später
+es|Tu nombre de capitán|Los demás capitanes te verán con este nombre.|Luego
+es-MX|Tu nombre de capitán|Los demás capitanes te verán con este nombre.|Después
+fr|Ton nom de capitaine|Les autres capitaines te verront sous ce nom.|Plus tard
+pt-BR|Seu nome de capitão|Os outros capitães vão ver você com este nome.|Depois
+hi|आपका कप्तान नाम|दूसरे कप्तान आपको इसी नाम से देखेंगे।|बाद में
+it|Il tuo nome da capitano|Gli altri capitani ti vedranno con questo nome.|Più tardi
+fil|Pangalan mo, Kapitan|Ito ang pangalang makikita ng ibang kapitan.|Mamaya
+th|ตั้งชื่อกัปตัน|กัปตันคนอื่นจะเห็นคุณในชื่อนี้|ไว้ทีหลัง
+ar|اكتب اسم قبطانك|سيراك القباطنة الآخرون بهذا الاسم.|لاحقًا
+`.trim().split('\n').map(x=>x.split('|')).map(x=>[x[0],x.slice(1)]));
+const yazi=k=>YAZI[k||DIL.kod]||YAZI.en;let ilkA='';
+const no=k=>{const i=KOD.indexOf(String(k||DIL.kod).split('-')[0]);return i<0?1:i};
+return{KOD,BOT,YAZI,yazi,
+ // bu telefonun ilk adı: pencerede görünen adla sunucuya giden ad aynı olsun diye bir kez seçilir
+ ilkim:()=>ilkA||(ilkA=Adlar.ilk()),
+ // saldan gemiye geçince bir kez (s.adsor, oyun.js girisBitti). Kaydet: var olan 'ad' çağrısı. Sonra: ad aynı kalır, yalnız kayıt açılır
+ sor(A,cagir,hata,kim,soruldu){const{L,el}=A,[bas,alt,sonra]=yazi(),k=el('div','adk'),i=el('input'),u=el('p','kdur kotu'),d=el('div');let is=false;
+  i.id='adyaz';i.maxLength=16;i.autocomplete='off';i.dir='auto';i.value=kim?kim.ad:Adlar.ilkim();i.placeholder=L('Kaptan adın','Captain name');i.setAttribute('aria-label',i.placeholder);u.hidden=true;u.setAttribute('role','alert');
+  const bitti=()=>{i.blur();delete A.s().adsor;soruldu();A.kapat();A.kaydet()},kilit=v=>{is=v;for(const b of d.children)b.disabled=v};
+  const kaydet=async()=>{if(is)return;kilit(true);u.hidden=true;try{await cagir('ad',{ad:i.value});bitti();A.cal('tamam');A.haber(L('Adın kaydedildi','Name saved'))}catch(e){kilit(false);u.textContent=hata(e&&e.kod);u.hidden=false}};
+  d.append(A.dug('',sonra,()=>{if(is)return;bitti();cagir('durum').catch(()=>{})}),A.dug('y',L('Kaydet','Save'),kaydet));i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();kaydet()}};
+  k.append(A.p(alt),i,u,d);A.pen(A.h1(bas),k)},
+ // adını hiç değiştirmemiş mi? (Captain 1234). Gemisi olan eski oyuncuya da pencere bir kez çıkar (Onur, 30.12.2026)
+ hazirAd:ad=>{const m=/^(.+) \d{4}$/.exec(ad||'');return!!m&&ILK.includes(m[1])},
+ // yeni oyuncunun ilk adı: "Captain 1234"
+ ilk:k=>ILK[no(k)]+' '+(1000+Math.floor(Math.random()*9000)),
+ // tabloda olmayan ad olduğu gibi kalır
+ bot:(ad,k)=>{const x=BOT.get(ad);return x?x[no(k)]:ad}}})();

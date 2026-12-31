@@ -1,5 +1,6 @@
 // Klan hayatı (30.12.2026): sohbet, yardım dokunuşu, mercan, klan dükkânı, ortak araştırma. Pencere klan-ag.js'te, sunucu ../sunucu/_gemi/hayat.mjs.
 window.KlanHayat=function(A){
+const localStorage=window.DEPO;   // kayıt tek katmandan geçer: kabuk.js (tarayıcıda localStorage'ın kendisi)
 const {K,L,TR,el,dug,p,cal,haber,KUT,say,sn,AL,KE,IN,AD,ASK,bas,kutu,yap,soyle,kacis,cagir}=A,$=i=>document.getElementById(i),s=()=>A.s(),D=()=>A.D(),MR='<img class="mrc" src="g/s_jeton.webp" alt="">';
 const oku=(k,y)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?y:v}catch{return y}},yaz=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // ---- sohbet

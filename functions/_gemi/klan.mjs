@@ -16,6 +16,7 @@ import { hayatUc } from './hayat.mjs';
 import { etkUc } from './etkinlik.mjs';
 import { girisUc } from './giris.mjs';
 import { denizUc } from './deniz.mjs';
+import { semaHazir, olayKimli, temizlikBak } from './tablo.mjs';
 import { arkUc } from './arkadas.mjs';
 
 // asker yerleri mantik.js ASKER ile aynı olmalı (dene.mjs denetler)
@@ -26,7 +27,8 @@ const UYE = 1, YARDIMCI = 2, LIDER = 3;
 export const destekYer = (sv) => (sv > 0 ? 3 + Math.floor((sv - 1) * 0.42) : 0);
 
 const H = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-gemi' };
-const yanit = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: H });
+// simdi: sunucunun saati. Kaptan Defteri'nin süresi ve sezon günü telefonun saatine güvenmesin diye (kaynak/kabuk.js, saat)
+const yanit = (o, st = 200) => new Response(JSON.stringify({ simdi: Date.now(), ...o }), { status: st, headers: H });
 class Hata extends Error { constructor(kod, st = 409) { super(kod); this.kod = kod; this.st = st; } }
 const dur = (kod, st) => { throw new Hata(kod, st); };
 
@@ -60,7 +62,14 @@ async function kimlik(db, req) {
   if (!o) dur('kimlik', 401); if (!esit(o.jeton, await ozet(m[2]))) dur('tasindi', 401);
   return o;
 }
-const olay = (db, klan, tur, kim = '', kime = '', ek = '') => db.prepare('INSERT INTO olay(klan,tur,kim,kime,ek,t) VALUES(?,?,?,?,?,?)').bind(klan, tur, kim, kime, String(ek), Date.now());
+// kim ve kime: oyuncu satırı ({id,ad}) ya da düz yazı. Numara, hesap silinince adı bulup "?" yapmak için durur
+const olay = (db, klan, tur, kim = '', kime = '', ek = '') => {
+  const ad = (x) => (x && typeof x === 'object' ? x.ad : x), no = (x) => (x && typeof x === 'object' ? x.id : null), d = [klan, tur, ad(kim), ad(kime), String(ek), Date.now()];
+  return olayKimli() ? db.prepare('INSERT INTO olay(klan,tur,kim,kime,ek,t,kimid,kimeid) VALUES(?,?,?,?,?,?,?,?)').bind(...d, no(kim), no(kime)) : db.prepare('INSERT INTO olay(klan,tur,kim,kime,ek,t) VALUES(?,?,?,?,?,?)').bind(...d);
+};
+// silinen oyuncunun adı bütün klan günlüklerinde "?" olur. Numarasız eski satırlar: son klanında adı tutanlar
+const olayAdsiz = (db, o) => [...(olayKimli() ? ['kim', 'kime'].map((x) => db.prepare(`UPDATE olay SET ${x}='?',${x}id=NULL WHERE ${x}id=?`).bind(o.id)) : []),
+  ...(o.klan ? ['kim', 'kime'].map((x) => db.prepare(`UPDATE olay SET ${x}='?' WHERE klan=? AND ${x}=?${x === 'kime' ? " AND tur<>'ars'" : ''}${olayKimli() ? ` AND ${x}id IS NULL` : ''}`).bind(o.klan, o.ad)) : [])];
 // üye sayısı ve kupa her değişiklikte baştan sayılır, kayma olmaz
 const say = (db, k) => db.prepare('UPDATE klan SET uye=(SELECT COUNT(*) FROM oyuncu WHERE klan=?1), kupa=(SELECT COALESCE(SUM(kupa),0) FROM oyuncu WHERE klan=?1), son=?2 WHERE id=?1').bind(k, Date.now());
 // klan başına son 60 olay durur
@@ -98,7 +107,7 @@ async function cik(db, o, tur, eden = '') {
   const k = o.klan;
   // yalnız hâlâ o klandaysa çıkar: iki istek üst üste gelirse ikincisi boşa gider
   const r = await db.prepare('UPDATE oyuncu SET klan=NULL,rol=0,verdi=0,aldi=0 WHERE id=? AND klan=?').bind(o.id, k).run(); if (!r.meta.changes) return;
-  await db.batch([db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM bagis WHERE alan=?').bind(o.id), ...HAYAT.cik(db, o.id), olay(db, k, tur, o.ad, eden),
+  await db.batch([db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM bagis WHERE alan=?').bind(o.id), ...HAYAT.cik(db, o.id), olay(db, k, tur, o, eden),
     // lider gidince: önce yardımcı lider, yoksa en eski üye lider olur
     db.prepare('UPDATE oyuncu SET rol=3 WHERE id=(SELECT id FROM oyuncu WHERE klan=?1 ORDER BY rol DESC, katildi LIMIT 1) AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1 AND rol=3)').bind(k),
     say(db, k), ...HAYAT.bosKlan(db, k), ...ETK.bosKlan(db, k), db.prepare('DELETE FROM olay WHERE klan=?1 AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1)').bind(k), db.prepare('DELETE FROM klan WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM oyuncu WHERE klan=?1)').bind(k)]);
@@ -120,14 +129,14 @@ const UC = {
   async kur(db, o, b) {
     if (o.klan) dur('zaten'); const ad = uygunAd(b.ad, 'klan_ad'), id = rastgele(8), t = Date.now();
     const r = await db.prepare('UPDATE oyuncu SET klan=?,rol=3,katildi=?,verdi=0,aldi=0 WHERE id=? AND klan IS NULL').bind(id, t, o.id).run(); if (!r.meta.changes) dur('zaten');
-    await db.batch([db.prepare('INSERT INTO klan(id,ad,ara,bust,acik,uye,kupa,son,olustu,dunya) VALUES(?1,?2,?3,?4,?5,1,?6,?7,?7,?8)').bind(id, ad, sade(ad), tam(b.bust, 1, BUST, 1), b.acik === false ? 0 : 1, o.kupa, t, await DNZ.klanDunya(db, DUNYA_EN)), olay(db, id, 'kur', o.ad)]);
+    await db.batch([db.prepare('INSERT INTO klan(id,ad,ara,bust,acik,uye,kupa,son,olustu,dunya) VALUES(?1,?2,?3,?4,?5,1,?6,?7,?7,?8)').bind(id, ad, sade(ad), tam(b.bust, 1, BUST, 1), b.acik === false ? 0 : 1, o.kupa, t, await DNZ.klanDunya(db, DUNYA_EN)), olay(db, id, 'kur', o)]);
     return yenile(db, o.id);
   },
   async katil(db, o, b) {
     if (o.klan) dur('zaten'); const id = kodYap(b.id), k = await db.prepare('SELECT * FROM klan WHERE id=?').bind(id).first(); if (!k) dur('klan_yok', 404);
     // tek cümlede: klan duruyorsa ve yer varsa girer, iki kişi aynı anda son yere giremez
     const r = await db.prepare('UPDATE oyuncu SET klan=?1,rol=1,katildi=?2,verdi=0,aldi=0 WHERE id=?3 AND klan IS NULL AND EXISTS(SELECT 1 FROM klan WHERE id=?1) AND (SELECT COUNT(*) FROM oyuncu WHERE klan=?1)<?4').bind(id, Date.now(), o.id, EN).run();
-    if (!r.meta.changes) dur('dolu'); await db.batch([say(db, id), olay(db, id, 'katil', o.ad), olayKirp(db, id)]); return yenile(db, o.id);
+    if (!r.meta.changes) dur('dolu'); await db.batch([say(db, id), olay(db, id, 'katil', o), olayKirp(db, id)]); return yenile(db, o.id);
   },
   // harita: kendi dünyandaki klan limanları. Klansız oyuncu en yeni dünyayı görür
   async harita(db, o) {
@@ -155,16 +164,16 @@ const UC = {
   async ayril(db, o) { klanda(o); await cik(db, o, 'ayril'); return yenile(db, o.id); },
   async ayar(db, o, b) {
     klanda(o); const Y = [];
-    if (b.bust !== undefined) { if (o.rol !== LIDER) dur('yetki', 403); Y.push(db.prepare('UPDATE klan SET bust=? WHERE id=?').bind(tam(b.bust, 1, BUST, 1), o.klan), olay(db, o.klan, 'bust', o.ad)); }
+    if (b.bust !== undefined) { if (o.rol !== LIDER) dur('yetki', 403); Y.push(db.prepare('UPDATE klan SET bust=? WHERE id=?').bind(tam(b.bust, 1, BUST, 1), o.klan), olay(db, o.klan, 'bust', o)); }
     if (b.acik !== undefined) { if (o.rol < YARDIMCI) dur('yetki', 403); Y.push(db.prepare('UPDATE klan SET acik=? WHERE id=?').bind(b.acik ? 1 : 0, o.klan)); }
     if (Y.length) await db.batch(Y); return yenile(db, o.id);
   },
   async rol(db, o, b) {
     klanda(o); if (o.rol !== LIDER) dur('yetki', 403); const u = await uyeBul(db, o, b.kim), r = tam(b.rol, UYE, LIDER, 0); if (!r || u.id === o.id) dur('gecersiz', 400);
-    const Y = [db.prepare('UPDATE oyuncu SET rol=? WHERE id=? AND klan=?').bind(r, u.id, o.klan), olay(db, o.klan, r === LIDER ? 'lider' : r > u.rol ? 'terfi' : 'indi', u.ad, o.ad)];
+    const Y = [db.prepare('UPDATE oyuncu SET rol=? WHERE id=? AND klan=?').bind(r, u.id, o.klan), olay(db, o.klan, r === LIDER ? 'lider' : r > u.rol ? 'terfi' : 'indi', u, o)];
     if (r === LIDER) Y.push(db.prepare('UPDATE oyuncu SET rol=2 WHERE id=? AND klan=?').bind(o.id, o.klan)); await db.batch(Y); return yenile(db, o.id);
   },
-  async at(db, o, b) { klanda(o); const u = await uyeBul(db, o, b.kim); if (o.rol < YARDIMCI || u.rol >= o.rol) dur('yetki', 403); await cik(db, u, 'at', o.ad); return yenile(db, o.id); },
+  async at(db, o, b) { klanda(o); const u = await uyeBul(db, o, b.kim); if (o.rol < YARDIMCI || u.rol >= o.rol) dur('yetki', 403); await cik(db, u, 'at', o); return yenile(db, o.id); },
   async iste(db, o, b) {
     klanda(o); const t = Date.now(), yer = Math.min(destekYer(o.bina), tam(b.yer, 0, 9, 0)); if (!Object.hasOwn(YER, b.tip) || yer < 1) dur('gecersiz', 400);
     const r = await db.prepare('UPDATE oyuncu SET istedi=? WHERE id=? AND istedi<=?').bind(t, o.id, t - ISTEK_BEK).run(); if (!r.meta.changes) dur('bekle');
@@ -175,7 +184,7 @@ const UC = {
     klanda(o); const u = await uyeBul(db, o, b.kim); if (u.id === o.id || !Object.hasOwn(YER, b.tip)) dur('gecersiz', 400);
     // yer ayırma tek cümlede: iki kişi aynı anda gönderirse taşmaz
     const y = YER[b.tip], r = await db.prepare('UPDATE istek SET dolu=dolu+?1 WHERE oyuncu=?2 AND klan=?3 AND dolu+?1<=yer AND t>?4').bind(y, u.id, o.klan, Date.now() - GUN).run(); if (!r.meta.changes) dur('istek_dolu');
-    await db.batch([db.prepare('INSERT INTO bagis(alan,veren,ad,tip,t) VALUES(?,?,?,?,?)').bind(u.id, o.id, o.ad, b.tip, Date.now()), db.prepare('UPDATE oyuncu SET verdi=verdi+? WHERE id=?').bind(y, o.id), db.prepare('UPDATE oyuncu SET aldi=aldi+? WHERE id=?').bind(y, u.id), olay(db, o.klan, 'ver', o.ad, u.ad, b.tip), HAYAT.kazan(db, o.id, 2 * y), olayKirp(db, o.klan)]);
+    await db.batch([db.prepare('INSERT INTO bagis(alan,veren,ad,tip,t) VALUES(?,?,?,?,?)').bind(u.id, o.id, o.ad, b.tip, Date.now()), db.prepare('UPDATE oyuncu SET verdi=verdi+? WHERE id=?').bind(y, o.id), db.prepare('UPDATE oyuncu SET aldi=aldi+? WHERE id=?').bind(y, u.id), olay(db, o.klan, 'ver', o, u, b.tip), HAYAT.kazan(db, o.id, 2 * y), olayKirp(db, o.klan)]);
     return yenile(db, o.id);
   },
   // üç ayrı oyuncu şikâyet edince ad kendiliğinden kaldırılır
@@ -201,9 +210,22 @@ const UC = {
     if ((await db.prepare('SELECT COUNT(*) n FROM yorum WHERE oyuncu=? AND t>?').bind(o.id, t - GUN).first()).n >= 5) dur('yavas', 429);
     await db.prepare('INSERT INTO yorum(oyuncu,metin,bilgi,t) VALUES(?,?,?,?)').bind(o.id, m, String(b.bilgi || '').slice(0, 120), t).run(); return { tamam: true };
   },
-  async sil(db, o) { if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), ...ETK.sil(db, o.id), ...DNZ.sil(db, o.id), ...GIR.sil(db, o.id), ...ARK.sil(db, o.id), db.prepare('DELETE FROM davet WHERE yeni=?1 OR eski=?1').bind(o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); return { tamam: true }; },
+  async sil(db, o, b, c) { const izin = await GIR.izinOku(db, o.id); if (o.klan) await cik(db, o, 'ayril'); await db.batch([db.prepare('DELETE FROM bagis WHERE alan=?1 OR veren=?1').bind(o.id), db.prepare('DELETE FROM istek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM sikayet WHERE eden=?').bind(o.id), db.prepare('DELETE FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM yorum WHERE oyuncu=?').bind(o.id), db.prepare('DELETE FROM ornek_kopya WHERE oyuncu=?').bind(o.id), ...BAS.sil(db, o.id), ...LIG.sil(db, o.id), ...HAYAT.sil(db, o.id), ...ETK.sil(db, o.id), ...DNZ.sil(db, o.id), ...GIR.sil(db, o.id), ...ARK.sil(db, o.id), ...olayAdsiz(db, o), db.prepare('DELETE FROM davet WHERE yeni=?1 OR eski=?1').bind(o.id), db.prepare('DELETE FROM oyuncu WHERE id=?').bind(o.id)]); GIR.izinIptal(c, izin); return { tamam: true }; },
   ...BAS.uc, ...LIG.uc, ...HAYAT.uc, ...ETK.uc, ...GIR.uc, ...DNZ.uc, ...ARK.uc,
 };
+
+// Mağaza incelemesi: kodu 'ornek:' ile başlayan gemi hiç taşınmaz, kodu yazan her telefon onun yeni bir kopyasını alır ve klanına girer.
+// İncelemeci kodu yeniden kullanabilir, hesabını silebilir; örnek gemi durur. İşareti yalnız ornek-gemi.mjs koyar, oyundan konamaz
+const ORNEK = 'ornek:';
+async function ornekVer(db, o) {
+  const id = rastgele(9), jeton = rastgele(32), kod = rastgele(16), t = Date.now(), veri = JSON.parse(o.veri);
+  await db.batch([db.prepare('INSERT INTO oyuncu(id,jeton,ad,kosk,kupa,bina,kod,gordu,olustu) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?8)').bind(id, await ozet(jeton), o.ad, o.kosk, o.kupa, o.bina, await ozet('kod' + kod), t),
+    db.prepare('INSERT INTO yedek(oyuncu,veri,kosk,t) VALUES(?,?,?,?)').bind(id, o.veri, o.kosk, t),
+    db.prepare('INSERT INTO ornek_kopya(oyuncu,t) VALUES(?,?)').bind(id, t)]);   // satın alma sunucusu bu gemide ücretli ürünleri açık gösterir
+  const y = await db.prepare('SELECT * FROM oyuncu WHERE id=?').bind(id).first(); await BAS.gemiYaz(db, y, veri);
+  if (o.klan) try { await UC.katil(db, y, { id: o.klan }); } catch (e) { if (!(e instanceof Hata)) throw e; }   // klan dolduysa klansız açılır
+  return { id, jeton, ad: o.ad, kod, veri };
+}
 
 export async function klanIsle(req, db, yol, c) {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
@@ -213,21 +235,23 @@ export async function klanIsle(req, db, yol, c) {
     const en = yol[0] === 'yedek' ? 65536 : yol[0] === 'bitir' ? 32768 : 4096; if (+(req.headers.get('content-length') || 0) > en) dur('buyuk', 413);
     const metin = await req.text(); if (metin.length > en) dur('buyuk', 413); let b = null; try { b = JSON.parse(metin); } catch (e) { }
     if (!b || typeof b !== 'object' || Array.isArray(b)) dur('gecersiz', 400);
+    await semaHazir(db); temizlikBak(c, db);
     if (yol[0] === 'kayit') {
       await kayitSinir(req, +(c && c.env && c.env.GEMI_SINIR) || 20); const id = rastgele(9), jeton = rastgele(32); let ad = 'Kaptan ' + (1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)); if (b.ad) ad = uygunAd(b.ad, 'ad');
       await db.prepare('INSERT INTO oyuncu(id,jeton,ad,gordu,olustu,ara,ara2) VALUES(?,?,?,?,?,?,?)').bind(id, await ozet(jeton), ad, Date.now(), Date.now(), ...araYap(ad)).run(); return yanit({ id, jeton, ad });
     }
     if (yol[0] === 'tasi') {
       await kayitSinir(req, +(c && c.env && c.env.GEMI_SINIR) || 15, 'tasi'); const k = kodYap16(b.kod); if (k.length !== 16) dur('kod_yok', 404);
-      const h = await ozet('kod' + k), o = await db.prepare('SELECT o.id,o.ad,y.veri FROM oyuncu o JOIN yedek y ON y.oyuncu=o.id WHERE o.kod=?').bind(h).first(); if (!o) dur('kod_yok', 404);
+      const h = await ozet('kod' + k), o = await db.prepare('SELECT o.id,o.ad,o.kosk,o.kupa,o.bina,o.klan,o.kod,y.veri FROM oyuncu o JOIN yedek y ON y.oyuncu=o.id WHERE o.kod IN (?1,?2)').bind(h, ORNEK + h).first(); if (!o) dur('kod_yok', 404);
+      if (o.kod === ORNEK + h) return yanit(await ornekVer(db, o));
       const jeton = rastgele(32), yeniKod = rastgele(16), r = await db.prepare('UPDATE oyuncu SET jeton=?,kod=? WHERE id=? AND kod=?').bind(await ozet(jeton), await ozet('kod' + yeniKod), o.id, h).run(); if (!r.meta.changes) dur('kod_yok', 404);
       return yanit({ id: o.id, jeton, ad: o.ad, kod: yeniKod, veri: JSON.parse(o.veri) });
     }
     if (['giris', 'hesaplar', 'giriscik', 'sil'].includes(yol[0])) await GIR.hazir(db);
     // giriş: telefonda gemi yoksa ya da hesaptaki gemi isteniyorsa (al) telefonun kimliğine bakılmaz
-    if (yol[0] === 'giris') { await kayitSinir(req, +(c && c.env && c.env.GEMI_SINIR) || 30, 'giris'); return yanit(await GIR.giris(db, b.al !== 1 && req.headers.get('x-gemi') ? await kimlik(db, req) : null, b, c && c.env)); }
+    if (yol[0] === 'giris') { await kayitSinir(req, +(c && c.env && c.env.GEMI_SINIR) || 30, 'giris'); return yanit(await GIR.giris(db, b.al !== 1 && req.headers.get('x-gemi') ? await kimlik(db, req) : null, b, c)); }
     if (yol[0] === 'izle') return yanit(await UC.izle(db, null, b));   // paylaşılan baskın linki kimliksiz açılır
     if (!Object.hasOwn(UC, yol[0])) dur('yok', 404);
-    return yanit(await UC[yol[0]](db, await kimlik(db, req), b));
+    return yanit(await UC[yol[0]](db, await kimlik(db, req), b, c));
   } catch (e) { if (e instanceof Hata) return yanit({ hata: e.kod }, e.st); console.error('gemi', yol.join('/'), e && e.message); return yanit({ hata: 'sunucu' }, 500); }
 }

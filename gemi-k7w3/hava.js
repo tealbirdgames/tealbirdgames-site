@@ -2,7 +2,7 @@
 window.Hava=function(A){
 const {K,L,RM}=A;
 const AD={sakin:[L('Sakin deniz','Calm sea'),L('Ganimet %20 fazla','20% more loot')],sis:[L('Sis','Fog'),L('Gemi silahları %15 daha yakını görür','Ship weapons see 15% less far')],lodos:[L('Lodos','Tailwind'),L('Askerler %12 hızlı koşar','Troops run 12% faster')],firtina:[L('Fırtına','Storm'),L('Her beş atıştan biri ıskalar','One shot in five misses')],dolunay:[L('Dolunay','Full moon'),L('Büyüler %20 daha geniş','Spells reach 20% wider')]};
-const gunNo=t=>Math.floor((t||Date.now())/864e5),bugun=()=>K.denizGun(gunNo()),yarin=()=>K.denizGun(gunNo()+1);
+const gunNo=t=>t?Math.floor(t/864e5):KABUK.saat.gun(),bugun=()=>K.denizGun(gunNo()),yarin=()=>K.denizGun(gunNo()+1);
 const kart=()=>{const d=bugun(),y=yarin(),e=document.createElement('div');e.className='hvk';e.id='hava';e.innerHTML=`<img src="g/d_${d}.webp" alt=""><div><b>${L('Bugün','Today')}: ${AD[d][0]}</b><small>${AD[d][1]}</small></div><span><img src="g/d_${y}.webp" alt=""><small>${L('Yarın','Next')}</small></span>`;return e};
 const D=[...Array(46)].map((_,i)=>[(i*733%1000)/1000,(i*397%1000)/1000,.6+(i*7%10)/12]);let sim=0;
 function ciz(g,d,dt){if(!d)return;const W=A.W(),H=A.H(),t=RM?0:A.gz();g.save();

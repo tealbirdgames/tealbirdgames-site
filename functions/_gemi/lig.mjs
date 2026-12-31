@@ -16,8 +16,9 @@ export const odul = (lig, sira, puan) => (puan <= 0 ? { inci: 0, kat: 0 } : { in
 export const ligUc = ({ dur }) => {
   const sirasi = 'SELECT (SELECT COUNT(*) FROM ligde y WHERE y.grup=x.grup AND (y.puan>x.puan OR (y.puan=x.puan AND y.t<x.t)))+1 sr,(SELECT COUNT(*) FROM ligde y WHERE y.grup=x.grup) sy,x.* FROM ligde x WHERE ';
   // biten haftalar kapanır: sıra bulunur, lig değişir, ödül bekler
+  // 26 haftadan eskisi temizlenir (tablo.mjs), grubu eksilmiş haftadan sıra hesaplanmaz
   async function kapat(db, o) {
-    const h = haftaNo(), L = (await db.prepare(sirasi + 'x.oyuncu=? AND x.hafta<? AND x.bitti=0 ORDER BY x.hafta').bind(o.id, h).all()).results;
+    const h = haftaNo(), L = (await db.prepare(sirasi + 'x.oyuncu=? AND x.hafta<? AND x.hafta>=? AND x.bitti=0 ORDER BY x.hafta').bind(o.id, h, h - 26).all()).results;
     for (const x of L) { const y = yeniLig(x.lig, x.sr, x.sy, x.puan), d = await db.prepare('UPDATE ligde SET bitti=1,sira=?,say=?,yeni=? WHERE hafta=? AND oyuncu=? AND bitti=0').bind(x.sr, x.sy, y, x.hafta, o.id).run(); if (d.meta.changes) { await db.prepare('UPDATE oyuncu SET lig=? WHERE id=?').bind(y, o.id).run(); o.lig = y; } }
   }
   async function gir(db, o) {

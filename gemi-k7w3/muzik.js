@@ -10,7 +10,8 @@ function sus(q,sn){if(!q.n)return;const t=A.currentTime,n=q.n,g=q.g;if(T[q.c]&&T
 function cal(q,ad,gec){if(q.ad===ad)return;q.ad=ad;sus(q,gec);if(!ad||!A||!acik)return;
  al(ad).then(b=>{if(!b){if(q.ad===ad)q.ad='';return}if(q.ad!==ad||q.n||!acik)return;unut(ad);const n=A.createBufferSource(),g=A.createGain(),t=A.currentTime,[z,u]=T[ad],y=u?(ad==='ev'||ad==='harita'?yer[ad]||0:0):0;n.buffer=b;if(u){n.loop=true;n.loopStart=PAY;n.loopEnd=PAY+u}g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(z,t+(u?gec:.15));n.connect(g).connect(ana);n.start(t,u?PAY+y:0);Object.assign(q,{n,g,t,y,c:ad})})}
 return{
- ac(ac,cikis){if(A)return;A=ac;ana=A.createGain();ana.connect(cikis)},
+ // ikinci çağrı: ses yeniden kuruldu. Çalan parça kaldığı yerden yeni sese geçer
+ ac(ac,cikis){if(A){for(const q of[k.m,k.o]){if(q.n){if(T[q.c]&&T[q.c][1])yer[q.c]=(q.y+A.currentTime-q.t)%T[q.c][1];q.n=q.g=null;q.c=''}q.ad=''}kisik=0}A=ac;ana=A.createGain();ana.connect(cikis)},
  // ad: müzik, ort: ortam sesi (kuş, rüzgâr, lav)
  sec(ad,ort){if(!A)return;cal(k.m,acik?ad:'',ad==='savas'||ad==='patron'?.5:1.2);cal(k.o,ses()?ort:'',1.5)},
  // büyük kutlama çalarken müzik geri çekilir

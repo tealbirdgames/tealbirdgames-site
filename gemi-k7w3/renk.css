@@ -19,7 +19,7 @@ html,body{background:#2cc3e0}
 /* çubuklar */
 .cb,.br u,.oy u,.kuy u,#isk .c{background:#1d4f7a!important;border-color:#8a5a1e}.br u i:last-child,.oy u i:last-child,.cb i,#isk .c i,.kuy u i{background:linear-gradient(#c4f56a,#57c22c)}
 .lv{background:linear-gradient(#6cc3ff,#2272cf);box-shadow:0 0 0 1.5px #ffe08a,0 0 0 3px #8a5a1e}.ks i{background:radial-gradient(circle at 40% 30%,#8fd6ff,#2272cf);box-shadow:0 0 0 3px #ffd05a,0 0 0 5px #8a5a1e;text-shadow:0 2px 0 #14508f}
-.kay,#kup b{text-shadow:0 2px 0 #0c2f52,0 0 3px #0c2f52}#gor,#isk{color:#6b3f17}#gor small,#isk small{color:#9a6a22}
+.kay,#kup b{text-shadow:0 2px 0 #0c2f52,0 0 3px #0c2f52}#gor,#isk{color:#6b3f17}#gor .gin{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}#gor small img{width:18px;height:auto}#gor small,#isk small{color:#9a6a22}
 .rz{background:#ff4b3a;box-shadow:0 0 0 2px #fff,0 0 0 4px #c9821f}.rz.ye{box-shadow:none;background:none}
 button{text-shadow:0 2px 0 #14508f,0 0 4px #14508f80}button.y{text-shadow:0 2px 0 #22641a,0 0 4px #22641a80}button.s{text-shadow:0 2px 0 #a34a04,0 0 4px #a34a0480}button.k{text-shadow:0 2px 0 #8c1710,0 0 4px #8c171080}
 button:disabled{filter:grayscale(.55) brightness(.97) opacity(.8)}

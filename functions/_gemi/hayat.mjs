@@ -30,7 +30,7 @@ export const hayatUc = ({ dur, tam, kodYap, klanda, yenile, olay }) => {
         await db.batch([db.prepare('INSERT INTO soz(klan,kim,m,b,t) VALUES(?,?,?,?,?)').bind(o.klan, o.id, m, bs, t), db.prepare('DELETE FROM soz WHERE klan=?1 AND no<(SELECT no FROM soz WHERE klan=?1 ORDER BY no DESC LIMIT 1 OFFSET 120)').bind(o.klan)]);
         return sozler(db, o, tam(b.son, 0, 1e12, 0));
       },
-      async sozsil(db, o, b) { klanda(o); const s = await db.prepare('SELECT s.*,o.rol FROM soz s LEFT JOIN oyuncu o ON o.id=s.kim WHERE s.no=? AND s.klan=?').bind(tam(b.no, 0, 1e12, 0), o.klan).first(); if (!s) dur('gecersiz', 404); if (s.kim !== o.id && (o.rol < 2 || (s.rol || 0) >= o.rol)) dur('yetki', 403); await db.prepare('UPDATE soz SET gizli=1 WHERE no=?').bind(s.no).run(); return { tamam: true }; },
+      async sozsil(db, o, b) { klanda(o); const s = await db.prepare('SELECT s.*,o.rol FROM soz s LEFT JOIN oyuncu o ON o.id=s.kim WHERE s.no=? AND s.klan=?').bind(tam(b.no, 0, 1e12, 0), o.klan).first(); if (!s) dur('gecersiz', 404); if (s.kim !== o.id && (o.rol < 2 || (s.rol || 0) >= o.rol)) dur('yetki', 403); await db.prepare("UPDATE soz SET gizli=MAX(gizli,1),m='',b=NULL WHERE no=?").bind(s.no).run(); return { tamam: true }; },
       // iki ayrı kişi şikâyet edince yazı gizlenir. Bir günde 3 yazısı gizlenen 1 gün yazamaz
       async sozsikayet(db, o, b) {
         klanda(o); const s = await db.prepare('SELECT * FROM soz WHERE no=? AND klan=?').bind(tam(b.no, 0, 1e12, 0), o.klan).first(); if (!s || s.kim === o.id) dur('gecersiz', 404); const h = 's' + s.no, t = Date.now();
@@ -54,7 +54,7 @@ export const hayatUc = ({ dur, tam, kodYap, klanda, yenile, olay }) => {
         const r = await db.prepare('UPDATE oyuncu SET bagt=MAX(bagt,?1)+?2 WHERE id=?3 AND bagt<=?4').bind(t - BAGIS_EN * BAGIS_ARA, BAGIS_ARA, o.id, t - BAGIS_ARA).run(); if (!r.meta.changes) dur('bagis_bitti');
         await db.prepare('INSERT INTO arastir(klan,konu,sv,puan) VALUES(?1,?2,0,?3) ON CONFLICT(klan,konu) DO UPDATE SET puan=puan+?3').bind(o.klan, b.konu, BAGIS_PUAN).run();
         const y = await db.prepare('SELECT * FROM arastir WHERE klan=? AND konu=?').bind(o.klan, b.konu).first(), g = arsPuan(y.sv), Y = [kazan(db, o.id, 2, t)];
-        if (y.puan >= g) { const u = await db.prepare('UPDATE arastir SET sv=sv+1,puan=puan-? WHERE klan=? AND konu=? AND sv=? AND puan>=?').bind(g, o.klan, b.konu, y.sv, g).run(); if (u.meta.changes) Y.push(olay(db, o.klan, 'ars', o.ad, b.konu, y.sv + 1)); }
+        if (y.puan >= g) { const u = await db.prepare('UPDATE arastir SET sv=sv+1,puan=puan-? WHERE klan=? AND konu=? AND sv=? AND puan>=?').bind(g, o.klan, b.konu, y.sv, g).run(); if (u.meta.changes) Y.push(olay(db, o.klan, 'ars', o, b.konu, y.sv + 1)); }
         await db.batch(Y); return yenile(db, o.id);
       },
       async dukkan(db, o, b) {

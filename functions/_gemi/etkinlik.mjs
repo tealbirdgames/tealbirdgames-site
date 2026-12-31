@@ -68,7 +68,7 @@ export const etkUc = ({ dur, tam, rastgele, klanda, olay, kazan }) => {
         const yaz = (no, taraf) => db.batch(U.map((x, i) => db.prepare('INSERT INTO savasci(savas,taraf,sira,oyuncu,ad,kosk,veri) VALUES(?,?,?,?,?,?,?)').bind(no, taraf, i + 1, x.id, x.ad, x.kosk, x.veri)));
         // bekleyen, aynı sayıda ve yakın güçte bir klan varsa ona karşı. Tek cümlede kapılır
         const r = await db.prepare('UPDATE savas SET kb=?1,bas=?2,son=?3 WHERE no=(SELECT no FROM savas WHERE bas IS NULL AND bitti=0 AND n=?4 AND ka<>?1 AND ABS(ort-?5)<=1.5 AND t>?6 ORDER BY no LIMIT 1) RETURNING no,ka').bind(o.klan, t + SV_HAZIR, t + SV_HAZIR + SV_SURE, U.length, ort, t - SV_ARA).first();
-        if (r) { await yaz(r.no, 1); await db.batch([olay(db, o.klan, 'svb', o.ad), olay(db, r.ka, 'svb', '')]); } else { const y = await db.prepare('INSERT INTO savas(ka,n,ort,t) VALUES(?,?,?,?) RETURNING no').bind(o.klan, U.length, ort, t).first(); await yaz(y.no, 0); await olay(db, o.klan, 'sva', o.ad).run(); }
+        if (r) { await yaz(r.no, 1); await db.batch([olay(db, o.klan, 'svb', o), olay(db, r.ka, 'svb', '')]); } else { const y = await db.prepare('INSERT INTO savas(ka,n,ort,t) VALUES(?,?,?,?) RETURNING no').bind(o.klan, U.length, ort, t).first(); await yaz(y.no, 0); await olay(db, o.klan, 'sva', o).run(); }
         return svDurum(db, o);
       },
       async savasiptal(db, o) { klanda(o); if (o.rol < 2) dur('yetki', 403); const s = await svBul(db, o.klan); if (!s || s.bas) dur('savas_var'); const r = await db.prepare('DELETE FROM savas WHERE no=? AND bas IS NULL').bind(s.no).run(); if (!r.meta.changes) dur('savas_var'); await db.prepare('DELETE FROM savasci WHERE savas=?').bind(s.no).run(); return svDurum(db, o); },

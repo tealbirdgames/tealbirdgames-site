@@ -1,6 +1,7 @@
 // Rehber Mira'nın konuşma balonu ve açılış filmi. Hikâye: PLAN.md "Hikâye"
 window.Mira=function(A){
-const{L,cal,RM}=A,$=i=>document.getElementById(i),AD={mira:L('Mira','Mira'),mor:L('Mor Reis','Captain Violet')};
+const localStorage=window.DEPO;   // kayıt tek katmandan geçer: kabuk.js (tarayıcıda localStorage'ın kendisi)
+const{L,cal,RM}=A,$=i=>document.getElementById(i),AD={mira:DIL.tr()?'Mira':DIL.en('Mira'),mor:L('Mor Reis','Captain Violet')};
 let sira=null,n=0,son=0,bit=null;
 function ciz(){const s=sira[n],mor=s.r==='mor',k=$('soz');k.hidden=false;k.className=mor?'mor':'';$('o').classList.add('sozde');$('sozr').src=`g/${s.r}.webp`;$('soza').textContent=mor?AD.mor:AD.mira;$('sozt').textContent=s.t;son=performance.now();if(s.ses)cal(s.ses);if(!RM){$('sozr').animate([{transform:`translate(${mor?40:-40}px,14px)`,opacity:.3},{transform:'none',opacity:1}],{duration:150,easing:'cubic-bezier(.2,.9,.3,1.15)'});$('sozb').animate([{transform:'scale(.92)',opacity:0},{transform:'none',opacity:1}],{duration:110,easing:'ease-out'})}}
 function konus(l,f){sira=l;n=0;bit=f||null;A.dur();ciz()}
