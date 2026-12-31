@@ -2,7 +2,7 @@
 // Parmakla kaydırılır, iki parmakla yakınlaşır. Yerler ve kurallar mantik.js "açık deniz", gemilerin yeri sunucuda (../sunucu/_gemi/deniz.mjs).
 // A.adalar(): çizilecek hikâye adaları. A.yerler(): kasaba, batık, şişe. Dokunuşlar A.adaDokun, A.yerDokun ile macera.js'e döner.
 window.Acik=function(A){
-const{K,L,TR,el,dug,cal,haber,KUT,say,AL,KE,RM,AG,HAVA}=A,$=i=>document.getElementById(i),s=()=>A.s(),W0=K.DNZ.W,T6=Math.PI*2,kis=(v,a,b)=>v<a?a:v>b?b:v,sureY=t=>{t=Math.max(0,Math.ceil(t));return`${t/60|0}:${String(t%60).padStart(2,'0')}`};
+const{K,L,TR,el,dug,cal,haber,KUT,say,AL,KE,RM,AG,HAVA}=A,$=i=>document.getElementById(i),s=()=>A.s(),W0=K.DNZ.W,T6=Math.PI*2,kis=(v,a,b)=>v<a?a:v>b?b:v,sureY=t=>SURE_YAZ(t);
 const LIG=[L('Tahta lig','Driftwood'),L('Bronz lig','Bronze'),L('Gümüş lig','Silver'),L('Altın lig','Gold'),L('Mercan lig','Coral'),L('Efsane lig','Legend')];
 let o=null,cv=null,g=null,w=0,h=0,D_=1,raf=0,son=0,zam=0,D=null,dT=0,cekiyor=false,cekT=0,cekY=null,nokta=null,cip=null,mini=null,miniT=0,yolda=false,sefer=null,NPC=null,npcK='',ciz1=1;
 // dünya A0..A1 arası bir kare. Gemi sayısı arttıkça dışarı büyür (K.dunyaGen)

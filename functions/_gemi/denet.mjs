@@ -5,14 +5,14 @@
 //  Ordu     : basılan askerin süresi geçen süreden uzun olamaz.
 // Uymayan kayıt alınmaz (red), telefona sunucudaki gemi geri verilir. Saf hesap: veritabanına dokunmaz, klan.mjs çağırır. Denemesi: node sunucu/dene-denet.mjs
 import K from './mantik.mjs';
-export const PAY_SN = 120;      // bir geminin toplam sapma payı (sn): ağ gecikmesi, telefon saatinin kayması
+export const PAY_SN = 180;      // bir geminin toplam sapma payı (sn): ağ gecikmesi, telefon saatinin kayması
 const T = K.ASKER, tam = Number.isInteger, say = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 const ILK_SN = 7200;            // sunucuya ilk kez yazılan geminin önceden oynamış olabileceği en uzun süre
 const SAYAC = { yildiz: [3 / 45, 9], uc: [1 / 45, 3], puskurt: [1 / 60, 5], savun: [1 / 60, 5], enkaz: [1 / 8, 6], destek: [1 / 20, 20] };
 class Red extends Error { constructor(neden, ek) { super(neden); this.neden = neden; this.ek = ek; } }
 const red = (n, ek) => { throw new Red(n, ek); };
 
-export const defterYeni = (v) => ({ dog: v ? v.dog : undefined, inci: v ? Math.max(0, Math.round(say(v.inci))) : 20, no: v ? v.inkNo || 0 : 0, gorev: v ? v.gorev || 0 : 0, usta: v ? v.usta || 2 : 2, bas: v ? { ...(v.bas || {}) } : {}, say: v ? Object.fromEntries(Object.keys(SAYAC).map((k) => [k, say((v.say || {})[k])])) : {}, tek: {}, gn: {}, fark: 0, talim: 0, gan: v ? 40 : 90, satin: 0 });
+export const defterYeni = (v) => ({ dog: v ? v.dog : undefined, inci: v ? Math.max(0, Math.round(say(v.inci))) : 20, no: v ? v.inkNo || 0 : 0, gorev: v ? v.gorev || 0 : 0, usta: v ? v.usta || 2 : 2, bas: v ? { ...(v.bas || {}) } : {}, say: v ? Object.fromEntries(Object.keys(SAYAC).map((k) => [k, say((v.say || {})[k])])) : {}, tek: {}, gn: {}, fark: 0, talim: 0, gan: v ? 60 : 120, satin: 0 });
 
 // ---- biçim: oyunun izin vermediği hiçbir sayı içeri girmez
 function bicim(v) {
@@ -63,7 +63,7 @@ function inci(D, yeni, g, jeton, sat, kredi, reklam) {
       ok = true; const p = -n;
       if (k === 'usta') { ok = r === D.usta + 1 && p === K.USTA[r]; if (ok) D.usta = r; } else if (k === 'hiz') kredi.sn += K.inciSn(p); else if (k === 'egit') kredi.egit += K.talimSn(p);
       else if (k === 'zirh') { ok = !!K.ZIRH[r] && p === K.ZIRH[r][1]; if (ok) kredi.zirh += K.ZIRH[r][0]; } else if (k === 'sus') ok = !!K.SUS[r] && p === K.SUS[r][1];
-      else if (k === 'kaynak') { ok = tam(r) && r > 0 && p >= Math.max(1, Math.ceil(76 * Math.pow(Math.min(1, r / K.kapasite(yeni)), 0.92))); if (ok) kredi.kaynak += r; }
+      else if (k === 'kaynak') { ok = tam(r) && r > 0 && p >= K.kaynakInci(K.kosk(yeni), r); if (ok) kredi.kaynak += r; }
     }
     if (ok) D.inci = k === 'iade' ? Math.max(0, D.inci + n) : D.inci + n; else Y.push(x); if (D.inci < 0) red('inci', x);
   }
@@ -72,14 +72,19 @@ function inci(D, yeni, g, jeton, sat, kredi, reklam) {
   return Y;
 }
 
+// ---- hikâye haritası: deniz köşkle açılır, bir ada en az 40 saniye ister, en çok 3 yıldız
+function ada(a, b, sn) {
+  const e = (a.mc && a.mc.y) || {}, y = (b.mc && b.mc.y) || {}, k = K.kosk(b); let n = 0;
+  for (const x in y) { const m = /^m([123])([1-8])$/.exec(x); if (!m || !tam(y[x]) || y[x] < 0 || y[x] > 3 || k < 3 * +m[1]) red('ada', x); if (y[x] > 0 && !e[x]) n++; } if (n > 2 + sn / 40) red('ada', n);
+}
 // ---- iş süresi: a'dan b'ye geçerken yapılan iş (sn), iş başına
 const surenPay = (s, id) => { const i = s.isler.find((q) => String(q.id) === String(id)); return i ? Math.max(0, Math.min(1, (i.top - i.kal) / i.top)) : 0; };
 function isSuresi(a, b) {
-  const U = [], R = [], A = new Map(a.bina.map((q) => [q.id, q])), M = K.insaTaban, S = K.SURE_;
-  const yap = (L, x, y, px, py, f) => { let n = 0; for (let v = x + 1; v <= y; v++) n += f(v); if (y < x) red('geri_gitti'); n += py * (y < K.EN ? f(y + 1) : 0) - px * (x < K.EN ? f(x + 1) : 0); if (n > 0) L.push(n * M); };
+  const U = [], R = [], A = new Map(a.bina.map((q) => [q.id, q])), M = K.insaTaban, S = K.SURE_, is = (t) => Math.max(0, t * M - (K.kosk(b) >= 3 ? K.BEDAVA_SN : 0));   // son 5 dakika bedava biter
+  const yap = (L, x, y, px, py, f) => { let n = 0; for (let v = x + 1; v <= y; v++) n += is(f(v)); if (y < x) red('geri_gitti'); n += py * (y < K.EN ? f(y + 1) * M : 0) - px * (x < K.EN ? f(x + 1) * M : 0); if (n > 0) L.push(n); };
   for (const q of b.bina) { const e = A.get(q.id); if (e && e.tip !== q.tip) red('bicim', 'tip'); yap(U, e ? e.sv : 0, q.sv, e ? surenPay(a, q.id) : 0, surenPay(b, q.id), (v) => S(q.tip, v)); }
-  yap(U, a.kaptan.sv, b.kaptan.sv, surenPay(a, 'k_'), surenPay(b, 'k_'), (v) => K.kapSure(v - 1));
-  let r = 0; for (const t in b.ask) { const L = []; yap(L, a.ask[t] || 1, b.ask[t], surenPay(a, 'a_' + t), surenPay(b, 'a_' + t), (v) => K.askSure(v - 1)); r += L[0] || 0; } if (r) R.push(r);
+  yap(U, a.kaptan.sv, b.kaptan.sv, surenPay(a, 'k_'), surenPay(b, 'k_'), (v) => K.kapSure(v));
+  let r = 0; for (const t in b.ask) { const L = []; yap(L, a.ask[t] || 1, b.ask[t], surenPay(a, 'a_' + t), surenPay(b, 'a_' + t), (v) => K.askSure(v)); r += L[0] || 0; } if (r) R.push(r);
   return { U, R };
 }
 // ---- servet: gemiye harcanan ile ambardaki. Asker ve enkaz masrafı sayılmaz (yalnız azaltır)
@@ -92,25 +97,28 @@ export function servet(s) {
   for (const x of s.duvar) for (let v = 1; v <= x; v++) n += top2(K.duvarFiyat(v)); return n;
 }
 const talimSuresi = (O) => Object.keys(O).reduce((a, t) => a + (O[t] || 0) * K.EGIT[t][1], 0);
-export const GAN_DK = 4, GAN_EN = 40;   // dakikada en çok kaç "yıldız ödülü" kadar kaynak kazanılabilir, en çok kaç birikir (dene-denet.mjs botla ölçer: gerçekte 4 dakikalık ortalama en çok 1,4)
+export const GAN_DK = 0.3, GAN_EN = 60;   // dakikada en çok kaç "yıldız ödülü" kadar kaynak kazanılabilir, en çok kaç birikir (dene-denet.mjs botla ölçer: gerçekte 4 dakikalık ortalama en çok 1,4)
 
 // eski: kabul edilmiş son kayıt ya da null. D: eski defter. sn: ikisi arasında sunucu saatiyle geçen süre
-export function denetle(eski, yeni, D0, { sn, gun, jeton = () => null, sat = () => null, deneme = false, reklam = 0 }) {
+export function denetle(eski, yeni, D0, { sn, gun, jeton = () => null, sat = () => null, deneme = false, serbest = false, reklam = 0 }) {
   const D = structuredClone(D0 || defterYeni(eski)), kredi = { sn: 0, egit: 0, zirh: 0, kaynak: 0, hizPay: 0, ordu: false }; let Y = [];
+  const hizli = D.hz ? K.HIZLI : 1;   // deneme gemisi (yalnız geliştirme adresinde) 60 kat hızlı akar
   try {
     bicim(yeni);
+    if (serbest && !eski && !D0) return { D: { ...defterYeni(yeni), ...(yeni.hz && yeni.hz === yeni.dog ? { hz: 1 } : {}) }, veri: yeni, Y, zirh: say(yeni.zirh), yeni: 1 };   // deneme veritabanı boşaldı: telefondaki deneme gemisi olduğu gibi alınır
     if (yeni.dog !== D.dog || !eski) {   // yeni gemi: sıfırdan ya da (yalnız deneme adresinde) ileri köşkten
       if (yeni.hz && yeni.hz === yeni.dog) { if (!deneme) red('deneme'); return { D: { ...defterYeni(yeni), hz: 1 }, veri: yeni, Y, zirh: say(yeni.zirh), yeni: 1 }; }
       const D2 = defterYeni(); D2.dog = yeni.dog; for (const k of ['tek', 'gn']) D2[k] = Object.fromEntries(Object.entries(D[k]).filter(([q]) => !['basla', 'ders'].includes(q) && !'as'.includes(q[0]))); Object.assign(D, D2, { usta: 2 }); eski = K.yeni(); eski.enkaz = []; sn = Math.min(ILK_SN, say(yeni.t) + 60, D0 ? sn + 60 : 1e9);
     }
     if ((yeni.inkNo || 0) < D.no) red('eski_kayit');
     for (const k in SAYAC) D.say[k] = Math.min(say((yeni.say || {})[k]), (D.say[k] || 0) + SAYAC[k][0] * sn + SAYAC[k][1]);
+    ada(eski, yeni, sn * (D.hz ? K.HIZLI : 1));
     Y = inci(D, yeni, gun, jeton, sat, kredi, reklam);
     if (yeni.usta > Math.max(D.usta, eski.usta)) red('usta');
-    const { U, R } = isSuresi(eski, yeni), us = Math.max(eski.usta, yeni.usta), T_ = U.reduce((a, x) => a + x, 0), uzun = Math.max(0, ...yeni.isler.concat(eski.isler).map((i) => i.top));
-    const fazla = Math.max(T_ - us * sn, Math.max(0, ...U) - sn, (R[0] || 0) - sn) - kredi.sn * 1.02 - kredi.hizPay * Math.max(30, uzun * 0.25); D.fark = Math.max(0, D.fark + fazla); if (D.fark > PAY_SN) red('sure', Math.round(D.fark));
-    const tl = Math.max(talimSuresi(yeni.ordu) - talimSuresi(eski.ordu), talimSuresi(yeni.iksir) - talimSuresi(eski.iksir)) * 0.78 - sn - kredi.egit - (kredi.ordu ? 1e9 : 0); D.talim = Math.max(0, D.talim + tl); if (D.talim > PAY_SN) red('talim', Math.round(D.talim));
-    const o = K.yildizOdul(yeni), ur = yeni.bina.reduce((a, b) => a + (K.TIP[b.tip].u && b.sv ? K.uretim(b) : 0), 0) / 60, dolu = eski.bina.reduce((a, b) => a + say(b.depo), 0), gor = K.GOREV.slice(eski.gorev || 0, D.gorev).reduce((a, g) => a + 2 * g[2], 0);
+    sn *= hizli; const { U, R } = isSuresi(eski, yeni), us = Math.max(eski.usta, yeni.usta), T_ = U.reduce((a, x) => a + x, 0), uzun = Math.max(0, ...yeni.isler.concat(eski.isler).map((i) => i.top));
+    const fazla = Math.max(T_ - us * sn, Math.max(0, ...U) - sn, (R[0] || 0) - sn) - kredi.sn * 1.02 - kredi.hizPay * K.dukHiz(uzun); D.fark = Math.max(0, D.fark + fazla); if (D.fark > PAY_SN) red('sure', Math.round(D.fark));
+    const tl = Math.max(talimSuresi(yeni.ordu) - talimSuresi(eski.ordu), talimSuresi(yeni.iksir) - talimSuresi(eski.iksir)) * K.talimK(K.kosk(eski)) * 0.78 - sn - kredi.egit - (kredi.ordu ? 1e9 : 0); D.talim = Math.max(0, D.talim + tl); if (D.talim > PAY_SN) red('talim', Math.round(D.talim));
+    const o = K.yildizOdul(yeni), ur = yeni.bina.reduce((a, b) => a + (K.TIP[b.tip].u && b.sv ? K.uretim(b) : 0), 0) / 3600, dolu = eski.bina.reduce((a, b) => a + say(b.depo), 0), gor = K.GOREV.slice(eski.gorev || 0, D.gorev).reduce((a, g) => a + 2 * g[2], 0);
     D.gan = Math.min(Math.max(GAN_EN, D.gan), (D.gan || 0) + (GAN_DK * sn) / 60); const art = servet(yeni) - servet(eski) - ur * sn * 1.25 - dolu - gor - kredi.kaynak, bir = Math.max(0, art) / o; if (bir > D.gan + 2) red('kaynak', [Math.round(bir), Math.round(D.gan)]); D.gan = Math.max(0, Math.min(GAN_EN, D.gan - bir));
     const c = K.kapasite(yeni) * 1.02 + 60; for (const x of ['altin', 'kereste']) if (yeni[x] > Math.max(c, eski[x]) + kredi.kaynak) red('ambar', x);
     return { D, veri: { ...yeni, inci: D.inci }, Y, zirh: Math.min(say(yeni.zirh), say(eski.zirh) + kredi.zirh) };

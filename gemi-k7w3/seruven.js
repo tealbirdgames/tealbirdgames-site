@@ -40,8 +40,8 @@ const kayit=()=>{const S=s();return S.mc||(S.mc={y:{},t:null,san:[0,0,0],gun:{},
 const acik=()=>!s().ders&&K.kosk(s())>=ACIK,denizAc=d=>K.kosk(s())>=DZ[d].k&&(!d||yil(ADA[d*8-1])>0),adaAc=a=>denizAc(a.d)&&(!a.j||yil(ADA[a.i-1])>0),siradaki=()=>ADA.find(a=>!yil(a));
 const topYil=d=>ADA.filter(a=>a.d===d).reduce((n,a)=>n+yil(a),0),ESIK=[8,16,24],SOD=[5,8,12];
 // ödül: günün yıldız ödülü ölçü alınır. Kendin gidersen tamı, tayfa yollarsan %60'ı
-const olcu=a=>K.yildizOdul(s())*(a.t==='p'?1.8:a.t==='s'?1.1:.8),SURE=a=>[120,240,360][a.d]+a.j*15,INCI=a=>a.t==='p'?[4,6,10][a.d]:0;
-const sureY=t=>{t=Math.max(0,Math.ceil(t));return`${t/60|0}:${String(t%60).padStart(2,'0')}`};
+const olcu=a=>K.yildizOdul(s())*(a.t==='p'?1.8:a.t==='s'?1.1:.8),SURE=a=>K.adaSure(a.d,a.j)/(s().hz?K.HIZLI:1),INCI=a=>a.t==='p'?[4,6,10][a.d]:0;
+const sureY=t=>SURE_YAZ(t);
 const guc=()=>{const n=K.orduYer(s()),e=Math.max(1,K.tayfa(s()));return Math.min(1,n/e)};
 let kok=null,sec=null,yurur=0,secT=0;
 const tayfada=()=>kayit().t,hazir=()=>{const t=tayfada();return t&&simdi()>=t.bas+t.sure*1000},bekleyen=()=>acik()&&hazir()?1:0;
@@ -87,7 +87,7 @@ function kart(a){KABUK.olay('macera',{alt:'ada',no:a.i+1});kapatKart();sec=a;con
  const w=el('div','msc'),b1=kes?B('y','mi_kesif',L('Kendin keşfet','Explore'),`${a.is.ad}${a.is.tip==='sira'?'':` · ${a.is.n}`}`,od(a,tk,0),()=>kesfet(a)):B('k','s_baskin',a.t==='p'?L('Reise saldır','Fight the boss'):L('Kaleye saldır','Attack the fort'),K.orduYer(s())||K.kapHazir(s())?`${L('Ordun','Army')} ${K.orduYer(s())}/${K.tayfa(s())}`:L('Önce asker bas','Train troops first'),od(a,tk,n?0:INCI(a)),()=>saldir(a),!(K.orduYer(s())||K.kapHazir(s())));b1.id='mgit';w.append(b1);
  if(a.t==='p'&&!n)w.append(el('div','mse msy',`<img src="g/mi_kayik.webp" alt=""><b>${L('Tayfa korkuyor','The crew is scared')}</b><small>${L('Reisin karşısına sen çıkmalısın, Kaptan!','You must face the boss, Captain!')}</small>`));
  else{const gd=n&&kayit().gun[a.id]===gun(),bos=!K.orduYer(s()),b2=B('s','mi_kayik',L('Tayfa yolla','Send the crew'),t?(t.ada===a.id?L('Şu an adadalar','They’re on the island'):L('Tayfa başka adada','The crew is away')):gd?L('Yarın yine yolla','Send again tomorrow'):bos?L('Önce asker bas','Train troops first'):`${sureY(SURE(a))} · ${L('rapor getirir','brings a report')}`,od(a,(n?.25:1)*.6,0),()=>yolla(a),t||gd||bos);b2.id='mtay';w.append(b2)}
- const x=dug('x','✕',()=>{cal('tik');kapatKart()});x.setAttribute('aria-label',L('Kapat','Close'));k.append(bas,w);if(t&&t.ada===a.id){const kl=(t.bas+t.sure*1000-simdi())/1000,f=Math.max(1,Math.ceil(kl/60)),z=dug('mhz',`${L('Hemen dönsünler','Bring them back now')} · ${f} ${IN}`,()=>{if(s().inci<f){haber(L('İncin yetmiyor','Not enough pearls'));return}K.inciKoy(s(),'tayfa',-f,a.id);t.sure=0;KABUK.olay('macera',{alt:'tayfa_hemen',no:a.i+1});A.kaydet();kapatKart();ciz(1);rapor()});z.disabled=s().inci<f;k.append(z)}
+ const x=dug('x','✕',()=>{cal('tik');kapatKart()});x.setAttribute('aria-label',L('Kapat','Close'));k.append(bas,w);if(t&&t.ada===a.id){const kl=(t.bas+t.sure*1000-simdi())/1000,f=K.inciFiyat(kl),z=dug('mhz',`${L('Hemen dönsünler','Bring them back now')} · ${f} ${IN}`,()=>{if(s().inci<f){haber(L('İncin yetmiyor','Not enough pearls'));return}K.inciKoy(s(),'tayfa',-f,a.id);t.sure=0;KABUK.olay('macera',{alt:'tayfa_hemen',no:a.i+1});A.kaydet();kapatKart();ciz(1);rapor()});z.disabled=s().inci<f;k.append(z)}
  k.append(x);q.append(k);q.onclick=e=>{if(e.target===q)kapatKart()};kok.o.append(q);if(!RM){k.animate([{transform:'translateY(60px) scale(.9)',opacity:0},{transform:'translateY(-5px) scale(1.015)',opacity:1,offset:.7},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'})}}
 function kapatKart(){if(!kok)return;sec=null;kok.o.querySelectorAll('.mkr').forEach(q=>q.remove())}
 const tohum=a=>a.i*131+17;

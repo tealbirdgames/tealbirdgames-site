@@ -60,6 +60,16 @@ async function kayitSinir(req, en, ad = '') {
   } catch (e) { if (e instanceof Hata) throw e; }
 }
 
+// oyuncu başına dakikalık sınır (arama, arkadaşlık, gezme). Sayaç yalnız önbellekte durur
+const DAKIKA = { arkekle: 15, arkcevap: 40, oyuncuara: 30, gez: 30, bak: 40, acik: 40, liste: 30, davetle: 15, yuz: 20 };
+async function dakikaSinir(o, yol, c) {
+  if (!Object.hasOwn(DAKIKA, yol) || typeof caches === 'undefined') return; const en = +(c && c.env && c.env.GEMI_DAKIKA) || DAKIKA[yol];
+  try {
+    const a = new Request(`https://gemi.sinir/d/${o.id}/${yol}/${Math.floor(Date.now() / 60e3)}`), e = await caches.default.match(a), n = e ? +(await e.text()) : 0; if (n >= en) dur('yavas', 429);
+    await caches.default.put(a, new Response(String(n + 1), { headers: { 'cache-control': 'max-age=90' } }));
+  } catch (e) { if (e instanceof Hata) throw e; }
+}
+
 async function kimlik(db, req) {
   const m = /^([0-9A-Z]{9})\.([0-9A-Z]{32})$/.exec(req.headers.get('x-gemi') || ''); if (!m) dur('kimlik', 401);
   const o = await db.prepare('SELECT * FROM oyuncu WHERE id=?').bind(m[1]).first();
@@ -134,7 +144,15 @@ const UC = {
   durum,
   async ad(db, o, b) { if (o.kilit) dur('ad_kilit'); const a = uygunAd(b.ad, 'ad'); await db.prepare('UPDATE oyuncu SET ad=?,ara=?,ara2=? WHERE id=?').bind(a, ...araYap(a), o.id).run(); return yenile(db, o.id); },
   // profil resmi ve çerçevesi (yalnız görünüş): sayı aralığı denetlenir. Resimler ve koşullar mantik.js PF_R, PF_C
-  async yuz(db, o, b) { const r = tam(b.r, 0, K.PF_R.length - 1, -1), c = tam(b.c, -1, K.PF_C.length - 1, -2); if (r < 0 || c < -1) dur('gecersiz', 400); const v = r + '.' + c; if (v !== o.yuz) await db.prepare('UPDATE oyuncu SET yuz=? WHERE id=?').bind(v, o.id).run(); return { yz: v }; },
+  // resim ve çerçeve gerçekten kazanılmış mı: sunucudaki gemiye, sunucudaki lige bakılır. Klan çerçevesi klandan çıkınca da kalır
+  async yuz(db, o, b, cx) {
+    const r = tam(b.r, 0, K.PF_R.length - 1, -1), c = tam(b.c, -1, K.PF_C.length - 1, -2); if (r < 0 || c < -1) dur('gecersiz', 400);
+    if (denetMod(cx) === 'uygula' && r + '.' + c !== o.yuz) {
+      const [Y, L] = await db.batch([db.prepare('SELECT veri FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('SELECT MAX(MAX(lig),COALESCE(MAX(yeni),0)) n FROM ligde WHERE oyuncu=?').bind(o.id)]), s = Y.results[0] && JSON.parse(Y.results[0].veri), pf = (s && s.pf) || {};
+      const hak = (k, l, i) => { const kos = l[i], var_ = Array.isArray(pf[k]) && pf[k].includes(i); return kos[0] === 'basta' ? !!s && (K.PF_BAS.includes(i) || k === 'C' || K.kosk(s) >= kos[1]) : !!s && (kos[0] === 'lig' ? Math.max(o.lig || 0, (L.results[0] || {}).n || 0) >= kos[1] : kos[0] === 'klan' ? !!o.klan || var_ : K.pfOldu({ ...s, pf: { hos: 1 } }, kos)); };
+      if (!hak('R', K.PF_R, r) || (c >= 0 && !hak('C', K.PF_C, c))) dur('kazanilmadi');
+    }
+    const v = r + '.' + c; if (v !== o.yuz) await db.prepare('UPDATE oyuncu SET yuz=? WHERE id=?').bind(v, o.id).run(); return { yz: v }; },
   async liste(db, o, b) {
     const q = temiz(b.ara), kod = kodYap(b.ara);
     if (!q) return { klanlar: (await db.prepare('SELECT * FROM klan WHERE acik=1 AND uye<? ORDER BY son DESC LIMIT 20').bind(EN).all()).results.map(kart) };
@@ -232,7 +250,7 @@ async function denetYaz(db, o, v, b, c) {
   const t = Date.now(), mod = denetMod(c), [Y, N, H] = await db.batch([db.prepare('SELECT veri,t FROM yedek WHERE oyuncu=?').bind(o.id), db.prepare('SELECT * FROM denet WHERE oyuncu=?').bind(o.id), db.prepare('SELECT ref,n,ek,say FROM incihak WHERE oyuncu=? AND say>0').bind(o.id)]);
   const y = Y.results[0], d = N.results[0], D0 = d ? JSON.parse(d.veri) : null, eski = y ? JSON.parse(y.veri) : null; if (y && t - y.t < (b.hemen ? 0 : 5e3)) return { tamam: true };
   const hak = new Map(H.results.map((x) => [x.ref, x])), kul = new Map(), al = (ref) => { const h = hak.get(ref); if (!h || h.say < 1) return null; h.say--; kul.set(ref, h); return h; };
-  const r = denetle(eski, v, D0, { sn: y ? Math.max(0, (t - y.t) / 1000) : 0, gun: Math.floor(t / GUN), jeton: (x) => { const h = al(x); return h ? h.n : null; }, sat: al, reklam: +(c && c.env && c.env.GEMI_REKLAM_INCI) || 0, deneme: !!(c && c.request) && denemeYeri(c.request) });
+  const r = denetle(eski, v, D0, { sn: y ? Math.max(0, (t - y.t) / 1000) : 0, gun: Math.floor(t / GUN), jeton: (x) => { const h = al(x); return h ? h.n : null; }, sat: al, reklam: +(c && c.env && c.env.GEMI_REKLAM_INCI) || 0, deneme: !!(c && c.request) && denemeYeri(c.request), serbest: !!(c && c.env && c.env.GEMI_ILK_SERBEST) && !!c.request && denemeYeri(c.request) });
   const yaz = (neden, ek) => db.prepare('INSERT INTO denetkayit(oyuncu,t,neden,ek) VALUES(?,?,?,?)').bind(o.id, t, neden, ek == null ? null : JSON.stringify(ek).slice(0, 300));
   if (r.red) {
     await db.batch([yaz(r.red, r.ek), db.prepare('UPDATE denet SET sapma=sapma+1 WHERE oyuncu=?').bind(o.id)]); supheliBildir(c, o.id, 'kayit: ' + r.red);
@@ -293,7 +311,7 @@ export async function klanIsle(req, db, yol, c) {
     if (yol[0] === 'yonetim') return yanit(await YON.yonetim(db, b, c, () => kayitSinir(req, 20, 'yonetim')));
     if (yol[0] === 'izle') return yanit(await UC.izle(db, null, b));   // paylaşılan baskın linki kimliksiz açılır
     if (!Object.hasOwn(UC, yol[0])) dur('yok', 404);
-    const o = await kimlik(db, req); if (yol[0] === 'saldir' || yol[0] === 'rakipler') { const g = await orduKaydi(db, o, b, c); if (g) return yanit(g); }
+    const o = await kimlik(db, req); await dakikaSinir(o, yol[0], c); if (yol[0] === 'saldir' || yol[0] === 'rakipler') { const g = await orduKaydi(db, o, b, c); if (g) return yanit(g); }
     const r = await UC[yol[0]](db, o, b, c); return yanit(b.yd ? { ...r, yd: b.yd } : r);
   } catch (e) { if (e instanceof Hata) return yanit({ hata: e.kod }, e.st); console.error('gemi', yol.join('/'), e && e.message); return yanit({ hata: 'sunucu' }, 500); }
 }
