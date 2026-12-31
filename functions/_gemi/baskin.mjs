@@ -5,8 +5,9 @@
 //  izle {no}               -> {q,r,log,tohum,deniz,son,...}   paylaşma linkiyle de açılır
 //  gordum {t}              -> gelen baskınlar telefona işlendi
 import K from './mantik.mjs';
+import { saldiriBildir } from './bildir.mjs';
 export const GUN = 86400e3, SAAT = 3600e3;
-const KILIT = 5 * 60e3, SAKLA = 8 * GUN, INTIKAM = 2 * GUN, ARA = 12 * SAAT;
+const KILIT = 5 * 60e3, SAKLA = 8 * GUN, INTIKAM = 2 * GUN, ARA = 12 * SAAT, TAZE = 15 * 60e3;
 export const gunNo = (t) => Math.floor(t / GUN);
 export const oku = (s, y = null) => { try { return JSON.parse(s); } catch (e) { return y; } };
 // lig puanı: yıldızla artar, zor gemide fazla, bilgisayar gemisinde yarısı. Yıldızsız baskın 4 düşürür
@@ -21,18 +22,27 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) =>
     await db.prepare('INSERT INTO gemi(oyuncu,kosk,veri,kalkan,mesgul,t) VALUES(?1,?2,?3,?4,0,?5) ON CONFLICT(oyuncu) DO UPDATE SET kosk=?2,veri=?3,kalkan=MAX(kalkan,?6),t=?5').bind(o.id, r.sv, JSON.stringify(r), Math.max(z, t + GUN), t, z > t + 1000 ? z : 0).run();
   }
   // yarım kalan baskın (oyun kapandı) yıldızsız sayılır
-  const yarim = async (db, o) => { const b = await db.prepare('SELECT * FROM baskin WHERE sal=? AND durum=0').bind(o.id).first(); if (b) await kapat(db, o, b, null); };
-  async function kapat(db, o, b, w, log, son) {
+  const yarim = async (db, o, ist) => { const b = await db.prepare('SELECT * FROM baskin WHERE sal=? AND durum=0').bind(o.id).first(); if (b) await kapat(db, o, b, null, null, null, ist); };
+  async function kapat(db, o, b, w, log, son, ist) {
     const t = Date.now(), y = w ? w.yildiz : 0, oran = w ? w.oran : 0, r = oku(b.r), bot = !b.sav, c = w && y ? K.payC(w) : 0, g = bot ? [0, 0] : r.pay.map((x) => Math.round(x * c)), q = oku(b.q);
     // canavar ve klan savaşı vuruşu: lig, ganimet ve kalkan işlemez
-    if (b.ek) { const e = oku(b.ek), d = await db.prepare('UPDATE baskin SET durum=1,log=?,son=?,yildiz=?,oran=?,altin=0,kereste=0,pa=0,ps=0,bitti=? WHERE no=? AND durum=0').bind(JSON.stringify(log || []), son == null ? null : son, y, oran, t, b.no).run(); if (!d.meta.changes) dur('bitti'); return { no: b.no, yildiz: y, oran, altin: 0, kereste: 0, ...(await etk.bitir(db, o, b.no, e, w)) }; }
+    if (b.ek) { const e = oku(b.ek), d = await db.prepare('UPDATE baskin SET durum=1,log=?,son=?,yildiz=?,oran=?,altin=0,kereste=0,pa=0,ps=0,bitti=? WHERE no=? AND durum=0').bind(JSON.stringify(log || []), son == null ? null : son, y, oran, t, b.no).run(); if (!d.meta.changes) dur('bitti'); if (w) await orduDus(db, o, b, w); return { no: b.no, yildiz: y, oran, altin: 0, kereste: 0, ...(await etk.bitir(db, o, b.no, e, w)) }; }
     const pa = puanSal(y, r.sv - q.k, bot), ps = bot ? 0 : puanSav(y);
     const d = await db.prepare('UPDATE baskin SET durum=1,log=?,son=?,yildiz=?,oran=?,altin=?,kereste=?,pa=?,ps=?,bitti=? WHERE no=? AND durum=0').bind(JSON.stringify(log || []), son == null ? null : son, y, oran, g[0], g[1], pa, ps, t, b.no).run();
     if (!d.meta.changes) dur('bitti');
     const Y = []; if (!bot) Y.push(db.prepare('UPDATE gemi SET mesgul=?,kalkan=MAX(kalkan,?) WHERE oyuncu=?').bind(y ? 0 : t + 10 * 60e3, y ? t + K.ZIRH_SAAT[y] * SAAT : 0, b.sav));
     if (Y.length) await db.batch(Y);
+    // sunucudaki kayıt baskının sonucunu bilir: dönen asker, kalan büyü ve kupa
+    const kp = y ? Math.trunc(((r.kupa || 0) * y) / 3) : -8; await db.prepare('UPDATE denet SET kupa=MAX(0,kupa+?) WHERE oyuncu=?').bind(kp, o.id).run(); if (w) await orduDus(db, o, b, w);
     await lig.puanla(db, o.id, pa, y, o); if (!bot) await lig.puanla(db, b.sav, ps, 0);
+    if (!bot && t - b.t < TAZE) saldiriBildir(ist, b.sav, o.ad, y);   // saatler sonra kapanan yarım baskın haber olmaz
     return { no: b.no, yildiz: y, oran, puan: pa, altin: g[0], kereste: g[1] };
+  }
+  // telefon baskından sonra bir kayıt daha yolladıysa ordu orada zaten düşülmüştür, dokunulmaz
+  async function orduDus(db, o, b, w) {
+    const y = await db.prepare('SELECT veri,t FROM yedek WHERE oyuncu=? AND t<=?').bind(o.id, b.t).first(); if (!y) return; const v = oku(y.veri); if (!v || !v.ordu) return;
+    for (const t in K.ASKER) v.ordu[t] = (w.ordu[t] || 0) + w.asker.filter((a) => a.tip === t && !a.klan && a.hp > 0).length; v.iksir = { ...v.iksir, ...w.iksir };
+    await db.prepare('UPDATE yedek SET veri=? WHERE oyuncu=? AND t=?').bind(JSON.stringify(v), o.id, y.t).run();
   }
   const bakGemi = (db, id) => db.prepare('SELECT g.*,o.ad,o.yuz yz,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.oyuncu=?').bind(id).first();
   const goster = (x) => { const r = oku(x.veri); if (r.destek && !x.klan) r.destek = null; return { kim: x.oyuncu, ad: x.ad, yz: x.yz || '', klan: x.klan ? { ad: x.kad, bust: x.bust } : null, lig: x.lig, r }; };
@@ -42,7 +52,7 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) =>
     uc: {
       async rakipler(db, o, b) {
         const q = K.kurulumTemiz(b.q), t = Date.now(); if (!q || q.k < K.BASKIN_AC) dur('gecersiz', 400);
-        const S = await db.batch([-1, 0, 1].map((z) => db.prepare('SELECT g.*,o.ad,o.yuz yz,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.kosk=?1 AND g.kalkan<?2 AND g.mesgul<?2 AND g.t>?3 AND g.oyuncu<>?4 AND (o.klan IS NULL OR o.klan<>?5) AND NOT EXISTS(SELECT 1 FROM baskin x WHERE x.sal=?4 AND x.sav=g.oyuncu AND x.t>?6) ORDER BY g.t DESC LIMIT 24').bind(Math.max(1, Math.min(K.EN, q.k + z)), t, t - 21 * GUN, o.id, o.klan || '-', t - ARA)));
+        const S = await db.batch([-1, 0, 1].map((z) => db.prepare('SELECT g.*,o.ad,o.yuz yz,o.klan,o.lig,k.ad kad,k.bust FROM gemi g JOIN oyuncu o ON o.id=g.oyuncu LEFT JOIN klan k ON k.id=o.klan WHERE g.kosk=?1 AND g.kalkan<?2 AND g.mesgul<?2 AND g.t>?3 AND g.oyuncu<>?4 AND (o.klan IS NULL OR o.klan<>?5) AND NOT EXISTS(SELECT 1 FROM arkadas f WHERE f.a=?4 AND f.b=g.oyuncu AND f.durum=1) AND NOT EXISTS(SELECT 1 FROM baskin x WHERE x.sal=?4 AND x.sav=g.oyuncu AND x.t>?6) ORDER BY g.t DESC LIMIT 24').bind(Math.max(1, Math.min(K.EN, q.k + z)), t, t - 21 * GUN, o.id, o.klan || '-', t - ARA)));
         const al = new Set(), l = [-1, 0, 1].map((zor, i) => {
           const L = S[i].results.filter((x) => !al.has(x.oyuncu)), x = L[Math.floor(Math.random() * L.length)];
           if (x) { al.add(x.oyuncu); return { zor, ...goster(x) }; } return { zor, bot: 1, seed: crypto.getRandomValues(new Uint32Array(1))[0] >>> 1 };
@@ -51,9 +61,9 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) =>
         await db.prepare('INSERT INTO teklif(oyuncu,l,q0,t) VALUES(?1,?2,?3,?4) ON CONFLICT(oyuncu) DO UPDATE SET l=?2,q0=?3,t=?4').bind(o.id, JSON.stringify(l.map((x) => (x.bot ? x : { zor: x.zor, kim: x.kim }))), JSON.stringify(q0), t).run();
         return { l, q0 };
       },
-      async saldir(db, o, b) {
+      async saldir(db, o, b, ist) {
         const q = K.kurulumTemiz(b.q), t = Date.now(); if (!q || q.k < K.BASKIN_AC) dur('gecersiz', 400);
-        await yarim(db, o); let r, sav = null, intikam = null, bot = null, oz = null;
+        await yarim(db, o, ist); let r, sav = null, intikam = null, bot = null, oz = null;
         if (b.canavar || b.savas) { oz = await etk.saldir(db, o, b, q); r = oz.r; bot = oz.bot || null; } else if (b.hedef || b.npc) {
           const x = await acikDeniz().saldirYer(db, o, q, b); if (x.sav) sav = x.sav; else { bot = x.bot; r = K.botGemi(bot.q0, bot.zor, bot.seed); r.destek = r.destek || null; }
         } else if (b.no) {
@@ -65,6 +75,7 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) =>
         }
         let ek = {};
         if (sav) {
+          if (await db.prepare('SELECT 1 x FROM arkadas WHERE a=? AND b=? AND durum=1').bind(o.id, sav).first()) dur('dost');   // arkadaşa saldırılmaz (Cem onayladı 31.12.2026)
           // kilit tek cümlede: aynı gemiye aynı anda iki kişi giremez
           const d = await db.prepare('UPDATE gemi SET mesgul=? WHERE oyuncu=? AND mesgul<? AND kalkan<?').bind(t + KILIT, sav, t, t).run(); const g = await bakGemi(db, sav); if (!g) dur('gemi_yok');
           if (!d.meta.changes) dur(g.kalkan > t ? 'kalkanli' : 'mesgul'); const x = goster(g); r = x.r; ek = { kim: x.kim, ad: x.ad, klan: x.klan, lig: x.lig };
@@ -75,12 +86,12 @@ export const baskinUc = ({ dur, tam, kodYap, rastgele }, lig, etk, acikDeniz) =>
           ...(oz ? [] : [db.prepare('UPDATE gemi SET kalkan=MAX(0,kalkan-3600000) WHERE oyuncu=?').bind(o.id)]), db.prepare('DELETE FROM baskin WHERE no IN (SELECT no FROM baskin WHERE t<? LIMIT 20)').bind(t - SAKLA)]);
         return { no, tohum, deniz, q, ...ek, ...(oz ? { ad: oz.ad, ozel: oz.ek.tur } : {}), r: bot ? undefined : r, bot };
       },
-      async bitir(db, o, b) {
+      async bitir(db, o, b, ist) {
         const e = await db.prepare('SELECT * FROM baskin WHERE no=? AND sal=?').bind(kodYap(b.no), o.id).first(); if (!e) dur('gecersiz', 404); if (e.durum) return { no: e.no, yildiz: e.yildiz, oran: e.oran, puan: e.pa, altin: e.altin, kereste: e.kereste };
         const log = K.logTemiz(b.log), son = b.son == null ? null : tam(b.son, 0, 5400, 0); if (!log) dur('gecersiz', 400);
         const w = K.oynat(oku(e.q), oku(e.r), log, { tohum: e.tohum, deniz: e.deniz, son });
         if ((w.n / 30) * 1000 > Date.now() - e.t + 8e3) dur('erken');   // 90 saniyelik savaş 5 saniyede bitemez
-        return kapat(db, o, e, w, log, son == null ? w.n : son);
+        return kapat(db, o, e, w, log, son == null ? w.n : son, ist);
       },
       async izle(db, o, b) {
         const e = await db.prepare('SELECT b.*,a.ad sad,d.ad dad FROM baskin b LEFT JOIN oyuncu a ON a.id=b.sal LEFT JOIN oyuncu d ON d.id=b.sav WHERE b.no=? AND b.durum=1').bind(kodYap(b.no)).first(); if (!e) dur('izle_yok', 404);

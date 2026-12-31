@@ -2,6 +2,7 @@
 //  soz {son} -> {l:[{no,kim,ad,rol,m,b,once}]}   yaz {m,b,son}   sozsil {no}   sozsikayet {no}      b: paylaşılan baskının numarası
 //  yardimiste {is,kal}   yardimet {} -> {n}      bagisla {konu} -> {mercan}      dukkan {ne} -> {ne}
 import { kotuAd } from './suzgec.mjs';
+import { hakVer } from './tablo.mjs';
 const DK = 60e3, SAAT = 3600e3, GUN = 86400e3, SOZ_EN = 140, MGUN_EN = 60;
 export const KONU = ['uret', 'insa', 'egit', 'ganimet'], ARS_EN = 10;
 export const arsPuan = (sv) => [200, 400, 800, 1500, 2500, 4000, 6000, 9000, 13000, 18000][sv] || Infinity;
@@ -61,7 +62,8 @@ export const hayatUc = ({ dur, tam, kodYap, klanda, yenile, olay }) => {
         if (!Object.hasOwn(DUKKAN, b.ne)) dur('gecersiz', 400); klanda(o); const [f, en] = DUKKAN[b.ne], g = Math.floor(Date.now() / GUN);
         const v = await db.prepare('SELECT say FROM alis WHERE oyuncu=? AND gun=? AND ne=?').bind(o.id, g, b.ne).first(); if (v && v.say >= en) dur('stok');
         const r = await db.prepare('UPDATE oyuncu SET mercan=mercan-?1 WHERE id=?2 AND mercan>=?1').bind(f, o.id).run(); if (!r.meta.changes) dur('mercan_yok');
-        await db.batch([db.prepare('INSERT INTO alis(oyuncu,gun,ne,say) VALUES(?1,?2,?3,1) ON CONFLICT(oyuncu,gun,ne) DO UPDATE SET say=say+1').bind(o.id, g, b.ne), db.prepare('DELETE FROM alis WHERE oyuncu=? AND gun<?').bind(o.id, g)]); return { ne: b.ne, ...(await yenile(db, o.id)) };
+        await db.batch([db.prepare('INSERT INTO alis(oyuncu,gun,ne,say) VALUES(?1,?2,?3,1) ON CONFLICT(oyuncu,gun,ne) DO UPDATE SET say=say+1').bind(o.id, g, b.ne), db.prepare('DELETE FROM alis WHERE oyuncu=? AND gun<?').bind(o.id, g)]); 
+        if (b.ne !== 'kese') await hakVer(db, o.id, (b.ne === 'inci' ? 'dukkan:' : 'duk' + b.ne + ':') + g, b.ne === 'inci' ? 5 : 0).run(); return { ne: b.ne, gun: g, ...(await yenile(db, o.id)) };
       },
     },
     // durum yanıtına eklenen kısım

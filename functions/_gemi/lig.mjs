@@ -2,6 +2,7 @@
 // Hafta pazartesi başlar (dünya saati). Aynı ligden en çok 30 kişilik grup, haftanın ilk baskınında kurulur. Hafta bitince ilk 5 çıkar, son 5 düşer.
 //  lig {} -> {no, kalan, lig, grup:[{id,ad,klan,puan,yildiz,kosk}], gecen|null}   ligodul {} -> {inci, kat}
 //  sirala {tur: dunya | klanlar | klan} -> {l:[...], benim}
+import { hakVer } from './tablo.mjs';
 const GUN = 86400e3, EN = 30, HAREKET = 5, LIG_EN = 5;
 export const haftaNo = (t = Date.now()) => Math.floor((Math.floor(t / GUN) + 3) / 7);
 export const haftaSonu = (h) => ((h + 1) * 7 - 3) * GUN;
@@ -43,7 +44,8 @@ export const ligUc = ({ dur }) => {
       },
       async ligodul(db, o) {
         const x = await db.prepare('SELECT * FROM ligde WHERE oyuncu=? AND bitti=1 AND alindi=0 ORDER BY hafta DESC LIMIT 1').bind(o.id).first(); if (!x) dur('odul_yok');
-        const d = await db.prepare('UPDATE ligde SET alindi=1 WHERE oyuncu=? AND bitti=1 AND alindi=0').bind(o.id).run(); if (!d.meta.changes) dur('odul_yok'); return odul(x.lig, x.sira, x.puan);
+        const d = await db.prepare('UPDATE ligde SET alindi=1 WHERE oyuncu=? AND bitti=1 AND alindi=0').bind(o.id).run(); if (!d.meta.changes) dur('odul_yok');
+        const r = odul(x.lig, x.sira, x.puan); if (r.inci) await hakVer(db, o.id, 'lig:' + x.hafta, r.inci).run(); return { ...r, ref: x.hafta };
       },
       async sirala(db, o, b) {
         const h = haftaNo();

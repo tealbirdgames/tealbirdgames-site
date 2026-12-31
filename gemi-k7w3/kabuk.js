@@ -197,7 +197,7 @@ async function ac(){let acti=false;
 const gorunur=b=>{if(!b.isConnected||b.disabled||!b.offsetParent)return false;const r=b.getBoundingClientRect(),q=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>0&&!!q&&(q===b||b.contains(q))};
 const VAZ={test:t=>/^(Vazgeç|Cancel|Kapat|Close|Tamam|OK|Geri|Back|Kal|Stay|Sonra|Later)$/.test(t)||['Cancel','Close','OK','Back','Stay'].some(e=>DIL.en(e)===t)||!!window.Adlar&&Adlar.yazi()[2]===t};
 // → ne yapıldığı: 'cik' uygulamadan çıkış, 'pencere' kapandı, 'sor' çıkış soruldu, '' hiçbir şey
-function geri(){const A=eklenti('App'),cik=()=>{if(A)sessiz(()=>A.exitApp())};if(!basladi||!O||!window.__hazir){cik();return'cik'}
+function geri(){const A=eklenti('App'),cik=()=>{if(A)sessiz(()=>A.exitApp())};if(!basladi||!O||!window.__hazir||KABUK.bakimda){cik();return'cik'}
  const x=[...document.querySelectorAll('button.x,button.xk')].filter(gorunur).pop();if(x){x.click();return'pencere'}
  if(O.pencere()){if(O.giriste()){O.cikisSor(cik);return'sor'}const b=[...document.querySelectorAll('#kut button')].filter(gorunur),v=b.filter(q=>VAZ.test(q.textContent.trim())).pop()||(b.length===1?b[0]:null);if(v){v.click();return'pencere'}return''}
  const v=['iptal','bitti'].map(i=>document.getElementById(i)).find(b=>b&&gorunur(b));if(v){v.click();return'pencere'}
@@ -218,7 +218,7 @@ function kur(){
 // site sayfası: metinler sitede 12 dilde durur, adres ayar.json'daki "site"den gelir
 // ---- SUNUCU SAATİ (defter-1, 30.12.2026). Oyun ve satın alma sunucusunun yanıtından gelir (simdi), araya giren süre telefonun saatiyle değil performance.now ile sayılır.
 // simdi(): bu açılışta sunucudan duyulmadıysa null. gun(): gün numarası; sunucu susuyorsa son bilinen farkla telefonun saati
-let sA=0,sP=0,sF=null;const fark=()=>sF==null?(sF=+DEPO.getItem('kb_fark')||0):sF,saat={yaz(t){t=+t;if(!(t>17e11&&t<4e12))return;sA=t;sP=performance.now();const f=Math.round(t-Date.now());if(Math.abs(f-fark())>3e4){sF=f;DEPO.setItem('kb_fark',String(f))}},simdi:()=>sA?sA+performance.now()-sP:null,gun:()=>Math.floor((saat.simdi()||Date.now()+fark())/864e5)};
+let sA=0,sP=0,sF=null;const fark=()=>sF==null?(sF=+DEPO.getItem('kb_fark')||0):sF,saat={yaz(t){t=+t;if(!(t>17e11&&t<4e12))return;sA=t;sP=performance.now();const f=Math.round(t-Date.now());if(Math.abs(f-fark())>3e4){sF=f;DEPO.setItem('kb_fark',String(f))}},an:()=>saat.simdi()||Date.now()+fark(),simdi:()=>sA?sA+performance.now()-sP:null,gun:()=>Math.floor((saat.simdi()||Date.now()+fark())/864e5)};
 const SAYFA={gizlilik:['gizlilik','privacy'],kosullar:['kosullar','terms'],destek:['destek','support']},SDIL=['ar','de','es','es-MX','fil','fr','hi','it','pt-BR','th'];
 function sayfa(ad){let d='';try{d=JSON.parse(DEPO.getItem('kale_ayar')).dil}catch{}d=d||navigator.language||'en';if(d.startsWith('tr'))return`${AYAR.site}/${SAYFA[ad][0]}/`;const k=d==='es-MX'||/^es-(4|[A-Z])/.test(d)&&d!=='es-ES'?'es-MX':d.startsWith('pt')?'pt-BR':SDIL.find(x=>x===d.split('-')[0]);return`${AYAR.site}/${SAYFA[ad][1]}/${k?k+'/':''}`}
 function sayfaAc(ad){const a=document.createElement('a');a.href=sayfa(ad);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
@@ -226,12 +226,14 @@ function sayfaAc(ad){const a=document.createElement('a');a.href=sayfa(ad);a.targ
 const KABUK=window.KABUK={yerel,izle,platform,ayar:AYAR,link,titre,hata,bag:{},linkCoz,geri,cagir,dinle,on,yay,uz,uzakAl,saat,sayfa,sayfaAc,L,TR:()=>DIL.tr(),reklamda:false,
  get o(){return O},get basladi(){return basladi||izle},get bilgi(){return{hazir:izle||derleme!=null,derleme:derleme||0,surum:izle?AYAR.surum:uygSurum}},
  // tarayıcıda hepsi boş iş yapar; kabukta kabuk-*.js bunların yerine geçer
- olay(){},huni(){},reklamVar:()=>true,
+ olay(){},yer(){},yenilenecek(){},huni(){},reklamVar:()=>true,duyuru:{sayi:0,yeni:0,pencere(){}},
+ // bakım ekranı açıkken oyunun durduğu an (ms), yoksa 0: kabuk-duyuru.js
+ bakimda:0,
  // oyun.js açılırken kendini tanıtır: {ac,h1,p,dug,kapat,giris,pencere(),giriste(),bosta(),izle(no),kaydet(),ses(açık),gemiAl()}
  oyun(o){O=o;if(yerel||izle)yay('oyun',o);
-  o.cikisSor=cik=>{const g=o.giriste();o.ac(o.h1(L('Çıkıyor musun?','Leaving?')),o.p(L('Gemin kaydedildi, ustaların çalışmaya devam eder.','Your ship is saved and your builders keep working.')),o.dug('y',L('Kal','Stay'),g?o.giris:o.kapat),o.dug('',L('Çık','Quit'),cik))};
+  o.cikisSor=cik=>{KABUK.yer('cikis');const g=o.giriste();o.ac(o.h1(L('Çıkıyor musun?','Leaving?')),o.p(L('Gemin kaydedildi, ustaların çalışmaya devam eder.','Your ship is saved and your builders keep working.')),o.dug('y',L('Kal','Stay'),g?o.giris:o.kapat),o.dug('',L('Çık','Quit'),cik))};
   // oyun silinip kurulmuş, hesap Anahtar Zinciri'nden geldi, gemi sunucuda. Sorulmadan yeni gemiye başlanırsa 40 sn sonra eski yedeğin üstüne yazılırdı
-  o.gemiGeri=()=>{const sor=(not,d)=>o.ac(o.h1(L('Gemin bulundu','We found your ship')),o.p(not||L('Bu telefonda daha önce oynamışsın. Gemini geri getirelim mi?','You played on this phone before. Bring your ship back?')),o.dug('y',L('Gemimi geri getir','Bring my ship back'),()=>{if(d)return;sor(L('Gemin getiriliyor…','Bringing your ship…'),1);o.gemiAl().catch(e=>{const k=e&&e.kod;if(k==='ag'||k==='sunucu'||k==='yavas')sor(L('Olmadı. İnternetini kontrol edip yeniden dene.','That did not work. Check your connection and try again.'));else o.giris()})}),o.dug('',L('Yeni gemi kur','Start a new ship'),()=>{if(!d)o.giris()}));sor()}}};
+  o.gemiGeri=()=>{const sor=(not,d)=>KABUK.yer('gemi_bulundu')||o.ac(o.h1(L('Gemin bulundu','We found your ship')),o.p(not||L('Bu telefonda daha önce oynamışsın. Gemini geri getirelim mi?','You played on this phone before. Bring your ship back?')),o.dug('y',L('Gemimi geri getir','Bring my ship back'),()=>{if(d)return;sor(L('Gemin getiriliyor…','Bringing your ship…'),1);o.gemiAl().catch(e=>{const k=e&&e.kod;if(k==='ag'||k==='sunucu'||k==='yavas')sor(L('Olmadı. İnternetini kontrol edip yeniden dene.','That did not work. Check your connection and try again.'));else o.giris()})}),o.dug('',L('Yeni gemi kur','Start a new ship'),()=>{if(!d)o.giris()}));sor()}}};
 if(yerel)kur();
 else if(izle)addEventListener('DOMContentLoaded',async()=>{yay('depo');KABUK.huni('acildi');
  let on=!document.hidden;const gor=a=>{if(a!==on){on=a;yay('on',a)}};document.addEventListener('visibilitychange',()=>gor(!document.hidden));addEventListener('pagehide',()=>gor(false));addEventListener('pageshow',()=>gor(!document.hidden));addEventListener('online',()=>yay('ag',true));
